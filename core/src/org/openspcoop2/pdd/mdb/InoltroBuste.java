@@ -1712,6 +1712,7 @@ public class InoltroBuste extends GenericLib{
 						contextParameters.setPddErogatore(registroServiziManager.getIdPortaDominio(idServizio.getSoggettoErogatore(), null, requestInfo));
 						
 						messageSecurityContext = messageSecurityFactory.getMessageSecurityContext(contextParameters);
+						MessageSecurityConfig.emitDiagnosticiProtocollo(messageSecurityRequestConfig, msgDiag);
 						messageSecurityContext.setOutgoingProperties(messageSecurityRequestConfig.getFlowParameters());
 						
 						String tipoSicurezza = SecurityConstants.convertActionToString(messageSecurityContext.getOutgoingProperties());
@@ -3349,6 +3350,7 @@ public class InoltroBuste extends GenericLib{
 								contextParameters.setPddErogatore(registroServiziManager.getIdPortaDominio(idServizio.getSoggettoErogatore(), null, requestInfo));
 								messageSecurityContext = new MessageSecurityFactory().getMessageSecurityContext(contextParameters);
 							}
+							MessageSecurityConfig.emitDiagnosticiProtocollo(messageSecurityResponseConfig, msgDiag);
 							messageSecurityContext.setIncomingProperties(messageSecurityResponseConfig.getFlowParameters());  
 							messageSecurityContext.setFunctionAsClient(SecurityConstants.SECURITY_SERVER);
 							

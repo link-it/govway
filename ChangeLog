@@ -1,3 +1,12 @@
+2026-11-30  Andrea Poli <apoli@link.it>
+
+	* [GovWayCore]
+	Aggiunta funzionalità #1870
+	I plugin di protocollo possono adesso aggiornare la configurazione WS-Security di un flusso, in spedizione e in ricezione, prima
+	che venga applicata, implementando il nuovo metodo 'updateMessageSecurity' dell'interfaccia 'IProtocolManager' (l'implementazione
+	di default non apporta modifiche). Il metodo riceve le informazioni sul flusso (porta, ruolo del messaggio, busta) e può
+	restituire messaggi diagnostici personalizzati, emessi quando la configurazione viene applicata.
+
 2026-11-26  Andrea Poli <apoli@link.it>
 
 	* [GovWayCore, GovWayConsole]

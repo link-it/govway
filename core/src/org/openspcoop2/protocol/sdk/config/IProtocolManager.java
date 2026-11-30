@@ -31,6 +31,7 @@ import org.openspcoop2.protocol.sdk.IComponentFactory;
 import org.openspcoop2.protocol.sdk.ProtocolException;
 import org.openspcoop2.protocol.sdk.constants.FaultIntegrationGenericInfoMode;
 import org.openspcoop2.protocol.sdk.constants.TipoIntegrazione;
+import org.openspcoop2.protocol.sdk.diagnostica.DiagnosticoPersonalizzato;
 import org.openspcoop2.protocol.sdk.registry.IRegistryReader;
 import org.openspcoop2.utils.BooleanNullable;
 import org.openspcoop2.utils.io.notifier.NotifierInputStreamParams;
@@ -327,7 +328,17 @@ public interface IProtocolManager extends IComponentFactory {
      * L'opzione seguente indica se far terminare la transazione con errore o continuarla normalmente la gestione utilizzando la risposta ritornata sul codice di trasporto 500.
      */
     public boolean isBlockedTransaction_responseMessageWithTransportCodeError();
-    
-    
-	
+
+    /**
+     * Consente di aggiornare la configurazione di Message Security di un flusso prima che venga applicata.
+     *
+     * @param context informazioni sul flusso
+     * @param flowParameters parametri di Message Security del flusso, modificabili
+     * @return diagnostici personalizzati da emettere, o null
+     * @throws ProtocolException errore durante l'aggiornamento
+     */
+    public default java.util.List<DiagnosticoPersonalizzato> updateMessageSecurity(MessageSecurityProtocolContext context, Map<String, Object> flowParameters) throws ProtocolException {
+    	return null;
+    }
+
 }

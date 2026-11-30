@@ -126,6 +126,8 @@ import org.openspcoop2.pdd.core.token.PolicyGestioneToken;
 import org.openspcoop2.pdd.core.token.PolicyNegoziazioneToken;
 import org.openspcoop2.pdd.core.token.attribute_authority.PolicyAttributeAuthority;
 import org.openspcoop2.pdd.services.connector.FormUrlEncodedHttpServletRequest;
+import org.openspcoop2.pdd.logger.OpenSPCoop2Logger;
+import org.openspcoop2.protocol.engine.ProtocolFactoryManager;
 import org.openspcoop2.protocol.engine.mapping.IdentificazioneDinamicaException;
 import org.openspcoop2.protocol.registry.CertificateCheck;
 import org.openspcoop2.protocol.registry.RegistroServiziManager;
@@ -134,7 +136,10 @@ import org.openspcoop2.protocol.sdk.Busta;
 import org.openspcoop2.protocol.sdk.Context;
 import org.openspcoop2.protocol.sdk.IProtocolFactory;
 import org.openspcoop2.protocol.sdk.builder.ProprietaErroreApplicativo;
+import org.openspcoop2.protocol.sdk.config.MessageSecurityProtocolContext;
 import org.openspcoop2.protocol.sdk.constants.ProfiloDiCollaborazione;
+import org.openspcoop2.protocol.sdk.constants.RuoloMessaggio;
+import org.openspcoop2.protocol.sdk.diagnostica.DiagnosticoPersonalizzato;
 import org.openspcoop2.protocol.sdk.state.IState;
 import org.openspcoop2.protocol.sdk.state.RequestInfo;
 import org.openspcoop2.protocol.sdk.state.StateMessage;
@@ -337,7 +342,49 @@ public class ConfigurazionePdDManager {
 		this.configurazionePdDReader.verificaConsistenzaConfigurazione();
 	}
 
-	private void resolveDynamicValue(String oggetto, MessageSecurityConfig config, Logger log, OpenSPCoop2Message message, Busta busta, 
+	private static MessageSecurityProtocolContext newMessageSecurityProtocolContext(TipoPdD tipoPorta, String nomePorta, RuoloMessaggio ruoloMessaggio, boolean ricezione,
+			Logger log, Busta busta, PdDContext pddContext) {
+		MessageSecurityProtocolContext context = new MessageSecurityProtocolContext();
+		context.setTipoPorta(tipoPorta);
+		context.setNomePorta(nomePorta);
+		context.setRuoloMessaggio(ruoloMessaggio);
+		context.setRicezione(ricezione);
+		context.setBusta(busta);
+		context.setContext(pddContext);
+		context.setLog(log!=null ? log : OpenSPCoop2Logger.getLoggerOpenSPCoopCore());
+		return context;
+	}
+	
+	/**
+	 * Aggiornamento della configurazione di Message Security da parte del protocollo (IProtocolManager.updateMessageSecurity).
+	 */
+	private void updateMessageSecurityByProtocol(MessageSecurityConfig config, MessageSecurityProtocolContext context, RequestInfo requestInfo) {
+		if(config==null || config.getFlowParameters()==null || config.getFlowParameters().isEmpty()) {
+			return;
+		}
+		try {
+			IProtocolFactory<?> protocolFactory = null;
+			if(requestInfo!=null) {
+				protocolFactory = requestInfo.getProtocolFactory();
+			}
+			Context pddContext = context.getContext();
+			if(protocolFactory==null && pddContext!=null && pddContext.containsKey(Costanti.PROTOCOL_NAME)) {
+				protocolFactory = ProtocolFactoryManager.getInstance().getProtocolFactoryByName((String) pddContext.getObject(Costanti.PROTOCOL_NAME));
+			}
+			if(protocolFactory==null) {
+				return;
+			}
+			List<DiagnosticoPersonalizzato> diagnostici = protocolFactory.createProtocolManager().updateMessageSecurity(context, config.getFlowParameters());
+			if(diagnostici!=null && !diagnostici.isEmpty()) {
+				config.setDiagnosticiProtocollo(diagnostici);
+			}
+		}catch(Exception e) {
+			String oggetto = "updateMessageSecurityByProtocol[" + context.getNomePorta() + "][" + context.getRuoloMessaggio() + "]["+(context.isRicezione() ? "ricezione" : "spedizione")+"]";
+			context.getLog().error(oggetto + " errore durante l'aggiornamento della configurazione da parte del protocollo: " + e.getMessage(), e);
+		}
+	}
+
+	private void resolveDynamicValue(String oggetto, MessageSecurityConfig config, Logger log, OpenSPCoop2Message message, Busta busta,
 			RequestInfo requestInfo, PdDContext pddContext, MessageSecurityConfig requestConfig) {
 				
 		if (config != null && config.getFlowParameters() != null && !config.getFlowParameters().isEmpty()) {
@@ -811,8 +858,10 @@ public class ConfigurazionePdDManager {
 
 	public MessageSecurityConfig getMessageSecurityForSender(PortaDelegata pd, Logger log, OpenSPCoop2Message message, Busta busta, RequestInfo requestInfo, PdDContext pddContext) throws DriverConfigurazioneException {
 		MessageSecurityConfig config = this.configurazionePdDReader.getMessageSecurityForSender(pd);
-		this.resolveDynamicValue("getMessageSecurityForSender[" + pd.getNome() + "]", config, log, message, busta, requestInfo, pddContext, 
+		this.resolveDynamicValue("getMessageSecurityForSender[" + pd.getNome() + "]", config, log, message, busta, requestInfo, pddContext,
 				null);
+		this.updateMessageSecurityByProtocol(config,
+				newMessageSecurityProtocolContext(TipoPdD.DELEGATA, pd.getNome(), RuoloMessaggio.RICHIESTA, false, log, busta, pddContext), requestInfo);
 		return config;
 	}
 
@@ -824,6 +873,8 @@ public class ConfigurazionePdDManager {
 		MessageSecurityConfig config = this.configurazionePdDReader.getMessageSecurityForReceiver(pd);
 		this.resolveDynamicValue("getMessageSecurityForReceiver[" + pd.getNome() + "]", config, log, message, busta, requestInfo, pddContext,
 				requestConfig);
+		this.updateMessageSecurityByProtocol(config,
+				newMessageSecurityProtocolContext(TipoPdD.DELEGATA, pd.getNome(), RuoloMessaggio.RISPOSTA, true, log, busta, pddContext), requestInfo);
 		return config;
 	}
 
@@ -1256,6 +1307,8 @@ public class ConfigurazionePdDManager {
 		MessageSecurityConfig config = this.configurazionePdDReader.getMessageSecurityForSender(pa);
 		this.resolveDynamicValue("getMessageSecurityForSender[" + pa.getNome() + "]", config, log, message, busta, requestInfo, pddContext,
 				requestConfig);
+		this.updateMessageSecurityByProtocol(config,
+				newMessageSecurityProtocolContext(TipoPdD.APPLICATIVA, pa.getNome(), RuoloMessaggio.RISPOSTA, false, log, busta, pddContext), requestInfo);
 		return config;
 	}
 	public void updateMessageSecurityForSender(MessageSecurityConfig config, Logger log, OpenSPCoop2Message message, Busta busta, RequestInfo requestInfo, PdDContext pddContext,
@@ -1268,6 +1321,8 @@ public class ConfigurazionePdDManager {
 		MessageSecurityConfig config = this.configurazionePdDReader.getMessageSecurityForReceiver(pa);
 		this.resolveDynamicValue("getMessageSecurityForReceiver[" + pa.getNome() + "]", config, log, message, busta, requestInfo, pddContext,
 				null);
+		this.updateMessageSecurityByProtocol(config,
+				newMessageSecurityProtocolContext(TipoPdD.APPLICATIVA, pa.getNome(), RuoloMessaggio.RICHIESTA, true, log, busta, pddContext), requestInfo);
 		return config;
 	}
 

@@ -73,6 +73,7 @@ import org.openspcoop2.message.constants.ServiceBinding;
 import org.openspcoop2.message.exception.ParseException;
 import org.openspcoop2.message.soap.mtom.MtomXomReference;
 import org.openspcoop2.message.utils.MessageUtilities;
+import org.openspcoop2.pdd.config.MessageSecurityConfig;
 import org.openspcoop2.pdd.config.ClassNameProperties;
 import org.openspcoop2.pdd.config.ConfigurazioneCanaliNodo;
 import org.openspcoop2.pdd.config.ConfigurazionePdDManager;
@@ -3996,6 +3997,7 @@ public class RicezioneBuste {
 				if(flowPropertiesRequest!=null && flowPropertiesRequest.messageSecurity!=null && 
 						flowPropertiesRequest.messageSecurity.getFlowParameters()!=null){
 					if(flowPropertiesRequest.messageSecurity.getFlowParameters().size() > 0){
+						MessageSecurityConfig.emitDiagnosticiProtocollo(flowPropertiesRequest.messageSecurity, msgDiag);
 						messageSecurityContext.setIncomingProperties(flowPropertiesRequest.messageSecurity.getFlowParameters());
 					}
 				}
@@ -7292,6 +7294,7 @@ public class RicezioneBuste {
 								flowPropertiesResponse.messageSecurityRequest);
 						
 						messageSecurityContext.setFunctionAsClient(SecurityConstants.SECURITY_CLIENT);
+						MessageSecurityConfig.emitDiagnosticiProtocollo(flowPropertiesResponse.messageSecurity, msgDiag);
 						messageSecurityContext.setOutgoingProperties(flowPropertiesResponse.messageSecurity.getFlowParameters());
 						
 						String tipoSicurezza = SecurityConstants.convertActionToString(messageSecurityContext.getOutgoingProperties());

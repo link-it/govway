@@ -366,6 +366,7 @@ public class LocalForwardEngine {
 						contextParameters.setPddFruitore(this.localForwardParameter.getIdPdDMittente());
 						contextParameters.setPddErogatore(this.localForwardParameter.getIdPdDDestinatario());
 						messageSecurityContext = messageSecurityFactory.getMessageSecurityContext(contextParameters);
+						MessageSecurityConfig.emitDiagnosticiProtocollo(this.securityConfigPDRequest, this.localForwardParameter.getMsgDiag());
 						messageSecurityContext.setOutgoingProperties(this.securityConfigPDRequest.getFlowParameters());
 						
 						this.localForwardParameter.getMsgDiag().mediumDebug("Inizializzazione contesto di Message Security (PD) della richiesta completata con successo");
@@ -575,6 +576,7 @@ public class LocalForwardEngine {
 						contextParameters.setPddFruitore(this.localForwardParameter.getIdPdDMittente());
 						contextParameters.setPddErogatore(this.localForwardParameter.getIdPdDDestinatario());
 						messageSecurityContext = messageSecurityFactory.getMessageSecurityContext(contextParameters);
+						MessageSecurityConfig.emitDiagnosticiProtocollo(this.securityConfigPARequest, this.localForwardParameter.getMsgDiag());
 						messageSecurityContext.setIncomingProperties(this.securityConfigPARequest.getFlowParameters());
 						
 						this.localForwardParameter.getMsgDiag().mediumDebug("Inizializzazione contesto di Message Security (PA) della richiesta completata con successo");
@@ -888,6 +890,7 @@ public class LocalForwardEngine {
 						contextParameters.setPddFruitore(this.localForwardParameter.getIdPdDMittente());
 						contextParameters.setPddErogatore(this.localForwardParameter.getIdPdDDestinatario());
 						messageSecurityContext = messageSecurityFactory.getMessageSecurityContext(contextParameters);
+						MessageSecurityConfig.emitDiagnosticiProtocollo(securityConfig, this.localForwardParameter.getMsgDiag());
 						messageSecurityContext.setOutgoingProperties(securityConfig.getFlowParameters());
 						this.localForwardParameter.getMsgDiag().mediumDebug("Inizializzazione contesto di Message Security (PA) della risposta completata con successo");
 						
@@ -1106,6 +1109,7 @@ public class LocalForwardEngine {
 						contextParameters.setPddFruitore(this.localForwardParameter.getIdPdDMittente());
 						contextParameters.setPddErogatore(this.localForwardParameter.getIdPdDDestinatario());
 						messageSecurityContext = messageSecurityFactory.getMessageSecurityContext(contextParameters);
+						MessageSecurityConfig.emitDiagnosticiProtocollo(securityConfig, this.localForwardParameter.getMsgDiag());
 						messageSecurityContext.setIncomingProperties(securityConfig.getFlowParameters());
 						this.localForwardParameter.getMsgDiag().mediumDebug("Inizializzazione contesto di Message Security (PD) della risposta completata con successo");
 						
