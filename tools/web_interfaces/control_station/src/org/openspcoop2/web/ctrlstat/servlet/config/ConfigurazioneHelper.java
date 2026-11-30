@@ -4084,6 +4084,7 @@ public class ConfigurazioneHelper extends ConsoleHelper{
 
 		de = new DataElement();
 		de.setLabel(ConfigurazioneCostanti.LABEL_PARAMETRO_CONFIGURAZIONE_NOME_INTEGMAN);
+		de.setAccessibleLabel(ConfigurazioneCostanti.LABEL_ACCESSIBILE_PARAMETRO_CONFIGURAZIONE_NOME_INTEGMAN);
 		if (!integrationManagerSupported || this.isModalitaStandard() || allHidden) {
 			de.setType(DataElementType.HIDDEN);
 		}

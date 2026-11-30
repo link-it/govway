@@ -1579,6 +1579,8 @@ public class ConfigurazioneCostanti {
 	public static final String LABEL_PARAMETRO_CONFIGURAZIONE_LIVELLO_SEVERITA_LOG4J = "Livello di Log su File";
 	public static final String LABEL_PARAMETRO_CONFIGURAZIONE_LIVELLO_SEVERITA = "Livello di Log su DB";
 	public static final String LABEL_PARAMETRO_CONFIGURAZIONE_NOME_INTEGMAN = "";
+	// nome accessibile del campo, privo di etichetta visibile perche' posto sotto la select 'Tipo autenticazione' (valore 'custom')
+	public static final String LABEL_ACCESSIBILE_PARAMETRO_CONFIGURAZIONE_NOME_INTEGMAN = "Tipi di autenticazione personalizzati";
 	public static final String LABEL_PARAMETRO_CONFIGURAZIONE_INTEGMAN = "Tipo autenticazione";
 	public static final String LABEL_PARAMETRO_CONFIGURAZIONE_PROFILO_COLLABORAZIONE = "Profilo di collaborazione";
 	public static final String LABEL_PARAMETRO_CONFIGURAZIONE_CONNESSIONE = "Connessione";
