@@ -19,7 +19,11 @@
  */
 package org.openspcoop2.pdd.config;
 
+import java.util.List;
 import java.util.Map;
+
+import org.openspcoop2.pdd.logger.MsgDiagnostico;
+import org.openspcoop2.protocol.sdk.diagnostica.DiagnosticoPersonalizzato;
 
 /**
  * MessageSecurityConfig
@@ -33,7 +37,9 @@ public class MessageSecurityConfig {
 	private java.util.Map<String,Object> flowParameters;
 	private Boolean applyToMtom = null;
 	private Map<String, Object> dynamicMap;
-	
+	/** Diagnostici personalizzati da emettere quando la configurazione viene applicata */
+	private List<DiagnosticoPersonalizzato> diagnosticiProtocollo;
+
 	public java.util.Map<String, Object> getFlowParameters() {
 		return this.flowParameters;
 	}
@@ -51,5 +57,33 @@ public class MessageSecurityConfig {
 	}
 	public void setDynamicMap(Map<String, Object> dynamicMap) {
 		this.dynamicMap = dynamicMap;
+	}
+	public List<DiagnosticoPersonalizzato> getDiagnosticiProtocollo() {
+		return this.diagnosticiProtocollo;
+	}
+	public void setDiagnosticiProtocollo(List<DiagnosticoPersonalizzato> diagnosticiProtocollo) {
+		this.diagnosticiProtocollo = diagnosticiProtocollo;
+	}
+
+	/**
+	 * Emette i diagnostici personalizzati associati alla configurazione, una sola volta.
+	 */
+	public static void emitDiagnosticiProtocollo(MessageSecurityConfig config, MsgDiagnostico msgDiag) {
+		if(config==null || msgDiag==null || config.diagnosticiProtocollo==null || config.diagnosticiProtocollo.isEmpty()) {
+			return;
+		}
+		List<DiagnosticoPersonalizzato> diagnostici = config.diagnosticiProtocollo;
+		config.diagnosticiProtocollo = null;
+		for (DiagnosticoPersonalizzato diagnostico : diagnostici) {
+			if(diagnostico==null || diagnostico.getIdDiagnostico()==null) {
+				continue;
+			}
+			if(diagnostico.getModuloFunzionale()!=null) {
+				msgDiag.logPersonalizzato(diagnostico.getModuloFunzionale(), diagnostico.getIdDiagnostico());
+			}
+			else {
+				msgDiag.logPersonalizzato(diagnostico.getIdDiagnostico());
+			}
+		}
 	}
 }

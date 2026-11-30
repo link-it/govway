@@ -1892,6 +1892,7 @@ public class InoltroBuste extends GenericLib implements IAsyncResponseCallback{
 						contextParameters.setPddErogatore(this.registroServiziManager.getIdPortaDominio(this.idServizio.getSoggettoErogatore(), null, this.requestInfo));
 						
 						this.messageSecurityContext = messageSecurityFactory.getMessageSecurityContext(contextParameters);
+						MessageSecurityConfig.emitDiagnosticiProtocollo(this.messageSecurityRequestConfig, this.msgDiag);
 						this.messageSecurityContext.setOutgoingProperties(this.messageSecurityRequestConfig.getFlowParameters());
 						
 						String tipoSicurezza = SecurityConstants.convertActionToString(this.messageSecurityContext.getOutgoingProperties());
@@ -3558,6 +3559,7 @@ public class InoltroBuste extends GenericLib implements IAsyncResponseCallback{
 								contextParameters.setPddErogatore(this.registroServiziManager.getIdPortaDominio(this.idServizio.getSoggettoErogatore(), null, this.requestInfo));
 								this.messageSecurityContext = new MessageSecurityFactory().getMessageSecurityContext(contextParameters);
 							}
+							MessageSecurityConfig.emitDiagnosticiProtocollo(messageSecurityResponseConfig, this.msgDiag);
 							this.messageSecurityContext.setIncomingProperties(messageSecurityResponseConfig.getFlowParameters());  
 							this.messageSecurityContext.setFunctionAsClient(SecurityConstants.SECURITY_SERVER);
 							

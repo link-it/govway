@@ -74,6 +74,7 @@ import org.openspcoop2.message.constants.ServiceBinding;
 import org.openspcoop2.message.exception.ParseException;
 import org.openspcoop2.message.soap.mtom.MtomXomReference;
 import org.openspcoop2.message.utils.MessageUtilities;
+import org.openspcoop2.pdd.config.MessageSecurityConfig;
 import org.openspcoop2.pdd.config.ClassNameProperties;
 import org.openspcoop2.pdd.config.ConfigurazioneCanaliNodo;
 import org.openspcoop2.pdd.config.ConfigurazionePdDManager;
@@ -4159,6 +4160,7 @@ public class RicezioneBuste implements IAsyncResponseCallback {
 				if(flowPropertiesRequest!=null && flowPropertiesRequest.messageSecurity!=null && 
 						flowPropertiesRequest.messageSecurity.getFlowParameters()!=null &&
 					flowPropertiesRequest.messageSecurity.getFlowParameters().size() > 0){
+					MessageSecurityConfig.emitDiagnosticiProtocollo(flowPropertiesRequest.messageSecurity, this.msgDiag);
 					this.messageSecurityContext.setIncomingProperties(flowPropertiesRequest.messageSecurity.getFlowParameters());
 				}
 				
@@ -7502,6 +7504,7 @@ public class RicezioneBuste implements IAsyncResponseCallback {
 								this.flowPropertiesResponse.messageSecurityRequest);
 						
 						this.messageSecurityContext.setFunctionAsClient(SecurityConstants.SECURITY_CLIENT);
+						MessageSecurityConfig.emitDiagnosticiProtocollo(this.flowPropertiesResponse.messageSecurity, this.msgDiag);
 						this.messageSecurityContext.setOutgoingProperties(this.flowPropertiesResponse.messageSecurity.getFlowParameters());
 						
 						String tipoSicurezza = SecurityConstants.convertActionToString(this.messageSecurityContext.getOutgoingProperties());
