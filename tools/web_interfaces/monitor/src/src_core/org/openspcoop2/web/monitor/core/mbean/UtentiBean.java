@@ -612,7 +612,11 @@ public class UtentiBean extends PdDBaseBean<UtentiBean, String, IService<User, S
 		if(this.getModalitaDefaultUtente().equals(Costanti.VALUE_PARAMETRO_MODALITA_ALL))
 			return Costanti.LABEL_PARAMETRO_MODALITA_ALL;
 				
-		return NamingUtils.getLabelProtocollo(Utility.getLoginBean().listaProtocolliDisponibilePerUtentePddMonitor().get(0));
+		List<String> protocolliDisponibili = Utility.getLoginBean().listaProtocolliDisponibilePerUtentePddMonitor();
+		if(protocolliDisponibili.isEmpty()) {
+			return Costanti.LABEL_PARAMETRO_MODALITA_ALL;
+		}
+		return NamingUtils.getLabelProtocollo(protocolliDisponibili.get(0));
 	}
 
 	public boolean isVisualizzaSelectModalitaDisponibili() throws Exception {
@@ -661,11 +665,15 @@ public class UtentiBean extends PdDBaseBean<UtentiBean, String, IService<User, S
 	}
 	
 	public String getSoggettoDefault() throws ProtocolException {
-		if(LoginBean.listaSoggettiDisponibiliPerProtocollo(Utility.getLoggedUser(), this.getModalitaDefaultUtente()).size() > 1) {
+		List<Soggetto> soggettiDisponibili = LoginBean.listaSoggettiDisponibiliPerProtocollo(Utility.getLoggedUser(), this.getModalitaDefaultUtente());
+		// La lista può essere vuota: richieste concorrenti sulla stessa sessione possono cambiare il profilo selezionato
+		// tra il controllo che mostra la sezione e questa lettura (es. 'qualsiasi', che non è un protocollo), oppure il
+		// profilo non ha soggetti operativi. La pagina non deve fallire durante il rendering (la risposta risultava troncata).
+		if(soggettiDisponibili.size() != 1) {
 			return Costanti.LABEL_PARAMETRO_MODALITA_ALL;
 		}
-		
-		Soggetto soggetto = LoginBean.listaSoggettiDisponibiliPerProtocollo(Utility.getLoggedUser(), this.getModalitaDefaultUtente()).get(0);
+
+		Soggetto soggetto = soggettiDisponibili.get(0);
 		IDSoggetto idSoggetto = new IDSoggetto(soggetto.getTipoSoggetto(), soggetto.getNomeSoggetto()); 
 		
 		return NamingUtils.getLabelSoggetto(idSoggetto);

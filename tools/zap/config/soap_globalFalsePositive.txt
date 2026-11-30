@@ -9,3 +9,8 @@ soapStatus_formatStringError.enabled=true
 soapStatus_formatStringError.description=La scansione attiva inserisce sequenze di formato (es. '%n%s') nella dichiarazione XML della richiesta (attributo 'encoding'): GovWay rifiuta il messaggio con un SOAP Fault 'Client.UnprocessableRequestContent' dal contenuto generico, restituito con HTTP 500 come previsto per i fault SOAP 1.1; ZAP interpreta la risposta 500 come chiusura della connessione.
 soapStatus_formatStringError.id=30002
 soapStatus_formatStringError.urlRegExp=.*/govway/[A-Za-z0-9]+/api-soap-status/v1.*
+
+soapStatus_bufferOverflow.enabled=true
+soapStatus_bufferOverflow.description=La scansione attiva sostituisce attributi della richiesta (es. 'version' della dichiarazione XML, dichiarazioni di namespace) con stringhe lunghe: GovWay rifiuta il messaggio con un SOAP Fault restituito con HTTP 500 come previsto per i fault SOAP 1.1. Su Tomcat ogni risposta 500 riporta l'header 'Connection: close', che ZAP interpreta come possibile buffer overflow; su WildFly la connessione resta aperta e la segnalazione non compare.
+soapStatus_bufferOverflow.id=30001
+soapStatus_bufferOverflow.urlRegExp=.*/govway/[A-Za-z0-9]+/api-soap-status/v1.*
