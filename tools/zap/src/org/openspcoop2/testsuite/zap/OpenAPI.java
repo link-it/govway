@@ -118,7 +118,7 @@ public class OpenAPI {
 			api.openapi.importUrl(openapiUrl, targetUrl, contextId);
 		}
 		
-		ApiActiveScan.scan(api, targetUrl, contextId);
+		ApiActiveScan.scan(api, targetUrl, contextId, openapiPath);
 		
 		for (ZAPReportTemplate rt : report.getTemplates()) {
 			api.reports.generate(report.getTitle(), 

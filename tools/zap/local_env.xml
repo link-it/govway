@@ -16,6 +16,14 @@
 	<!-- Scansione attiva delle API sulle richieste generate dall'import del contratto; durata massima per API (minuti), entro zaproxy.timeout -->
 	<property name="zaproxy.api.active" value="true"/>
 	<property name="zaproxy.api.active.maxDurationMinutes" value="20"/>
+	<!-- Durata massima specifica per API (zaproxy.api.active.maxDurationMinutes.<api>), dimensionata per Jenkins (4 core):
+	     api-config ~390.000 richieste (~47 minuti), api-monitor ~125.000 (~15 minuti); in locale (20 core) bastano 6 e 2 minuti -->
+	<property name="zaproxy.api.active.maxDurationMinutes.api-config" value="55"/>
+	<property name="zaproxy.api.active.maxDurationMinutes.api-monitor" value="25"/>
+	<!-- Parametri query ripetuti su quasi tutte le operazioni: attaccati in ogni categoria (tag OpenAPI) sui primi N path
+	     del tag, esclusi sugli altri -->
+	<property name="zaproxy.api.active.repeatedParams" value="profilo,soggetto"/>
+	<property name="zaproxy.api.active.repeatedParams.pathsPerTag" value="2"/>
         <property name="govway.openapi.config.globalFalsePositives" value="${zap_dir}/config/openapi_globalFalsePositive.txt"/>
         <property name="govway.soap.config.globalFalsePositives" value="${zap_dir}/config/soap_globalFalsePositive.txt"/>
 	<!-- Parametri connessione GovWay Console -->
@@ -40,7 +48,7 @@
 	<property name="zaproxy.home" value="" />
 
 	<!-- Number of milliseconds before execution is terminated -->
-	<property name="zaproxy.timeout" value="3600000"/> <!-- 60 minuti: vale per l'intero pacchetto di url (es. registry ne ha 5: spider fino a 5 minuti e scansione attiva fino a 5 minuti ciascuna) -->
+	<property name="zaproxy.timeout" value="4500000"/> <!-- 75 minuti (la scansione attiva di api-config arriva a 55): vale per l'intero pacchetto di url (es. registry ne ha 5: spider fino a 5 minuti e scansione attiva fino a 5 minuti ciascuna) -->
 
 	<!-- Parametri di connessione a zap proxy -->
 	<property name="zaproxy.address" value="127.0.0.1"/>

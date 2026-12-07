@@ -410,6 +410,8 @@
 		<java classname="org.openspcoop2.testsuite.zap.OpenAPI" fork="true" failonerror="true">
 			<sysproperty key="zaproxy.api.active" value="${zaproxy.api.active}" />
 			<sysproperty key="zaproxy.api.active.maxDurationMinutes" value="${zaproxy.api.active.maxDurationMinutes}" />
+			<sysproperty key="zaproxy.api.active.repeatedParams" value="${zaproxy.api.active.repeatedParams}" />
+			<sysproperty key="zaproxy.api.active.repeatedParams.pathsPerTag" value="${zaproxy.api.active.repeatedParams.pathsPerTag}" />
 			<sysproperty key="zaproxy.report.includedRisks.serif" value="${zaproxy.report.includedRisks.serif}" />
 			<sysproperty key="zaproxy.report.includedRisks.api.serif" value="${zaproxy.report.includedRisks.api.serif}" />
 			<arg value="${zaproxy.address}" />
@@ -574,7 +576,17 @@
                 <if>
                         <equals arg1="${_zaproxyExecute}" arg2="true"/>
                         <then>
-                
+
+				<!-- Durata massima della scansione attiva specifica per API (se definita) -->
+				<propertycopy name="_apiActiveMaxDuration" from="zaproxy.api.active.maxDurationMinutes.${analyzeType}" silent="true"/>
+				<if>
+					<not><isset property="_apiActiveMaxDuration"/></not>
+					<then>
+						<property name="_apiActiveMaxDuration" value="${zaproxy.api.active.maxDurationMinutes}"/>
+					</then>
+				</if>
+				<echo message="Scansione attiva API '${analyzeType}': durata massima ${_apiActiveMaxDuration} minuti"/>
+
 				<if>
 		                        <equals arg1="${analyzeTarget}" arg2="analizeOpenAPI"/>
 		                        <then>
@@ -590,6 +602,7 @@
 							<param name="zaproxy.openapi" value="${analyzeInterface}"/>
 							<param name="zaproxy.openapi.targetUrl" value="${analyzeTargetUrl}"/>
 							<param name="zaproxy.openapi.falsePositives" value="${tmp_zap}/falsePositive.txt" />
+							<param name="zaproxy.api.active.maxDurationMinutes" value="${_apiActiveMaxDuration}" />
 							<param name="zaproxy.report.dir" value="${zaproxy.report.dir}/${analyzeType}" />
 							<param name="zaproxy.report.fileNamePattern" value="zap_report_${analyzeType}.ext" />
 							<param name="zaproxy.report.title" value="${analyzeTitle}" />
@@ -612,6 +625,7 @@
 							<param name="zaproxy.soap" value="${analyzeInterface}"/>
 							<param name="zaproxy.soap.targetUrl" value="${analyzeTargetUrl}"/>
 							<param name="zaproxy.soap.falsePositives" value="${tmp_zap}/falsePositive.txt" />
+							<param name="zaproxy.api.active.maxDurationMinutes" value="${_apiActiveMaxDuration}" />
 							<param name="zaproxy.report.dir" value="${zaproxy.report.dir}/${analyzeType}" />
 							<param name="zaproxy.report.fileNamePattern" value="zap_report_${analyzeType}.ext" />
 							<param name="zaproxy.report.title" value="${analyzeTitle}" />
