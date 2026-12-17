@@ -24,7 +24,6 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
-import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -39,6 +38,7 @@ import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;
 import org.zaproxy.clientapi.core.ApiResponse;
 import org.zaproxy.clientapi.core.ApiResponseElement;
 import org.zaproxy.clientapi.core.ApiResponseList;
+import org.zaproxy.clientapi.core.ApiResponseSet;
 import org.zaproxy.clientapi.core.ClientApi;
 import org.zaproxy.clientapi.core.ClientApiException;
 
@@ -171,7 +171,11 @@ public class ApiActiveScan {
 			LoggerManager.info("Parametri ripetuti ("+paramRegex+"): lettura del contratto '"+openapiPath+"' non riuscita ("+e.getMessage()+"), nessuna esclusione");
 			return;
 		}
-		
+		if(pathsByTag.isEmpty()) {
+			LoggerManager.info("Parametri ripetuti ("+paramRegex+"): non presenti nel contratto, nessuna esclusione");
+			return;
+		}
+
 		Set<String> kept = new LinkedHashSet<>();
 		Set<String> candidates = new LinkedHashSet<>();
 		for (List<String> paths : pathsByTag.values()) {
@@ -209,9 +213,7 @@ public class ApiActiveScan {
 		JsonNode root = new ObjectMapper(new YAMLFactory()).readTree(new File(openapiPath));
 		JsonNode componentParams = root.path("components").path("parameters");
 		Map<String, List<String>> pathsByTag = new LinkedHashMap<>();
-		Iterator<Map.Entry<String, JsonNode>> paths = root.path("paths").fields();
-		while (paths.hasNext()) {
-			Map.Entry<String, JsonNode> path = paths.next();
+		for (Map.Entry<String, JsonNode> path : root.path("paths").properties()) {
 			List<String> pathParams = readParamNames(path.getValue().path("parameters"), componentParams);
 			for (String method : HTTP_METHODS) {
 				JsonNode op = path.getValue().get(method);
@@ -254,14 +256,16 @@ public class ApiActiveScan {
 	}
 
 	private static void removeExcludedParams(ClientApi api, String baseUrl) throws ClientApiException {
-		ApiResponse resp = api.ascan.optionExcludedParamList();
+		ApiResponse resp = api.ascan.excludedParams();
 		if(!(resp instanceof ApiResponseList list)) {
 			return;
 		}
 		List<ApiResponse> items = list.getItems();
 		for (int i = items.size()-1; i >= 0; i--) {
-			// Le URL dei filtri sono conservate in maiuscolo
-			if(items.get(i).toString().toUpperCase().contains(baseUrl.toUpperCase())) {
+			// Le URL dei filtri sono conservate in maiuscolo; l'indice da rimuovere è la posizione nella lista
+			ApiResponse item = items.get(i);
+			String url = item instanceof ApiResponseSet set ? set.getStringValue("url") : item.toString();
+			if(url!=null && url.toUpperCase().contains(baseUrl.toUpperCase())) {
 				api.ascan.removeExcludedParam(String.valueOf(i));
 			}
 		}

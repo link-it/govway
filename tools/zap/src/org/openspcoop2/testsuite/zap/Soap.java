@@ -182,7 +182,13 @@ public class Soap {
 			
 			@SuppressWarnings("unused")
 			ApiResponse response = api.soap.importFile(fTmp.getAbsolutePath());
-			
+
+			/* Quando la scansione attiva altera l'envelope (es. 'version' della dichiarazione XML sostituito con una stringa
+			   casuale), l'add-on SOAP di ZAP non riesce a rileggerlo e scrive nel log di ZAP un errore SAAJ e uno stack trace
+			   per ogni alert: è atteso e non riguarda l'esito, quindi viene escluso dal log. */
+			setZapLogLevel(api, "org.zaproxy.zap.extension.soap.SitesTreeHelper", "ERROR");
+			setZapLogLevel(api, "com.sun.xml.messaging.saaj", "OFF");
+
 			ApiActiveScan.scan(api, targetUrl, contextId);
 			
 			for (ZAPReportTemplate rt : report.getTemplates()) {
@@ -211,6 +217,14 @@ public class Soap {
 			}
 		}
 
+	}
+
+	private static void setZapLogLevel(ClientApi api, String logger, String level) {
+		try {
+			api.core.setLogLevel(logger, level);
+		}catch(ClientApiException e) {
+			LoggerManager.info("Livello di log '"+level+"' per '"+logger+"' non impostato su ZAP: "+e.getMessage());
+		}
 	}
 	
 }
