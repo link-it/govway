@@ -617,6 +617,11 @@ public class TransportUtils {
 	public static String urlEncodePath(String value, String charset) {
 		return UriUtils.encode(value, charset);
 	}
+
+	/** Decodifica percent-encoding di un path; a differenza di URLDecoder il '+' resta '+'. */
+	public static String urlDecodePath(String value, String charset) {
+		return UriUtils.decode(value, charset);
+	}
 	
 	
 	/* ************** UTILITIES *************/

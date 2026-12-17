@@ -1,3 +1,86 @@
+2026-12-17  Andrea Poli <apoli@link.it>
+
+	* [GovWayCore, CliVault]
+	Aggiunta funzionalità #1877
+	Nelle configurazioni BYOK (byok.properties) le variabili si possono indicare anche nella forma breve '${env:NOME}', '${java:NOME}',
+	'${envj:NOME}' e '${system:NOME}', come nelle altre configurazioni di GovWay; prima era accettata solo la forma '${envj:read(NOME)}', che resta valida.
+
+2026-12-16  Andrea Poli <apoli@link.it>
+
+	* [GovWayCore]
+	Aggiunta funzionalità #1877
+	Le chiavi asimmetriche conservate in AWS KMS sono utilizzabili come un keystore HSM (tipo 'awskms', provider 'GovWayAWSKMS'
+	registrato in hsm.properties con la nuova proprietà 'provider.class'): firma, decifratura RSA-OAEP e accordo ECDH vengono
+	eseguiti da KMS, senza che la chiave privata lasci il servizio, per JOSE, WS-Security, firma XML, token ModI/PDND/DPoP e
+	connettori HTTPS. Supportati certificati forniti in configurazione, failover tra regioni e lettura delle chiavi al primo uso o all'avvio.
+
+2026-12-16  Andrea Poli <apoli@link.it>
+
+	* [GovWayCore, CliVault]
+	Aggiunta funzionalità #1877
+	Nuova modalità 'aws-kms' dei KMS del BYOK: cifratura e decifratura con una chiave simmetrica di AWS KMS invocata direttamente
+	(AWS Signature V4), in modalità diretta o envelope per contenuti di qualsiasi dimensione, con encryption context verificato in
+	decifratura e failover tra regioni. Il tool govway-vault-cli consente di aggiungere l'encryption context con l'opzione '-context'.
+
+2026-12-16  Andrea Poli <apoli@link.it>
+
+	* [GovWayCore]
+	Risolto Bug #1877
+	Alcuni algoritmi JWE non erano conformi a RFC 7518 e non interoperavano con le altre librerie JOSE: 'ECDH-ES' con chiave da keystore,
+	certificato o proprietà falliva ('Missing argument') e in serializzazione JSON non veniva decifrato; 'ECDH-ES' e 'ECDH-ES+A*KW'
+	su P-384 e P-521, 'A192CBC-HS384' e 'A256CBC-HS512' producevano contenuti errati. Corretta la libreria CXF (fork gov4j); i JWE
+	prodotti in precedenza con queste ultime combinazioni non sono più accettati.
+
+2026-12-09  Andrea Poli <apoli@link.it>
+
+	* [GovWayCore]
+	Aggiunta funzionalità #1877
+	I KMS remoti del BYOK possono ripetere una volta, con una nuova firma, le richieste fallite per un errore transitorio
+	(limitazione del traffico, errore interno del servizio, firma non riconosciuta, errore di comunicazione), come gli SDK AWS
+	(proprietà 'http.retry', disabilitata per default); lo stesso avviene, per default, ottenendo le credenziali AWS da STS o IMDS.
+
+2026-12-07  Andrea Poli <apoli@link.it>
+
+	* [GovWayCore]
+	Risolto Bug #1877
+	Con le metriche esportate verso un collettore OTLP l'arresto dell'application server poteva bloccarsi: la chiusura del
+	registro delle metriche attendeva la pubblicazione OTLP in corso tenendo il lock che la pubblicazione stessa richiede.
+	Il registro OTLP viene adesso chiuso senza tenere il lock.
+
+2026-12-07  Andrea Poli <apoli@link.it>
+
+	* [GovWayCore, GovWayConsole]
+	Aggiunta funzionalità #1877
+	Nuovo tipo 'AWS Signature V4' per le token policy di negoziazione: le richieste dei connettori vengono firmate con
+	AWS Signature V4 (anche senza body e con qualsiasi libreria HTTP), con credenziali statiche, da variabili d'ambiente,
+	dell'instance profile EC2 o dei container, anche tramite AssumeRole; i campi accettano valori dinamici (es. un ruolo per
+	applicativo) e nella transazione non vengono registrati i segreti.
+
+2026-12-07  Andrea Poli <apoli@link.it>
+
+	* [CliVault]
+	Risolto Bug #1877
+	Il comando 'update' del tool govway-vault-cli apriva una nuova connessione verso la base dati per ogni tipologia di informazione
+	aggiornata e, con molte connessioni ravvicinate, poteva essere rifiutato dal database (es. ORA-12516 su Oracle). Viene adesso
+	utilizzata un'unica connessione, riaperta oltre una durata massima o se non più valida (proprietà 'db.singleConnection*').
+
+2026-12-07  Andrea Poli <apoli@link.it>
+
+	* [GovWayCore]
+	Aggiunta funzionalità #1877
+	I KMS remoti del BYOK possono autenticare le richieste con la nuova direttiva 'http.auth': 'basic', 'aws-sigv4', 'bearer',
+	'header' o una classe 'custom'. Con 'aws-sigv4' le richieste verso i servizi AWS vengono firmate con AWS Signature V4, con
+	credenziali dell'instance profile EC2 (IMDSv2), statiche, da variabili d'ambiente o dei container, anche tramite AssumeRole.
+	Gli errori del KMS riportano il tipo di errore e l'identificativo della richiesta (es. per la ricerca in AWS CloudTrail).
+
+2026-12-07  Andrea Poli <apoli@link.it>
+
+	* [GovWayCore]
+	Risolto Bug #1877
+	Nei KMS locali del BYOK la configurazione del motore 'openssl' con un keystore o una chiave (es. 'jks', 'pkcs12', 'public') non
+	veniva rifiutata, anche se il motore supporta solo la derivazione della chiave da password ('pass'); viene adesso segnalata
+	all'avvio con un errore esplicito.
+
 2026-11-30  Andrea Poli <apoli@link.it>
 
 	* [GovWayCore]

@@ -188,6 +188,16 @@ Su tomcat 11, essendo i controlli più rigidi, è necessario aggiungere anche qu
 	127.0.0.1   govway_hostname
 	127.0.0.1   srv_test.govway_local
 
+- I test della token policy di negoziazione 'AWS Signature V4' (package 'token.negoziazione': NegoziazioneAWSSigV4UrlConnBIOTest,
+  NegoziazioneAWSSigV4HttpCoreBIOTest, NegoziazioneAWSSigV4HttpCoreNIOTest, uno per connettore)
+  avviano un simulatore AWS (verifica della firma, STS, IMDSv2) sulla porta 8098 ('token.negoziazione.aws.mock.port' nel
+  testsuite.properties), riportata anche nei connettori dell'erogazione 'TestNegoziazioneTokenAWS' e nelle token policy
+  'TestNegoziazioneAWS*' (extraTestBundle.zip). Come i test dei connettori richiedono l'header di forzatura della libreria
+  http ('org.openspcoop2.pdd.connettori.forceLibraryViaHeader').
+  Il test 'catenaDefault' presuppone che la JVM di GovWay non abbia le variabili d'ambiente AWS_ACCESS_KEY_ID,
+  AWS_CONTAINER_CREDENTIALS_RELATIVE_URI e AWS_CONTAINER_CREDENTIALS_FULL_URI: in loro assenza la catena di default ricade
+  sull'instance profile simulato.
+
 - I test sulle tipologie SSL dei connettori https, presenti nel package 'connettori.tls_deprecato', richiedono che la JVM
   dell'application server abiliti TLSv1 e TLSv1.1 (disabilitati di default dal JDK): verificano, per ogni tipologia SSL
   e libreria http (HttpURLConnection, HttpCore BIO e NIO, verifica di connettività della console), protocolli e cipher
@@ -206,6 +216,20 @@ Su tomcat 11, essendo i controlli più rigidi, è necessario aggiungere anche qu
   
 - HSM per TLS Keystore. Seguire le indicazioni descritte in PKCS11.README
   Poi 'cp tools/utils/src/org/openspcoop2/utils/certificate/test/govway_test_hsm.properties  /etc/govway/hsm.properties'
+
+- Keystore AWS KMS (test del package 'awskms'). Dopo il passo precedente accodare le voci dei keystore 'awskms-*' e
+  copiare le configurazioni del provider GovWayAWSKMS con i certificati delle chiavi:
+	cat awskms/hsm.properties.adjunct >> /etc/govway/hsm.properties
+	mkdir -p /etc/govway/awskms
+	cp awskms/etc/* /etc/govway/awskms/
+  Le chiavi sono servite dal simulatore AWS KMS avviato dai test sulla porta 8098 (nessun accesso ad AWS); GovWay
+  legge le chiavi pubbliche al primo utilizzo e quindi si avvia anche senza simulatore. Le chiavi del simulatore sono
+  quelle dei keystore di test copiati in /etc/govway/keys (client1_trasparente.jks, client2_trasparente.jks,
+  erogatore.jks, soggetto2.jks), i cui certificati sono già in erogatore.jks, più la coppia di chiavi EC
+  keyPair-test-es256 (certificato autofirmato awskms/etc/es256.pem, fidato dai peer tramite
+  awskms/etc/awskms-es256-truststore.p12, password 'openspcoop').
+  Il simulatore (AWSKmsTestsuiteMock) è nel package di test org.openspcoop2.utils.security.aws.test di utils ed è
+  usato anche dalla testsuite del profilo ModI.
 
 - Per i test sulle integrazione 'template' copiare i seguenti file in /etc/govway/
 	- src/org/openspcoop2/core/protocolli/trasparente/testsuite/integrazione/template/IntegrazioneTemplateTrasformazione.ftl
@@ -701,6 +725,18 @@ eseguire lo script in pkcs11
 
 - 'x509', verifica l'utilizzo di chiavi private e certificati presenti in HSM
    ant run_test -Ddelete=false -Dload=false -Dpackage=pkcs11.x509
+
+Di seguito vengono descritti i test del package 'awskms':
+
+- 'x509', verifica l'utilizzo di chiavi private in AWS KMS (provider GovWayAWSKMS registrato come keystore HSM) negli
+  stessi scenari del package 'pkcs11': firma e decifratura JOSE, XML e WS-Security, client TLS, negoziazione del token
+  (JWT firmato e DPoP), validazione dei token (JWE e token inoltrati firmati), attribute authority; le firme JOSE, XML
+  e WS-Security sono verificate anche con una chiave EC P-256 (ES256 / ecdsa-sha256, API 'TestXXXAWSKMSES256'). Le configurazioni
+  'TestXXXAWSKMS', le token policy e le attribute authority 'AWSKMS-*' sono in extraTestBundle.zip.
+  Richiede i keystore 'awskms-*' (vedi le indicazioni sui keystore AWS KMS) e la porta 8098 libera, usata dal
+  simulatore AWS KMS avviato da ogni classe di test (come i test 'NegoziazioneAWSSigV4*'). KMS decifra solo con
+  RSA-OAEP: le configurazioni usano RSA-OAEP-256 (JOSE) e rsa-oaep-mgf1p (XML e WS-Security) invece di RSA1_5.
+   ant run_test -Ddelete=false -Dload=false -Dpackage=awskms.x509
 
 Di seguito vengono descritti i test del package 'plugin':
 

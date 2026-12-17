@@ -23,7 +23,7 @@ package org.openspcoop2.utils.certificate.byok;
 import java.io.File;
 import java.io.FileInputStream;
 import java.util.ArrayList;
-import java.util.Collections;
+import java.util.Comparator;
 import java.util.Enumeration;
 import java.util.HashMap;
 import java.util.List;
@@ -142,19 +142,19 @@ public class BYOKManager {
 	 **/
 	
 
-	private HashMap<String, BYOKConfig> kmsKeystoreMapIDtoConfig = new HashMap<>();
+	private final HashMap<String, BYOKConfig> kmsKeystoreMapIDtoConfig = new HashMap<>();
 	
-	private HashMap<String, String> kmsKeystoreMapLabelToID = new HashMap<>();
-	private HashMap<String, String> kmsKeystoreMapTypeToID = new HashMap<>();
+	private final HashMap<String, String> kmsKeystoreMapLabelToID = new HashMap<>();
+	private final HashMap<String, String> kmsKeystoreMapTypeToID = new HashMap<>();
 	
-	private List<String> unwrapTypes = new ArrayList<>();
-	private List<String> unwrapLabels = new ArrayList<>();
-	private List<String> wrapTypes = new ArrayList<>();
-	private List<String> wrapLabels = new ArrayList<>();
+	private final List<String> unwrapTypes = new ArrayList<>();
+	private final List<String> unwrapLabels = new ArrayList<>();
+	private final List<String> wrapTypes = new ArrayList<>();
+	private final List<String> wrapLabels = new ArrayList<>();
 
 	private static final String UNKNOWN = "unknown";
 	
-	private HashMap<String, BYOKSecurityConfig> securityMapIDtoConfig = new HashMap<>();
+	private final HashMap<String, BYOKSecurityConfig> securityMapIDtoConfig = new HashMap<>();
 	
 	private String securityEngineGovWay = null;
 	private String securityRemoteEngineGovWay = null;
@@ -217,8 +217,7 @@ public class BYOKManager {
 		Enumeration<?> enKeys = p.keys();
 		while (enKeys.hasMoreElements()) {
 			Object object = enKeys.nextElement();
-			if(object instanceof String) {
-				String key = (String) object;
+			if(object instanceof String key) {
 				init(key, idKeystore, securityKeystore);	
 			}
 		}
@@ -382,7 +381,7 @@ public class BYOKManager {
 				labelsDaOrdinare.add(label);
 			}
 			
-			Collections.sort(labelsDaOrdinare);
+			labelsDaOrdinare.sort(Comparator.naturalOrder());
 			for (String l : labelsDaOrdinare) {
 				sMap.add(m.get(l), l);	
 			}

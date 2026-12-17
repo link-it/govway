@@ -172,6 +172,11 @@ public class PolicyNegoziazioneToken extends AbstractPolicyToken implements Seri
 		String mode = this.defaultProperties.getProperty(Costanti.POLICY_RETRIEVE_TOKEN_MODE);
 		return Costanti.ID_RETRIEVE_TOKEN_METHOD_CUSTOM.equals(mode);
 	}
+	/** Le richieste verso il backend vengono firmate con AWS Signature V4: non viene negoziato un token da inoltrare. */
+	public boolean isAwsSigV4Grant() {
+		String mode = this.defaultProperties.getProperty(Costanti.POLICY_RETRIEVE_TOKEN_MODE);
+		return Costanti.ID_RETRIEVE_TOKEN_METHOD_AWS_SIGV4.equals(mode);
+	}
 	public String getLabelGrant() {
 		if(this.isClientCredentialsGrant()) {
 			return Costanti.ID_RETRIEVE_TOKEN_METHOD_CLIENT_CREDENTIAL_LABEL;
@@ -187,6 +192,9 @@ public class PolicyNegoziazioneToken extends AbstractPolicyToken implements Seri
 		}
 		else if(this.isCustomGrant()) {
 			return Costanti.ID_RETRIEVE_TOKEN_METHOD_CUSTOM_LABEL;
+		}
+		else if(this.isAwsSigV4Grant()) {
+			return Costanti.ID_RETRIEVE_TOKEN_METHOD_AWS_SIGV4_LABEL;
 		}
 		return "Non definita";
 	} 

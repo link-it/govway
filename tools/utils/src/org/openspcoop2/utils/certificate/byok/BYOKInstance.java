@@ -19,6 +19,7 @@
  */
 package org.openspcoop2.utils.certificate.byok;
 
+import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -27,10 +28,12 @@ import org.apache.commons.lang3.StringUtils;
 import org.openspcoop2.utils.DynamicStringReplace;
 import org.openspcoop2.utils.UtilsException;
 import org.openspcoop2.utils.digest.DigestEncoding;
+import org.openspcoop2.utils.digest.DigestUtils;
 import org.openspcoop2.utils.io.Base64Utilities;
 import org.openspcoop2.utils.io.HexBinaryUtilities;
 import org.openspcoop2.utils.resources.Charset;
 import org.openspcoop2.utils.resources.FileSystemUtilities;
+import org.openspcoop2.utils.security.auth.IHttpRequestAuthenticator;
 import org.openspcoop2.utils.transport.TransportUtils;
 import org.openspcoop2.utils.transport.http.HttpConstants;
 import org.openspcoop2.utils.transport.http.HttpRequest;
@@ -46,24 +49,48 @@ import org.slf4j.Logger;
  */
 public class BYOKInstance {
 
-	private BYOKConfig config;
+	private final BYOKConfig config;
 	
-	private HttpRequest httpRequest;
+	private final HttpRequest httpRequest;
+	/** Autenticazione 'http.auth', applicata al momento dell'invio (fuori dalla chiave di cache). */
+	private final IHttpRequestAuthenticator authenticator;
 	
-	private byte [] localKey;
-	private BYOKLocalConfig localConfigResolved;
+	/** Contenuto da cifrare o decifrare (modalità 'local' e 'aws-kms'). */
+	private final byte [] localKey;
+	private final BYOKLocalConfig localConfigResolved;
 	
-	private String keyCache;
+	private final BYOKAwsKmsConfig.Resolved awsKmsConfigResolved;
+	
+	private final String keyCache;
 	
 	public BYOKInstance(BYOKConfig config, HttpRequest httpRequest, String keyCache) {
+		this(config, httpRequest, null, keyCache);
+	}
+	public BYOKInstance(BYOKConfig config, HttpRequest httpRequest, IHttpRequestAuthenticator authenticator, String keyCache) {
 		this.config = config;
 		this.httpRequest = httpRequest;
+		this.authenticator = authenticator;
+		this.localConfigResolved = null;
+		this.localKey = null;
+		this.awsKmsConfigResolved = null;
 		this.keyCache = keyCache;
 	}
 	public BYOKInstance(BYOKConfig config, BYOKLocalConfig localConfigResolved, byte[] key, String keyCache) {
 		this.config = config;
 		this.localConfigResolved = localConfigResolved;
 		this.localKey = key;
+		this.httpRequest = null;
+		this.authenticator = null;
+		this.awsKmsConfigResolved = null;
+		this.keyCache = keyCache;
+	}
+	public BYOKInstance(BYOKConfig config, BYOKAwsKmsConfig.Resolved awsKmsConfigResolved, byte[] key, String keyCache) {
+		this.config = config;
+		this.awsKmsConfigResolved = awsKmsConfigResolved;
+		this.localKey = key;
+		this.localConfigResolved = null;
+		this.httpRequest = null;
+		this.authenticator = null;
 		this.keyCache = keyCache;
 	}
 	
@@ -78,14 +105,23 @@ public class BYOKInstance {
 		return this.localKey;
 	}
 	
+	public BYOKAwsKmsConfig.Resolved getAwsKmsConfigResolved() {
+		return this.awsKmsConfigResolved;
+	}
+	
 	public HttpRequest getHttpRequest() {
 		return this.httpRequest;
+	}
+
+	public IHttpRequestAuthenticator getAuthenticator() {
+		return this.authenticator;
 	}
 	
 	public String getKeyCache() {
 		return this.keyCache;
 	}
 	
+	private static final String SHA_256 = "SHA-256";
 	private static final String BYOK_REQUEST_PARAMS_UNDEFINED = "BYOKRequestParams undefined";
 	private static final String BYOK_REQUEST_PARAMS_CONFIG_UNDEFINED = "BYOKRequestParams config undefined";
 
@@ -99,6 +135,9 @@ public class BYOKInstance {
 		if(BYOKEncryptionMode.LOCAL.equals(requestParams.getConfig().getEncryptionMode())) {
 			return BYOKInstance.newLocalInstance(log, requestParams, key);
 		}
+		else if(BYOKEncryptionMode.AWS_KMS.equals(requestParams.getConfig().getEncryptionMode())) {
+			return BYOKInstance.newAwsKmsInstance(requestParams.getDynamicMap(), requestParams.getConfig(), requestParams.getInputMap(), key);
+		}
 		else {
 			return BYOKInstance.newRemoteInstance(log, requestParams, key);
 		}
@@ -109,6 +148,9 @@ public class BYOKInstance {
 		}
 		if(BYOKEncryptionMode.LOCAL.equals(config.getEncryptionMode())) {
 			return BYOKInstance.newLocalInstance(log, dynamicMap, config, inputMap, keyCache, key);
+		}
+		else if(BYOKEncryptionMode.AWS_KMS.equals(config.getEncryptionMode())) {
+			return BYOKInstance.newAwsKmsInstance(dynamicMap, config, inputMap, key);
 		}
 		else {
 			return BYOKInstance.newRemoteInstance(log, dynamicMap, config, inputMap, key);
@@ -124,9 +166,47 @@ public class BYOKInstance {
 	public static BYOKInstance newRemoteInstance(Logger log, Map<String,Object> dynamicMap, BYOKConfig config, Map<String,String> inputMap, byte[] key) throws UtilsException {
 		HttpRequest httpRequest = buildHttpRequest(log, config, dynamicMap, inputMap, key);
 		String keyCache = buildKeyCache(httpRequest);
-		return new BYOKInstance(config, httpRequest, keyCache);
+		IHttpRequestAuthenticator authenticator = buildAuthenticator(log, config, dynamicMap, inputMap, key);
+		return new BYOKInstance(config, httpRequest, authenticator, keyCache);
+	}
+
+	/**
+	 * Autenticatore della richiesta se la configurazione remota lo prevede ('http.auth'), altrimenti null.
+	 * I parametri accettano le stesse variabili degli altri (es. {@code ${envj:read(AWS_SECRET_ACCESS_KEY)}} o
+	 * {@code ${kms:<param>}}); per AWS il provider delle credenziali è condiviso tra le richieste con la stessa
+	 * configurazione, così le credenziali temporanee (IMDS, STS) restano in cache.
+	 */
+	private static IHttpRequestAuthenticator buildAuthenticator(Logger log, BYOKConfig configParam, Map<String,Object> dynamicMap, Map<String,String> inputMap, byte[] key) throws UtilsException {
+		BYOKRemoteConfig config = configParam.getRemoteConfig();
+		if(config==null || config.getHttpAuthentication()==null) {
+			return null;
+		}
+		List<BYOKConfigParameter> inputParameters = configParam.getInputParameters();
+		return config.getHttpAuthentication().newAuthenticator((name, value) ->
+				resolveKmsConstants(dynamicMap, inputParameters, inputMap, key, name, value), log);
 	}
 	
+	/**
+	 * Istanza 'aws-kms': le proprietà 'aws.*' sono risolte con le stesse variabili degli altri KMS (il contenuto non è
+	 * mai usato nella configurazione). La chiave di cache dipende dal KMS, dal contenuto e dai valori risolti, tramite
+	 * digest (nessun segreto in chiaro).
+	 */
+	public static BYOKInstance newAwsKmsInstance(Map<String,Object> dynamicMap, BYOKConfig config, Map<String,String> inputMap, byte[] key) throws UtilsException {
+		if(config==null || config.getAwsKmsConfig()==null) {
+			throw new UtilsException(BYOK_REQUEST_PARAMS_CONFIG_UNDEFINED);
+		}
+		List<BYOKConfigParameter> inputParameters = config.getInputParameters();
+		Map<String,Object> dm = dynamicMap==null ? new HashMap<>() : dynamicMap;
+		StringBuilder resolved = new StringBuilder();
+		BYOKAwsKmsConfig.Resolved r = config.getAwsKmsConfig().resolve((name, value) -> {
+			String v = resolveKmsConstants(dm, inputParameters, inputMap, null, name, value);
+			resolved.append(name).append('=').append(v).append('\n');
+			return v;
+		});
+		String keyCache = config.getId()+"|"+DigestUtils.getDigestValue(key==null ? new byte[0] : key, SHA_256, DigestEncoding.HEX)+
+				"|"+DigestUtils.getDigestValue(resolved.toString().getBytes(StandardCharsets.UTF_8), SHA_256, DigestEncoding.HEX);
+		return new BYOKInstance(config, r, key, keyCache);
+	}
 	public static BYOKInstance newLocalInstance(Logger log, BYOKRequestParams requestParams, byte[] key) throws UtilsException {
 		if(requestParams==null) {
 			throw new UtilsException(BYOK_REQUEST_PARAMS_UNDEFINED);
@@ -519,7 +599,8 @@ public class BYOKInstance {
 	
 	private static String resolve(String name, String value, Map<String,Object> dynamicMap) throws UtilsException {
 		try{
-			return DynamicStringReplace.replace(value, dynamicMap, true);
+			// forma breve ${env:NOME}, ${java:NOME}, ${envj:NOME}, ${system:NOME} tradotta in ${...:read(NOME)}
+			return DynamicStringReplace.replace(BYOKShortFormVariables.translate(value, dynamicMap), dynamicMap, true);
 		}catch(Exception e){
 			String prefix = "["+name+"] contiene un valore non corretto: ";
 			throw new UtilsException(prefix+e.getMessage(),e);

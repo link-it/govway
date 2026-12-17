@@ -28,6 +28,11 @@ package org.openspcoop2.utils.certificate.byok;
  */
 public enum BYOKEncryptionMode {
 
-	LOCAL, REMOTE
+	LOCAL, REMOTE, AWS_KMS;
+
+	/** Valore della proprietà 'encryptionMode' ('local', 'remote', 'aws-kms'). */
+	public static BYOKEncryptionMode toEnumConstant(String value) {
+		return valueOf(value.trim().toUpperCase().replace('-', '_'));
+	}
 	
 }

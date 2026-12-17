@@ -27,6 +27,7 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.TimeUnit;
 
 import org.apache.commons.lang3.StringUtils;
 import org.openspcoop2.core.byok.BYOKUtilities;
@@ -63,7 +64,7 @@ import org.openspcoop2.utils.sql.SQLQueryObjectException;
 */
 public class VaultUpdateConfigUtilities {
 	
-	private VaultUpdateConfig config;
+	private final VaultUpdateConfig config;
 	
 	private DriverBYOK inDriverBYOK = null;
 	private DriverBYOK outDriverBYOK = null;
@@ -73,6 +74,13 @@ public class VaultUpdateConfigUtilities {
 	private String username;
 	private String password;
 	private String connectionURL;
+	
+	/* Con 'db.singleConnection' abilitata, unica connessione riusata da tutte le tipologie aggiornate */
+	private boolean singleConnection;
+	private long singleConnectionMaxLifetimeNanos;
+	private Connection sharedConnection;
+	private long sharedConnectionOpenedAtNanos;
+	private static final int CONNECTION_VALIDATION_TIMEOUT_SECONDS = 5;
 	
 	private static final String LOG_ORIG_SKIPPED = "\t!skyp! wrapped with other policy:";
 	private static final String LOG_ORIG_SKIPPED_NO_WRAPPED = "\t!skyp! no wrapped value:";
@@ -104,6 +112,18 @@ public class VaultUpdateConfigUtilities {
 			this.username = databaseProperties.getUsername();
 			this.password = databaseProperties.getPassword();
 			this.connectionURL = databaseProperties.getConnectionUrl();
+			
+			VaultProperties vaultProperties = VaultProperties.getInstance(VaultTools.getLogCore());
+			this.singleConnection = vaultProperties.isDbSingleConnection();
+			int maxLifetimeSeconds = vaultProperties.getDbSingleConnectionMaxLifetimeSeconds();
+			this.singleConnectionMaxLifetimeNanos = maxLifetimeSeconds>0 ? TimeUnit.SECONDS.toNanos(maxLifetimeSeconds) : -1;
+			if(this.singleConnection) {
+				String durata = maxLifetimeSeconds>0 ? maxLifetimeSeconds+" secondi" : "illimitata";
+				VaultTools.logCoreDebug("Connessione database: unica (durata massima: "+durata+")");
+			}
+			else {
+				VaultTools.logCoreDebug("Connessione database: nuova per ogni tipologia aggiornata");
+			}
 	
 			VaultTools.logCoreDebug("Inizializzazione connessione database terminata");
 			
@@ -146,13 +166,16 @@ public class VaultUpdateConfigUtilities {
 			VaultTools.logCoreError(t.getMessage(),t);
 			throw new CoreException(t.getMessage(),t);
 		}
+		finally {
+			closeSharedConnection();
+		}
 
 	}
 	private void processConnettori(StringBuilder output) throws CoreException {
 		VaultTools.logCoreDebug("Conversione connettori ...");
 		
 		if(output!=null) {
-			if(output.length()>0) {
+			if(!output.isEmpty()) {
 				output.append("\n\n");
 			}
 			output.append("=== Connettori ===\n\n");
@@ -177,7 +200,7 @@ public class VaultUpdateConfigUtilities {
 		VaultTools.logCoreDebug("Conversione applicativi ...");
 		
 		if(output!=null) {
-			if(output.length()>0) {
+			if(!output.isEmpty()) {
 				output.append("\n\n");
 			}
 			output.append("=== Applicativi ===\n\n");
@@ -200,7 +223,7 @@ public class VaultUpdateConfigUtilities {
 	}
 	private void processSecurityFruizioni(List<String> messageSecurityIds, StringBuilder output) throws CoreException {
 		if(output!=null) {
-			if(output.length()>0) {
+			if(!output.isEmpty()) {
 				output.append("\n\n");
 			}
 			output.append("=== Message Security (Fruizioni request-flow) ===\n\n");
@@ -269,7 +292,7 @@ public class VaultUpdateConfigUtilities {
 		VaultTools.logCoreDebug("Conversione generic properties ...");
 		
 		if(output!=null) {
-			if(output.length()>0) {
+			if(!output.isEmpty()) {
 				output.append("\n\n");
 			}
 			output.append("=== TokenPolicy Validazione ===\n\n");
@@ -303,7 +326,7 @@ public class VaultUpdateConfigUtilities {
 		VaultTools.logCoreDebug("Conversione protocol properties ...");
 		
 		if(output!=null) {
-			if(output.length()>0) {
+			if(!output.isEmpty()) {
 				output.append("\n\n");
 			}
 			output.append("=== ProtocolProperties ===\n\n");
@@ -330,7 +353,7 @@ public class VaultUpdateConfigUtilities {
 		VaultTools.logCoreDebug("Conversione properties ...");
 		
 		if(output!=null) {
-			if(output.length()>0) {
+			if(!output.isEmpty()) {
 				output.append("\n\n");
 			}
 			output.append("=== Soggetti properties ===\n\n");
@@ -478,7 +501,42 @@ public class VaultUpdateConfigUtilities {
 	
 	// UTILS
 	
-	private Connection getConnection() throws ClassNotFoundException, InstantiationException, IllegalAccessException, IllegalArgumentException, InvocationTargetException, NoSuchMethodException, SecurityException, SQLException {
+	private Connection getConnection() throws ClassNotFoundException, InstantiationException, IllegalAccessException, InvocationTargetException, NoSuchMethodException, SQLException {
+		if(!this.singleConnection) {
+			return newConnection();
+		}
+		if(this.sharedConnection!=null && !isSharedConnectionReusable()) {
+			closeSharedConnection();
+		}
+		if(this.sharedConnection==null) {
+			this.sharedConnection = newConnection();
+			// System.nanoTime: misura una durata (monotona), non una data
+			this.sharedConnectionOpenedAtNanos = System.nanoTime();
+		}
+		return this.sharedConnection;
+	}
+	private boolean isSharedConnectionReusable() {
+		if(this.singleConnectionMaxLifetimeNanos>0 && (System.nanoTime()-this.sharedConnectionOpenedAtNanos) > this.singleConnectionMaxLifetimeNanos) {
+			VaultTools.logCoreDebug("Durata massima della connessione database superata: viene riaperta");
+			return false;
+		}
+		try {
+			if(!this.sharedConnection.isValid(CONNECTION_VALIDATION_TIMEOUT_SECONDS)) {
+				VaultTools.logCoreDebug("Connessione database non più valida: viene riaperta");
+				return false;
+			}
+		}catch(SQLException e) {
+			VaultTools.logCoreDebug("Verifica della connessione database fallita ("+e.getMessage()+"): viene riaperta");
+			return false;
+		}
+		return true;
+	}
+	private void closeSharedConnection() {
+		Connection c = this.sharedConnection;
+		this.sharedConnection = null;
+		closeConnectionEngine(c);
+	}
+	private Connection newConnection() throws ClassNotFoundException, InstantiationException, IllegalAccessException, InvocationTargetException, NoSuchMethodException, SQLException {
 		Connection connectionSQL = null;
 		org.openspcoop2.utils.resources.Loader.getInstance().newInstance(this.driver);
 		if(this.username!=null && this.password!=null){
@@ -489,6 +547,12 @@ public class VaultUpdateConfigUtilities {
 		return connectionSQL;
 	}
 	private void closeConnection(Connection connectionSQL) {
+		if(this.singleConnection && connectionSQL!=null && connectionSQL==this.sharedConnection) {
+			return; // chiusa al termine dell'aggiornamento o quando va riaperta
+		}
+		closeConnectionEngine(connectionSQL);
+	}
+	private void closeConnectionEngine(Connection connectionSQL) {
 		if(connectionSQL!=null) {
 			try {
 				connectionSQL.close();
@@ -1272,7 +1336,7 @@ public class VaultUpdateConfigUtilities {
 				long idProprietario = rs.getLong(CostantiDB.PROTOCOL_PROPERTIES_COLUMN_ID_PROPRIETARIO);
 				String proprietario = rs.getString(CostantiDB.PROTOCOL_PROPERTIES_COLUMN_TIPO_PROPRIETARIO);
 				
-				String identificativoOggetto = getIdentificativoOggettoProtocolProperties(proprietario,idProprietario, id);
+				String identificativoOggetto = getIdentificativoOggettoProtocolProperties(connectionSQL, proprietario,idProprietario, id);
 				
 				String prefix = "[tipoProprietario:"+proprietario+"][idProprietario:"+idProprietario+"]["+identificativoOggetto+"][idProp:"+id+"] '"+nomeProprieta+"' ";
 				
@@ -1305,13 +1369,11 @@ public class VaultUpdateConfigUtilities {
 			closeConnection(connectionSQL);
 		}
 	}
-	private String getIdentificativoOggettoProtocolProperties(String proprietario, long id, long idProp) throws CoreException {
+	private String getIdentificativoOggettoProtocolProperties(Connection connectionSQL, String proprietario, long id, long idProp) throws CoreException {
+		// usa la connessione del chiamante, che ha ancora aperto il cursore sulle protocol properties
 		PreparedStatement stmRead = null;
 		ResultSet rs=null;
-		
-		Connection connectionSQL = null;
 		try {
-			connectionSQL = getConnection();		
 		
 			ProprietariProtocolProperty proprietarioProtocolProperty = ProprietariProtocolProperty.valueOf(proprietario);
 			
@@ -1332,7 +1394,6 @@ public class VaultUpdateConfigUtilities {
 			throw new CoreException(se.getMessage(),se);
 		} finally {
 			JDBCUtilities.closeResources(rs, stmRead);
-			closeConnection(connectionSQL);
 		}
 		
 	}

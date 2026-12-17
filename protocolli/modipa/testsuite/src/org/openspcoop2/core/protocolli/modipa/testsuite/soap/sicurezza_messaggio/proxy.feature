@@ -1095,6 +1095,16 @@ Scenario: isTest('pkcs11') || isTest('pkcs11-certificate') || isTest('pkcs11-key
     * xmlstring server_response = response
     * eval karateCache.add("Server-Response", server_response)
 
+Scenario: isTest('awskms') || isTest('awskms-certificate') || isTest('awskms-keystore-fruizione')
+    
+    * xmlstring client_request = bodyPath('/')
+    * eval karateCache.add("Client-Request", client_request)
+
+    * karate.proceed (govway_base_path + '/soap/in/DemoSoggettoErogatore/AWSKMSTestSOAP/v1')
+
+    * xmlstring server_response = response
+    * eval karateCache.add("Server-Response", server_response)
+
 Scenario: isTest('pkcs11-trustStore')
     
     * xmlstring client_request = bodyPath('/')

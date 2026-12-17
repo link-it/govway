@@ -133,7 +133,8 @@ public class VaultEncDecUtilities {
         
 		BYOKInstance instance = BYOKInstance.newInstance(VaultTools.getLogCore(), requestParams, input);
 		
-		byte[] output = DriverBYOK.processInstance(instance, true);
+		// encryption context aggiuntivo (-context): solo cifratura 'aws-kms', verificato in VaultEncDecConfig.validate
+		byte[] output = DriverBYOK.processInstance(instance, true, this.encDecConfig.getContext());
 		
 		VaultTools.logCoreDebug("Cifratura tramite kms '"+kmsId+"' completata");
 		

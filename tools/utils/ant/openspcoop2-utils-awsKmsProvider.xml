@@ -1,0 +1,85 @@
+<project name="openspcoop2-utils-awsKmsProvider">
+    <description>
+       Fat jar del provider JCA per AWS KMS (org.openspcoop2.utils.security.aws.kms) da usare fuori da GovWay
+    </description>
+
+	<!-- estensione di ant (if .... ) -->
+	<taskdef resource="net/sf/antcontrib/antlib.xml">
+          <classpath>
+              <pathelement location="${required_lib}/ant/ant-contrib-1.0b3.jar"/>
+          </classpath>
+	</taskdef>
+
+	<!-- Fat jar del provider JCA per AWS KMS (org.openspcoop2.utils.security.aws.kms) da usare fuori da GovWay,
+	     ad esempio nella directory 'providers' di Keycloak insieme al key provider che lo usa.
+	     Contiene le classi di utils e le sole librerie che Keycloak non fornisce; quelle già presenti in Keycloak
+	     (jackson-core/databind/annotations, commons-codec/lang3/io, bouncycastle, slf4j) non sono incluse per non
+	     introdurre versioni diverse nello stesso classpath. -->
+	<target name="jarAwsKmsProvider" depends="build" description="Crea il fat jar del provider JCA per AWS KMS (es. per Keycloak)">
+		<if>
+			<not>
+				<equals arg1="${javaSourceVersion}" arg2="$${javaSourceVersion}"/>
+			</not>
+			<then>
+				<fail message="Il provider AWS KMS richiede la compilazione con Java 21 (package security/aws escluso con javaSourceVersion=${javaSourceVersion})"/>
+			</then>
+		</if>
+		<mkdir dir="${dist_utils}/aws-kms"/>
+		<jar destfile="${dist_utils}/aws-kms/openspcoop2_utils-aws-kms-provider.jar" duplicate="preserve">
+			<!-- i filtri valgono per le voci degli archivi uniti: firme dei jar originali e descrittori dei moduli
+			     non hanno più senso nel jar unico -->
+			<restrict>
+				<not>
+					<or>
+						<name name="module-info.class"/>
+						<name name="**/module-info.class"/>
+						<name name="META-INF/*.SF"/>
+						<name name="META-INF/*.RSA"/>
+						<name name="META-INF/*.DSA"/>
+						<name name="META-INF/*.EC"/>
+						<name name="META-INF/MANIFEST.MF"/>
+					</or>
+				</not>
+				<archives>
+					<zips>
+						<fileset dir="${dist_utils}">
+							<include name="openspcoop2_utils_*.jar"/>
+						</fileset>
+						<!-- JSONUtils: moduli e mix-in registrati all'inizializzazione -->
+						<fileset dir="${required_lib}/shared">
+							<include name="joda-time-*.jar"/>
+						</fileset>
+						<fileset dir="${required_lib}/jackson">
+							<include name="jackson-datatype-joda-*.jar"/>
+						</fileset>
+						<fileset dir="${required_lib}/swagger">
+							<include name="swagger-models-jakarta-*.jar"/>
+							<include name="swagger-core-jakarta-*.jar"/>
+							<include name="swagger-annotations-jakarta-*.jar"/>
+						</fileset>
+						<!-- LoggerWrapperFactory/DateManager -->
+						<fileset dir="${required_lib}/log">
+							<include name="log4j-api-*.jar"/>
+							<include name="log4j-core-*.jar"/>
+						</fileset>
+						<!-- HttpUtilities/TransportUtils -->
+						<fileset dir="${required_lib}/spring">
+							<include name="spring-core-*.jar"/>
+							<include name="spring-web-*.jar"/>
+						</fileset>
+						<fileset dir="${required_lib}/httpcore">
+							<include name="httpcore5-5*.jar"/>
+							<include name="httpcore5-h2-*.jar"/>
+							<include name="httpclient5-5*.jar"/>
+						</fileset>
+					</zips>
+				</archives>
+			</restrict>
+			<manifest>
+				<attribute name="Implementation-Title" value="GovWay AWS KMS JCA provider"/>
+			</manifest>
+		</jar>
+		<echo message="Creato ${dist_utils}/aws-kms/openspcoop2_utils-aws-kms-provider.jar"/>
+	</target>
+
+</project>

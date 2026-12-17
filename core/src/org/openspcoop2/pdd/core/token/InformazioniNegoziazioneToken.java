@@ -28,6 +28,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import org.openspcoop2.pdd.core.token.aws.InformazioniNegoziazioneTokenAWS;
 import org.openspcoop2.pdd.core.token.dpop.InformazioniJWTDpop;
 import org.openspcoop2.pdd.core.token.parser.INegoziazioneTokenParser;
 import org.openspcoop2.utils.UtilsException;
@@ -161,6 +162,9 @@ public class InformazioniNegoziazioneToken extends org.openspcoop2.utils.beans.B
 	// DPoP Backend (RFC 9449)
 	private InformazioniJWTDpop dpopBackend;
 
+	// AWS Signature V4: credenziali usate per firmare le richieste (senza segreti)
+	private InformazioniNegoziazioneTokenAWS aws;
+
 	// NOTA: l'ordine stabilisce come viene serializzato nell'oggetto json
 
 	// RawResponse
@@ -269,6 +273,13 @@ public class InformazioniNegoziazioneToken extends org.openspcoop2.utils.beans.B
 	}
 	public void setDpopBackend(InformazioniJWTDpop dpopBackend) {
 		this.dpopBackend = dpopBackend;
+	}
+
+	public InformazioniNegoziazioneTokenAWS getAws() {
+		return this.aws;
+	}
+	public void setAws(InformazioniNegoziazioneTokenAWS aws) {
+		this.aws = aws;
 	}
 
 	public String getRawResponse() {

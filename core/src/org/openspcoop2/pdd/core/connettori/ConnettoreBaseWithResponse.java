@@ -24,6 +24,7 @@ import java.io.ByteArrayInputStream;
 import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.SequenceInputStream;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -64,6 +65,7 @@ import org.openspcoop2.utils.UtilsException;
 import org.openspcoop2.utils.dch.MailcapActivationReader;
 import org.openspcoop2.utils.io.DumpByteArrayOutputStream;
 import org.openspcoop2.utils.io.notifier.NotifierInputStreamParams;
+import org.openspcoop2.utils.security.aws.AWSSecretMasker;
 import org.openspcoop2.utils.transport.TransportResponseContext;
 import org.openspcoop2.utils.transport.TransportUtils;
 import org.openspcoop2.utils.transport.http.ContentTypeUtilities;
@@ -131,7 +133,15 @@ public abstract class ConnettoreBaseWithResponse extends ConnettoreBase {
 		return this.acceptOnlyReturnCode202or200;
 	}
 			
+	/** Indica se il body della risposta è stato decompresso da GovWay (Content-Encoding). */
+	protected boolean responseContentEncodingDecoded = false;
+
+	/** Dimensione massima del corpo di una risposta d'errore esaminato per mascherare il session token AWS. */
+	private static final int AWS_ERROR_RESPONSE_MAX_BYTES = 64 * 1024;
+
 	public void normalizeInputStreamResponse(int timeout, boolean configurazioneGlobale) throws UtilsException, IOException, DriverConfigurazioneException, ProtocolException {
+		maskAwsSecretsInErrorResponse();
+		
 		//Se non e' null, controllo che non sia vuoto.
 		if(this.isResponse!=null){
 			this.isResponse = Utilities.normalizeStream(this.isResponse, false);
@@ -173,6 +183,43 @@ public abstract class ConnettoreBaseWithResponse extends ConnettoreBase {
 					(this.logger!=null && this.logger.getLogger()!=null) ? this.logger.getLogger() : OpenSPCoop2Logger.getLoggerOpenSPCoopCore(),
 					this.getPddContext());
 		}
+	}
+	
+	/**
+	 * Con una richiesta firmata dalla token policy (AWS Signature V4) gli errori di firma del servizio AWS
+	 * (es. InvalidSignatureException, SignatureDoesNotMatch) riportano la canonical request ricevuta, compreso il
+	 * session token delle credenziali di GovWay: il token viene sostituito da un segnaposto evidente prima che la
+	 * risposta venga registrata o restituita al chiamante.
+	 * Gli errori AWS sono piccoli: un corpo oltre {@value #AWS_ERROR_RESPONSE_MAX_BYTES} byte viene inoltrato invariato.
+	 */
+	private void maskAwsSecretsInErrorResponse() throws IOException {
+		if(this.isResponse==null || this.codice<400 || !isRequestSignedByTokenPolicy()) {
+			return;
+		}
+		if(!this.responseContentEncodingDecoded && isResponseContentEncoded()) {
+			this.logger.warn("Risposta d'errore (return-code:"+this.codice+") compressa e non decompressa da GovWay: un eventuale session token AWS presente nel messaggio non può essere mascherato");
+			return;
+		}
+		byte[] head = this.isResponse.readNBytes(AWS_ERROR_RESPONSE_MAX_BYTES + 1);
+		if(head.length > AWS_ERROR_RESPONSE_MAX_BYTES) {
+			this.isResponse = new SequenceInputStream(new ByteArrayInputStream(head), this.isResponse);
+			return;
+		}
+		this.isResponse.close();
+		byte[] masked = AWSSecretMasker.maskTextSecrets(head);
+		if(masked!=head) {
+			this.logger.info("Session token AWS mascherato nella risposta d'errore (return-code:"+this.codice+")", false);
+			if(!this.responseContentEncodingDecoded && TransportUtils.containsKey(this.propertiesTrasportoRisposta, HttpConstants.CONTENT_LENGTH)) {
+				TransportUtils.removeObject(this.propertiesTrasportoRisposta, HttpConstants.CONTENT_LENGTH);
+				TransportUtils.setHeader(this.propertiesTrasportoRisposta, HttpConstants.CONTENT_LENGTH, String.valueOf(masked.length));
+			}
+		}
+		this.isResponse = new ByteArrayInputStream(masked);
+	}
+	private boolean isResponseContentEncoded() {
+		String contentEncoding = TransportUtils.getObjectAsString(this.propertiesTrasportoRisposta, HttpConstants.CONTENT_ENCODING);
+		return contentEncoding!=null && !contentEncoding.trim().isEmpty() &&
+				!HttpConstants.CONTENT_ENCODING_VALUE_IDENTITY.equalsIgnoreCase(contentEncoding.trim());
 	}
 	
 	protected TimeoutNotifier getTimeoutNotifier(int timeout, boolean configurazioneGlobale, TimeoutNotifierType type) throws DriverConfigurazioneException, ProtocolException {

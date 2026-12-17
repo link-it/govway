@@ -20,8 +20,11 @@
 package org.openspcoop2.pdd.core.token;
 
 import java.io.ByteArrayOutputStream;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
+import java.util.Properties;
+import java.util.TreeSet;
 
 import org.apache.commons.lang3.StringUtils;
 import org.openspcoop2.core.config.ServizioApplicativo;
@@ -57,6 +60,7 @@ import org.openspcoop2.security.keystore.KeyPairStore;
 import org.openspcoop2.security.keystore.MerlinKeystore;
 import org.openspcoop2.security.keystore.cache.GestoreKeystoreCache;
 import org.openspcoop2.security.utils.SignatureAlgorithmUtilities;
+import org.openspcoop2.utils.UtilsException;
 import org.openspcoop2.utils.certificate.byok.BYOKProvider;
 import org.openspcoop2.utils.certificate.byok.BYOKRequestParams;
 import org.openspcoop2.utils.digest.DigestEncoding;
@@ -121,6 +125,9 @@ public class NegoziazioneTokenDynamicParameters extends AbstractDynamicParameter
 	private ModIKeystoreUtils keystoreFruizioneModI;
 	private ModIKeystoreUtils keystoreDPoPFruizioneModI;
 	
+	// AWS Signature V4: proprietà della policy con i valori dinamici risolti
+	private Properties awsProperties;
+	
 	
 	// static config
 	
@@ -157,6 +164,9 @@ public class NegoziazioneTokenDynamicParameters extends AbstractDynamicParameter
 	private static boolean fruizioneCacheKey;
 	private static boolean dpopKeystoreFruizioneCacheKey;
 
+	// AWS Signature V4: per ogni campo dinamico della policy, se concorre alla chiave della cache
+	private static Map<String, Boolean> awsCacheKey;
+	
 	private static Boolean initCacheKey = null;
 	private static synchronized void initCacheKey() {
 		if(initCacheKey==null) {
@@ -194,6 +204,13 @@ public class NegoziazioneTokenDynamicParameters extends AbstractDynamicParameter
 
 			fruizioneCacheKey = op2Properties.isGestioneRetrieveTokenCacheKey(CostantiPdD.HEADER_INTEGRAZIONE_TOKEN_FORM_OUTBOUND_INTERFACE);
 			dpopKeystoreFruizioneCacheKey = op2Properties.isGestioneRetrieveTokenCacheKey(CostantiPdD.HEADER_INTEGRAZIONE_TOKEN_DPOP_KEYSTORE_OUTBOUND_INTERFACE);
+
+			Map<String, Boolean> aws = new java.util.HashMap<>();
+			for (String name : Costanti.getPolicyRetrieveTokenAwsDynamicProperties()) {
+				String tipo = CostantiPdD.HEADER_INTEGRAZIONE_TOKEN_AWS_PREFIX + name.substring(Costanti.POLICY_RETRIEVE_TOKEN_AWS_PREFIX.length());
+				aws.put(name, op2Properties.isGestioneRetrieveTokenCacheKey(tipo));
+			}
+			awsCacheKey = aws;
 
 			initCacheKey = true;
 		}
@@ -281,6 +298,8 @@ public class NegoziazioneTokenDynamicParameters extends AbstractDynamicParameter
 				this.usernamePasswordGrantPassword = DynamicUtils.convertDynamicPropertyValue("usernamePasswordGrant_password.gwt", this.usernamePasswordGrantPassword, dynamicMap, pddContext);	
 			}
 		}
+		
+		initAwsSigV4(policyNegoziazioneToken, dynamicMap, pddContext);
 		
 		String clientIdApplicativoModI = null;
 		String idApp = null;
@@ -814,6 +833,12 @@ public class NegoziazioneTokenDynamicParameters extends AbstractDynamicParameter
 			}
 			sb.append("pdndAsync:").append(new java.util.TreeMap<>(this.pdndAsyncClaims));
 		}
+		if(this.awsProperties!=null && !this.awsProperties.isEmpty()) {
+			if(!sb.isEmpty()) {
+				sb.append(separator);
+			}
+			sb.append("aws:").append(toStringAwsSigV4(cacheKey));
+		}
 		if(StringUtils.isNotEmpty(this.basicUsername)) {
 			if(sb.length()>0) {
 				sb.append(separator);
@@ -1020,6 +1045,58 @@ public class NegoziazioneTokenDynamicParameters extends AbstractDynamicParameter
 	}
 	public boolean isPdndAsyncNoCache() {
 		return this.pdndAsyncNoCache;
+	}
+	
+	private void initAwsSigV4(PolicyNegoziazioneToken policyNegoziazioneToken, Map<String, Object> dynamicMap, PdDContext pddContext) throws DynamicException {
+		if(!policyNegoziazioneToken.isAwsSigV4Grant()) {
+			return;
+		}
+		Properties pDefault = TokenUtilities.getDefaultProperties(policyNegoziazioneToken.getProperties());
+		this.awsProperties = new Properties();
+		for (String name : pDefault.stringPropertyNames()) {
+			if(!name.startsWith(Costanti.POLICY_RETRIEVE_TOKEN_AWS_PREFIX)) {
+				continue;
+			}
+			String value = pDefault.getProperty(name);
+			if(Costanti.isPolicyRetrieveTokenAwsDynamicProperty(name) && StringUtils.isNotEmpty(value)) {
+				value = DynamicUtils.convertDynamicPropertyValue(name+".gwt", value, dynamicMap, pddContext);
+			}
+			if(value!=null) {
+				this.awsProperties.setProperty(name, value);
+			}
+		}
+	}
+	/** Proprietà 'AWS Signature V4' della policy con i valori dinamici risolti (null per gli altri tipi di negoziazione). */
+	public Properties getAwsProperties() {
+		return this.awsProperties;
+	}
+	/**
+	 * Rappresentazione ordinata delle proprietà AWS risolte: i valori riservati compaiono solo come impronta SHA-256.
+	 * Nella chiave della cache i campi dinamici sono inclusi secondo le proprietà
+	 * 'org.openspcoop2.pdd.retrieveToken.cacheKey.aws.*' di govway.properties.
+	 */
+	private String toStringAwsSigV4(boolean cacheKey) {
+		StringBuilder sb = new StringBuilder();
+		for (String name : new TreeSet<>(this.awsProperties.stringPropertyNames())) {
+			if(cacheKey && Boolean.FALSE.equals(awsCacheKey.get(name))) {
+				continue;
+			}
+			String value = this.awsProperties.getProperty(name);
+			if(Costanti.isPolicyRetrieveTokenAwsSecretProperty(name)) {
+				value = digestAwsSigV4Secret(value);
+			}
+			sb.append(name.substring(Costanti.POLICY_RETRIEVE_TOKEN_AWS_PREFIX.length())).append('=').append(value).append(';');
+		}
+		return sb.toString();
+	}
+	
+	private static String digestAwsSigV4Secret(String value) {
+		try {
+			return "sha256:"+DigestUtils.getDigestValue(value.getBytes(StandardCharsets.UTF_8), DigestType.SHA256.getAlgorithmName(), DigestEncoding.HEX);
+		}catch(UtilsException e) {
+			// il valore riservato non deve comparire: senza impronta la chiave distingue comunque per access key
+			return "sha256:undefined";
+		}
 	}
 	
 	public String getEndpoint() {

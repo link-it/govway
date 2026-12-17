@@ -86,6 +86,8 @@ public class CostantiProprieta {
 	public static final String POLICY_RETRIEVE_TOKEN_JWT_CLIENT_SECRET= "policy.retrieveToken.jwt.clientSecret";
 	public static final String POLICY_RETRIEVE_TOKEN_DPOP_SIGN_KEYSTORE_PASSWORD = "policy.retrieveToken.dpop.signature.keystorePassword";
 	public static final String POLICY_RETRIEVE_TOKEN_DPOP_SIGN_KEY_PASSWORD = "policy.retrieveToken.dpop.signature.keyPassword";
+	public static final String POLICY_RETRIEVE_TOKEN_AWS_SECRET_ACCESS_KEY = "policy.retrieveToken.aws.credentials.secretAccessKey";
+	public static final String POLICY_RETRIEVE_TOKEN_AWS_SESSION_TOKEN = "policy.retrieveToken.aws.credentials.sessionToken";
 
 	private static List<String> tokenRetrieveProperties = new ArrayList<>();
 	public static List<String> getTokenRetrieveProperties() {
@@ -100,6 +102,8 @@ public class CostantiProprieta {
 		tokenRetrieveProperties.add(POLICY_RETRIEVE_TOKEN_JWT_CLIENT_SECRET);
 		tokenRetrieveProperties.add(POLICY_RETRIEVE_TOKEN_DPOP_SIGN_KEYSTORE_PASSWORD);
 		tokenRetrieveProperties.add(POLICY_RETRIEVE_TOKEN_DPOP_SIGN_KEY_PASSWORD);
+		tokenRetrieveProperties.add(POLICY_RETRIEVE_TOKEN_AWS_SECRET_ACCESS_KEY);
+		tokenRetrieveProperties.add(POLICY_RETRIEVE_TOKEN_AWS_SESSION_TOKEN);
 		tokenRetrieveProperties.add(CostantiConnettori.CONNETTORE_HTTPS_TRUST_STORE_PASSWORD);
 		tokenRetrieveProperties.add(CostantiConnettori.CONNETTORE_HTTPS_KEY_STORE_PASSWORD);
 		tokenRetrieveProperties.add(CostantiConnettori.CONNETTORE_HTTPS_KEY_PASSWORD);

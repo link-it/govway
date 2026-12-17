@@ -9,6 +9,7 @@
 	<import file="./local_env.xml" />
 	<import file="./ant/openspcoop2-utils-build.xml" />
 	<import file="./ant/openspcoop2-utils-codeGen.xml" />
+	<import file="./ant/openspcoop2-utils-awsKmsProvider.xml" />
 
 
 	<!-- estensione di ant (if .... ) -->

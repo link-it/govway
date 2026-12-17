@@ -65,9 +65,9 @@ public class BYOKProvider {
 	public boolean isUnwrapByokKeystoreEnabled() {
 		return this.byok && unwrapKeystoreFileEnabled;
 	}
-	private List<String> byokTypes = new ArrayList<>();
-	private List<String> byokLabels = new ArrayList<>();
-	private Map<String,BYOKSecurityConfig> byokSecurity = new HashMap<>();
+	private final List<String> byokTypes = new ArrayList<>();
+	private final List<String> byokLabels = new ArrayList<>();
+	private final Map<String,BYOKSecurityConfig> byokSecurity = new HashMap<>();
 	private static final String NO_BYOK = "--no_byok--";
 	private static List<String> noBYOK = new ArrayList<>();
 	static{

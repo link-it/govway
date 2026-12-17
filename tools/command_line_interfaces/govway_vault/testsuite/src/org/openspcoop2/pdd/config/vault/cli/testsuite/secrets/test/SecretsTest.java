@@ -33,6 +33,8 @@ import java.util.Map;
 import java.util.Map.Entry;
 
 import org.apache.wss4j.common.crypto.Merlin;
+import org.junit.AfterClass;
+import org.junit.BeforeClass;
 import org.junit.FixMethodOrder;
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -55,7 +57,10 @@ import org.openspcoop2.security.message.constants.SecurityConstants;
 import org.openspcoop2.utils.UtilsException;
 import org.openspcoop2.utils.certificate.ArchiveLoader;
 import org.openspcoop2.utils.certificate.Certificate;
+import org.openspcoop2.utils.certificate.byok.BYOKAwsKmsContent;
 import org.openspcoop2.utils.resources.FileSystemUtilities;
+import org.openspcoop2.utils.security.aws.AWSCredentials;
+import org.openspcoop2.utils.security.aws.test.AWSMockServer;
 import org.openspcoop2.utils.transport.http.HttpResponse;
 import org.openspcoop2.utils.transport.http.HttpUtilsException;
 
@@ -194,6 +199,52 @@ public class SecretsTest extends ConfigLoader {
 	public static final String PORTA_APPLICATIVA_MESSAGE_SECURITY_WSS = "gw_SoggettoInternoVaultTest/gw_TestVaultWSSecurity/v1";
 	
 	private static final String TESTO_INPUT = "!HelloWorld!";
+
+	/** Credenziali fittizie (documentazione AWS) indicate nelle policy aws-kms-* di byok.properties. */
+	private static final String AWS_KMS_AK = "AKIDEXAMPLE";
+	private static final String AWS_KMS_SK = "wJalrXUtnFEMI/K7MDENG+bPxRfiCYEXAMPLEKEY";
+	private static AWSMockServer awsKmsMock;
+
+	/** Encryption context dei keystore cifrati con '-kms=aws-kms-wrap-novariable', atteso da 'aws-kms-unwrap-novariable'. */
+	private static final String AWS_KMS_CONTEXT_KEYSTORE = "file=keystore";
+	private static final String AWS_KMS_ENTE = "ente";
+	private static final String AWS_KMS_ENTE_VALUE = "vault-testsuite";
+	private static final String AWS_KMS_FILE = "file";
+	private static final String AWS_KMS_FILE_VALUE = "keystore";
+	/** KMS 'aws-kms' di byok.properties per le verifiche del tool (opzioni e modalità). */
+	private static final String KMS_AWS_UNWRAP_PLAIN = "aws-kms-unwrap-plain";
+	private static final String KMS_AWS_WRAP_DIRECT = "aws-kms-wrap-direct";
+	private static final String KMS_AWS_WRAP_FAILOVER = "aws-kms-wrap-failover";
+	private static final String KMS_AWS_UNWRAP_FAILOVER = "aws-kms-unwrap-failover";
+	private static final String KMS_AWS_WRAP_IMDS = "aws-kms-wrap-imds";
+	private static final String KMS_AWS_UNWRAP_IMDS = "aws-kms-unwrap-imds";
+	private static final String KMS_AWS_WRAP_ASSUME_ROLE = "aws-kms-wrap-assumerole";
+	private static final String KMS_AWS_UNWRAP_ASSUME_ROLE = "aws-kms-unwrap-assumerole";
+	private static final String KMS_INTERNAL_EXCEPTION = "KMSInternalException";
+	private static final String KMS_INTERNAL_EXCEPTION_MESSAGE = "Simulated internal error (testsuite)";
+
+	/**
+	 * Simulatore AWS KMS raggiunto dal tool govway-vault-cli: verifica la firma SigV4 con le credenziali di
+	 * byok.properties e l'encryption context.
+	 */
+	@BeforeClass
+	public static void startAwsKmsMock() throws IOException {
+		String port = System.getProperty(KMS_MOCK_PORT);
+		awsKmsMock = new AWSMockServer(port == null || port.isBlank() ? KMS_MOCK_PORT_DEFAULT : Integer.parseInt(port.trim()));
+		awsKmsMock.setKmsCallerCredentials(new AWSCredentials(AWS_KMS_AK, AWS_KMS_SK));
+		// credenziali emesse dal simulatore tramite IMDS e STS (KMS 'aws-kms-*-imds' e 'aws-kms-*-assumerole')
+		awsKmsMock.setKmsAcceptKnownCredentials(true);
+		awsKmsMock.setStsCallerCredentials(new AWSCredentials(AWS_KMS_AK, AWS_KMS_SK));
+		logCoreInfo("Simulatore AWS KMS avviato su " + awsKmsMock.getUrl());
+	}
+
+	@AfterClass
+	public static void stopAwsKmsMock() {
+		if (awsKmsMock != null) {
+			awsKmsMock.close();
+			awsKmsMock = null;
+		}
+	}
 	private static final String TESTO_PREFIX = "Text:";
 	
 	private static final String SA_PREFIX = "SA:";
@@ -579,26 +630,26 @@ public class SecretsTest extends ConfigLoader {
 	
 	
 	
-	// ** STEP 4 //
+	// ** STEP 4 (AWS KMS) //
 	
 	@Test
-	public void step4aVaultPlainPolicySrcUncorrect() throws UtilsException, HttpUtilsException, FileNotFoundException {
+	public void step4aVaultGwAwsKmsPolicySrcPlainUncorrect() throws UtilsException, HttpUtilsException, FileNotFoundException {
 		
-		// Aggiorno ripristinando i dati in chiaro, indicando però una policy sorgente non corretta: così facendo non troverò nulla da aggiornare
+		// Aggiorno con la policy AWS KMS, dicendo però che i secrets originali sono in chiaro: così facendo non troverò nulla da aggiornare
 		
-		logCoreInfo("@step4aVaultPlainPolicySrcUncorrect");
+		logCoreInfo("@step4aVaultGwAwsKmsPolicySrcPlainUncorrect");
 		
 		checkExternalToolError();
 		
 		// Vault dei secrets
-		vaultSecrets(DEFAULT_POLICY, null, true);
+		vaultSecrets(null, GW_AWS_KMS_POLICY, false);
 		
 	}
 	
 	@Test
-	public void step4bVerificaSecretsDatabasePlainPolicySianoRimastiComeInPrecedenza() throws UtilsException, DriverRegistroServiziException {
+	public void step4bVerificaSecretsDatabaseGwAwsKmsPolicySianoRimastiComeInPrecedenza() throws UtilsException, DriverRegistroServiziException {
 		
-		logCoreInfo("@step4bVerificaSecretsDatabasePlainPolicySianoRimastiComeInPrecedenza");
+		logCoreInfo("@step4bVerificaSecretsDatabaseGwAwsKmsPolicySianoRimastiComeInPrecedenza");
 		
 		checkExternalToolError();
 		
@@ -611,23 +662,335 @@ public class SecretsTest extends ConfigLoader {
 	}
 
 	@Test
-	public void step4cVaultPlainPolicy() throws UtilsException, HttpUtilsException, FileNotFoundException {
+	public void step4cVaultGwAwsKmsPolicy() throws UtilsException, HttpUtilsException, FileNotFoundException {
 		
-		// Aggiorno con una nuova polic
+		// Aggiorno con la policy AWS KMS: il tool cifra i secrets invocando il simulatore
 		
-		logCoreInfo("@step4cVaultPlainPolicy");
+		logCoreInfo("@step4cVaultGwAwsKmsPolicy");
 		
 		checkExternalToolError();
 		
+		int before = awsKmsMock.getKmsRequests();
+		
 		// Vault dei secrets
-		vaultSecrets(GW_REMOTE_POLICY, null, true);
+		vaultSecrets(GW_REMOTE_POLICY, GW_AWS_KMS_POLICY, false);
+		
+		checkExternalToolError();
+		verificaChiamateAwsKms(before, "vault update");
 		
 	}
 	
 	@Test
-	public void step4dVerificaSecretsDatabasePlainPolicy() throws UtilsException, DriverRegistroServiziException {
+	public void step4dVerificaSecretsDatabaseGwAwsKmsPolicy() throws UtilsException, DriverRegistroServiziException {
 		
-		logCoreInfo("@step4dVerificaSecretsDatabasePlainPolicy");
+		logCoreInfo("@step4dVerificaSecretsDatabaseGwAwsKmsPolicy");
+		
+		checkExternalToolError();
+		
+		String prefix = BYOKUtilities.newPrefixWrappedValue(GW_AWS_KMS_POLICY);
+		prefix = prefix.substring(0, prefix.length()-1);
+		
+		verificheDatabaseCifrato(prefix);
+		
+		verificheProprietaCifrate(GW_AWS_KMS_POLICY);
+	}
+	
+	@Test
+	public void step4eCifraturaKeystoreFileViaSecurity() throws UtilsException, HttpUtilsException, IOException {
+		
+		logCoreInfo("@step4eCifraturaKeystoreFileViaSecurity");
+		
+		checkExternalToolError();
+		
+		copyEncryptedFile(GW_AWS_KMS_POLICY, true);
+		// security engine 'gw-aws-kms' (wrapMode auto): i keystore rientrano nei 4096 byte e sono cifrati con Encrypt (direct)
+		verificaContenutoAwsKms(FileSystemUtilities.readFile(KEYSTORE_JWK+KEYSTORE_BYOK_SUFFIX), true, BYOKAwsKmsContent.MODE_DIRECT,
+				Map.of(AWS_KMS_ENTE, AWS_KMS_ENTE_VALUE, "uso", "testsuite"));
+		updateByokPolicy(KMS_GOVWAY_REMOTE_UNWRAP, SECURITY_AWS_KMS_UNWRAP);
+		resetCache();
+	}
+	
+	@Test
+	public void step4fInvocazioneServiziGovwayConSecretLockedByGwAwsKmsPolicy() throws UtilsException, HttpUtilsException {
+		
+		logCoreInfo("@step4fInvocazioneServiziGovwayConSecretLockedByGwAwsKmsPolicy");
+		
+		checkExternalToolError();
+		
+		// GovWay decifra secrets e keystore invocando il simulatore; la prima Decrypt riceve un errore interno di KMS
+		// e la policy 'aws-kms-unwrap' (aws.kms.retry=true) la ripete con una nuova firma
+		int before = awsKmsMock.getKmsRequests();
+		awsKmsMock.failNextKms(1, 500, KMS_INTERNAL_EXCEPTION, KMS_INTERNAL_EXCEPTION_MESSAGE);
+		invocazioneGovWay();
+		verificaChiamateAwsKms(before, "invocazione GovWay");
+		verificaNuovoTentativoAwsKms(KMS_INTERNAL_EXCEPTION);
+		
+	}
+	
+	@Test
+	public void step4gCifraturaKeystoreFileViaKms() throws UtilsException, HttpUtilsException, IOException {
+		
+		logCoreInfo("@step4gCifraturaKeystoreFileViaKms");
+		
+		checkExternalToolError();
+		
+		// '-context': il context aggiuntivo è registrato nel contenuto e GovWay lo verifica ('aws.expectedContext.file')
+		copyEncryptedFile(KMS_AWS_WRAP, false, AWS_KMS_CONTEXT_KEYSTORE);
+		// wrapMode envelope: data key generata da KMS e cifratura locale AES-256-GCM, decifrata da GovWay
+		verificaContenutoAwsKms(FileSystemUtilities.readFile(KEYSTORE_JWK+KEYSTORE_BYOK_SUFFIX), false, BYOKAwsKmsContent.MODE_ENVELOPE,
+				Map.of(AWS_KMS_ENTE, AWS_KMS_ENTE_VALUE, AWS_KMS_FILE, AWS_KMS_FILE_VALUE));
+		updateByokPolicy(SECURITY_AWS_KMS_UNWRAP, KMS_AWS_UNWRAP);
+		resetCache();
+	}
+	
+	@Test
+	public void step4hInvocazioneServiziGovwayConSecretLockedByGwAwsKmsPolicyKeystoreFileViaKms() throws UtilsException, HttpUtilsException {
+		
+		logCoreInfo("@step4hInvocazioneServiziGovwayConSecretLockedByGwAwsKmsPolicyKeystoreFileViaKms");
+		
+		checkExternalToolError();
+		
+		// la prima Decrypt riceve una limitazione del traffico e viene ripetuta; dopo il reset della cache è quella dei secrets
+		// (policy 'aws-kms-unwrap'), ma anche 'aws-kms-unwrap-novariable' del keystore ha aws.kms.retry=true
+		int before = awsKmsMock.getKmsRequests();
+		awsKmsMock.failNextKms(1, 400, "ThrottlingException", "Rate exceeded (testsuite)");
+		invocazioneGovWay();
+		verificaChiamateAwsKms(before, "invocazione GovWay");
+		verificaNuovoTentativoAwsKms("ThrottlingException");
+		
+	}
+	
+	
+	
+	
+	
+	
+	
+	// ** STEP 4 (AWS KMS): opzioni del tool e della modalità 'aws-kms' //
+	
+	@Test
+	public void step4iAwsKmsOpzioneContext() throws UtilsException, IOException {
+		
+		logCoreInfo("@step4iAwsKmsOpzioneContext");
+		
+		checkExternalToolError();
+		
+		// il context aggiuntivo si somma a quello configurato (aws.context.ente) ed è richiesto in decifratura
+		String encrypted = vaultEncryptBySystem(KMS_AWS_WRAP, false, TESTO_INPUT, AWS_KMS_CONTEXT_KEYSTORE+",reparto=ced");
+		checkExternalToolError();
+		verificaContenutoAwsKms(encrypted, false, BYOKAwsKmsContent.MODE_ENVELOPE,
+				Map.of(AWS_KMS_ENTE, AWS_KMS_ENTE_VALUE, AWS_KMS_FILE, AWS_KMS_FILE_VALUE, "reparto", "ced"));
+		String decrypted = vaultDecryptBySystem(KMS_AWS_UNWRAP, false, encrypted);
+		checkExternalToolError();
+		verifyDecryptedValue(KMS_AWS_UNWRAP, decrypted, TESTO_INPUT);
+		
+		// opzione non valida: errore del tool senza invocare KMS
+		int before = awsKmsMock.getKmsRequests();
+		verificaErroreTool(vaultEncryptDecryptExpectingError(false, KMS_AWS_UNWRAP, false, encrypted, CONTEXT+"="+AWS_KMS_CONTEXT_KEYSTORE), 
+				"usable only for encrypt operation");
+		verificaErroreTool(vaultEncryptDecryptExpectingError(true, GW_AWS_KMS_POLICY, true, TESTO_INPUT, CONTEXT+"="+AWS_KMS_CONTEXT_KEYSTORE), 
+				"usable only with '-kms=id'");
+		verificaErroreTool(vaultEncryptDecryptExpectingError(true, KMS_PBKDF2_WRAP, false, TESTO_INPUT, CONTEXT+"="+AWS_KMS_CONTEXT_KEYSTORE), 
+				"usable only with a kms in 'aws-kms' encryption mode");
+		verificaErroreTool(vaultEncryptDecryptExpectingError(true, KMS_AWS_WRAP, false, TESTO_INPUT, CONTEXT+"="+AWS_KMS_FILE), 
+				"'key=value' expected");
+		verificaErroreTool(vaultEncryptDecryptExpectingError(true, KMS_AWS_WRAP, false, TESTO_INPUT, CONTEXT+"=file=a,file=b"), 
+				"duplicated");
+		// stessa chiave del context configurato con un valore differente
+		verificaErroreTool(vaultEncryptDecryptExpectingError(true, KMS_AWS_WRAP, false, TESTO_INPUT, CONTEXT+"="+AWS_KMS_ENTE+"=altro"), 
+				"Encryption context key '"+AWS_KMS_ENTE+"' defined with different values");
+		assertEquals("Chiamate al simulatore AWS KMS con opzione '-context' non valida", before, awsKmsMock.getKmsRequests());
+	}
+	
+	@Test
+	public void step4jAwsKmsWrapMode() throws UtilsException, IOException {
+		
+		logCoreInfo("@step4jAwsKmsWrapMode");
+		
+		checkExternalToolError();
+		
+		String limite = "a".repeat(4096);
+		String oltreLimite = limite + "b";
+		
+		// direct: fino a 4096 byte
+		String encrypted = vaultEncryptBySystem(KMS_AWS_WRAP_DIRECT, false, limite);
+		checkExternalToolError();
+		verificaContenutoAwsKms(encrypted, false, BYOKAwsKmsContent.MODE_DIRECT, Map.of(AWS_KMS_ENTE, AWS_KMS_ENTE_VALUE));
+		String decrypted = vaultDecryptBySystem(KMS_AWS_UNWRAP_PLAIN, false, encrypted);
+		checkExternalToolError();
+		verifyDecryptedValue(KMS_AWS_UNWRAP_PLAIN, decrypted, limite);
+		
+		// direct: oltre i 4096 byte errore senza invocare KMS
+		int before = awsKmsMock.getKmsRequests();
+		verificaErroreTool(vaultEncryptDecryptExpectingError(true, KMS_AWS_WRAP_DIRECT, false, oltreLimite), 
+				"Content of 4097 bytes exceeds the 4096");
+		assertEquals("Chiamate al simulatore AWS KMS con contenuto oltre il limite di 'direct'", before, awsKmsMock.getKmsRequests());
+		
+		// auto (security engine 'gw-aws-kms'): oltre i 4096 byte envelope
+		encrypted = vaultEncryptBySystem(GW_AWS_KMS_POLICY, true, oltreLimite);
+		checkExternalToolError();
+		verificaContenutoAwsKms(encrypted, true, BYOKAwsKmsContent.MODE_ENVELOPE, Map.of(AWS_KMS_ENTE, AWS_KMS_ENTE_VALUE, "uso", "testsuite"));
+		decrypted = vaultDecryptBySystem(GW_AWS_KMS_POLICY, true, encrypted);
+		checkExternalToolError();
+		verifyDecryptedValue(GW_AWS_KMS_POLICY, decrypted, oltreLimite);
+		
+		// envelope ('aws-kms-wrap-novariable') anche per contenuti piccoli: verificato in step4iAwsKmsOpzioneContext
+	}
+	
+	@Test
+	public void step4kAwsKmsContextAtteso() throws UtilsException, IOException {
+		
+		logCoreInfo("@step4kAwsKmsContextAtteso");
+		
+		checkExternalToolError();
+		
+		// 'aws-kms-unwrap-novariable' richiede file=keystore: un contenuto con un altro valore è rifiutato prima di invocare KMS
+		String encrypted = vaultEncryptBySystem(KMS_AWS_WRAP, false, TESTO_INPUT, AWS_KMS_FILE+"=altro");
+		checkExternalToolError();
+		int before = awsKmsMock.getKmsRequests();
+		verificaErroreTool(vaultEncryptDecryptExpectingError(false, KMS_AWS_UNWRAP, false, encrypted), 
+				"does not contain the expected '"+AWS_KMS_FILE+"="+AWS_KMS_FILE_VALUE+"'");
+		assertEquals("Chiamate al simulatore AWS KMS con context non atteso", before, awsKmsMock.getKmsRequests());
+		// senza context aggiuntivo
+		String encryptedNoContext = vaultEncryptBySystem(KMS_AWS_WRAP, false, TESTO_INPUT);
+		checkExternalToolError();
+		int beforeNoContext = awsKmsMock.getKmsRequests();
+		verificaErroreTool(vaultEncryptDecryptExpectingError(false, KMS_AWS_UNWRAP, false, encryptedNoContext), 
+				"does not contain the expected '"+AWS_KMS_FILE+"="+AWS_KMS_FILE_VALUE+"'");
+		assertEquals("Chiamate al simulatore AWS KMS senza il context atteso", beforeNoContext, awsKmsMock.getKmsRequests());
+		
+		// senza context atteso ('aws-kms-unwrap-plain') lo stesso contenuto viene decifrato: KMS verifica solo che il context coincida con la cifratura
+		String decrypted = vaultDecryptBySystem(KMS_AWS_UNWRAP_PLAIN, false, encrypted);
+		checkExternalToolError();
+		verifyDecryptedValue(KMS_AWS_UNWRAP_PLAIN, decrypted, TESTO_INPUT);
+	}
+	
+	@Test
+	public void step4lAwsKmsFailover() throws UtilsException, IOException {
+		
+		logCoreInfo("@step4lAwsKmsFailover");
+		
+		checkExternalToolError();
+		
+		// prima regione (eu-south-1) non raggiungibile: cifratura e decifratura sulla seconda (eu-west-1, simulatore)
+		int before = awsKmsMock.getKmsRequests();
+		String encrypted = vaultEncryptBySystem(KMS_AWS_WRAP_FAILOVER, false, TESTO_INPUT);
+		checkExternalToolError();
+		verificaContenutoAwsKms(encrypted, false, BYOKAwsKmsContent.MODE_DIRECT, Map.of(AWS_KMS_ENTE, AWS_KMS_ENTE_VALUE));
+		String decrypted = vaultDecryptBySystem(KMS_AWS_UNWRAP_FAILOVER, false, encrypted);
+		checkExternalToolError();
+		verifyDecryptedValue(KMS_AWS_UNWRAP_FAILOVER, decrypted, TESTO_INPUT);
+		assertEquals("Chiamate al simulatore AWS KMS (seconda regione)", before + 2, awsKmsMock.getKmsRequests());
+		assertEquals("Firma AWS SigV4 con la regione dell'endpoint", "ok", awsKmsMock.getLastKmsSignatureCheck());
+	}
+	
+	@Test
+	public void step4mAwsKmsCredenzialiInstanceProfile() throws UtilsException, IOException {
+		
+		logCoreInfo("@step4mAwsKmsCredenzialiInstanceProfile");
+		
+		checkExternalToolError();
+		
+		int beforeImds = awsKmsMock.getImdsCredentialsRequests();
+		verificaCifraturaDecifraturaAwsKms(KMS_AWS_WRAP_IMDS, KMS_AWS_UNWRAP_IMDS);
+		assertTrue("Credenziali richieste a IMDS", awsKmsMock.getImdsCredentialsRequests() > beforeImds);
+		assertNotEquals("Firma con le credenziali emesse da IMDS", AWS_KMS_AK, awsKmsMock.getLastKmsAccessKeyId());
+	}
+	
+	@Test
+	public void step4nAwsKmsCredenzialiAssumeRole() throws UtilsException, IOException {
+		
+		logCoreInfo("@step4nAwsKmsCredenzialiAssumeRole");
+		
+		checkExternalToolError();
+		
+		int beforeSts = awsKmsMock.getStsRequests();
+		verificaCifraturaDecifraturaAwsKms(KMS_AWS_WRAP_ASSUME_ROLE, KMS_AWS_UNWRAP_ASSUME_ROLE);
+		assertTrue("Ruolo assunto tramite STS", awsKmsMock.getStsRequests() > beforeSts);
+		assertEquals("Firma con le credenziali emesse da STS", AWSMockServer.STS_ISSUED_ACCESS_KEY_ID, awsKmsMock.getLastKmsAccessKeyId());
+	}
+	
+	@Test
+	public void step4oAwsKmsRetry() throws UtilsException, IOException {
+		
+		logCoreInfo("@step4oAwsKmsRetry");
+		
+		checkExternalToolError();
+		
+		// retry=false ('aws-kms-wrap-direct'): l'errore transitorio non viene ripetuto
+		int before = awsKmsMock.getKmsRequests();
+		awsKmsMock.failNextKms(1, 500, KMS_INTERNAL_EXCEPTION, KMS_INTERNAL_EXCEPTION_MESSAGE);
+		verificaErroreTool(vaultEncryptDecryptExpectingError(true, KMS_AWS_WRAP_DIRECT, false, TESTO_INPUT), KMS_INTERNAL_EXCEPTION);
+		assertEquals("Errore iniettato consumato", 0, awsKmsMock.getKmsInjectedFailuresRemaining());
+		assertEquals("Una sola chiamata senza nuovo tentativo", before + 1, awsKmsMock.getKmsRequests());
+		
+		// retry=true ('aws-kms-unwrap-novariable'): la decifratura riesce al secondo tentativo
+		String encrypted = vaultEncryptBySystem(KMS_AWS_WRAP, false, TESTO_INPUT, AWS_KMS_CONTEXT_KEYSTORE);
+		checkExternalToolError();
+		before = awsKmsMock.getKmsRequests();
+		awsKmsMock.failNextKms(1, 500, KMS_INTERNAL_EXCEPTION, KMS_INTERNAL_EXCEPTION_MESSAGE);
+		String decrypted = vaultDecryptBySystem(KMS_AWS_UNWRAP, false, encrypted);
+		checkExternalToolError();
+		verifyDecryptedValue(KMS_AWS_UNWRAP, decrypted, TESTO_INPUT);
+		verificaNuovoTentativoAwsKms(KMS_INTERNAL_EXCEPTION);
+		assertEquals("Due chiamate con il nuovo tentativo", before + 2, awsKmsMock.getKmsRequests());
+	}
+	
+	
+	
+	
+	
+	
+	
+	// ** STEP 5 //
+	
+	@Test
+	public void step5aVaultPlainPolicySrcUncorrect() throws UtilsException, HttpUtilsException, FileNotFoundException {
+		
+		// Aggiorno ripristinando i dati in chiaro, indicando però una policy sorgente non corretta: così facendo non troverò nulla da aggiornare
+		
+		logCoreInfo("@step5aVaultPlainPolicySrcUncorrect");
+		
+		checkExternalToolError();
+		
+		// Vault dei secrets
+		vaultSecrets(DEFAULT_POLICY, null, true);
+		
+	}
+	
+	@Test
+	public void step5bVerificaSecretsDatabasePlainPolicySianoRimastiComeInPrecedenza() throws UtilsException, DriverRegistroServiziException {
+		
+		logCoreInfo("@step5bVerificaSecretsDatabasePlainPolicySianoRimastiComeInPrecedenza");
+		
+		checkExternalToolError();
+		
+		String prefix = BYOKUtilities.newPrefixWrappedValue(GW_AWS_KMS_POLICY);
+		prefix = prefix.substring(0, prefix.length()-1);
+		
+		verificheDatabaseCifrato(prefix);
+		
+		verificheProprietaCifrate(GW_AWS_KMS_POLICY);
+	}
+
+	@Test
+	public void step5cVaultPlainPolicy() throws UtilsException, HttpUtilsException, FileNotFoundException {
+		
+		// Aggiorno con una nuova polic
+		
+		logCoreInfo("@step5cVaultPlainPolicy");
+		
+		checkExternalToolError();
+		
+		// Vault dei secrets
+		vaultSecrets(GW_AWS_KMS_POLICY, null, true);
+		
+	}
+	
+	@Test
+	public void step5dVerificaSecretsDatabasePlainPolicy() throws UtilsException, DriverRegistroServiziException {
+		
+		logCoreInfo("@step5dVerificaSecretsDatabasePlainPolicy");
 		
 		checkExternalToolError();
 		
@@ -637,21 +1000,21 @@ public class SecretsTest extends ConfigLoader {
 	}
 	
 	@Test
-	public void step4ePlainKeystoreFile() throws UtilsException, HttpUtilsException, IOException {
+	public void step5ePlainKeystoreFile() throws UtilsException, HttpUtilsException, IOException {
 		
-		logCoreInfo("@step4ePlainKeystoreFile");
+		logCoreInfo("@step5ePlainKeystoreFile");
 		
 		checkExternalToolError();
 		
 		copyEncryptedFile(null, false); // riversa i file con contennuto in chiaro
-		updateByokPolicy(KMS_GOVWAY_REMOTE_UNWRAP, "-");
+		updateByokPolicy(KMS_AWS_UNWRAP, "-");
 		resetCache();
 	}
 	
 	@Test
-	public void step4fInvocazioneServiziGovwayConSecretsPlain() throws UtilsException, HttpUtilsException {
+	public void step5fInvocazioneServiziGovwayConSecretsPlain() throws UtilsException, HttpUtilsException {
 		
-		logCoreInfo("@step4fInvocazioneServiziGovwayConSecretsPlain");
+		logCoreInfo("@step5fInvocazioneServiziGovwayConSecretsPlain");
 		
 		checkExternalToolError();
 		
@@ -665,12 +1028,12 @@ public class SecretsTest extends ConfigLoader {
 	
 	
 	
-	// ** STEP 5 //
+	// ** STEP 6 //
 	
 	@Test
-	public void step5aVaultByConfigLoaderWithBYOK() throws UtilsException, HttpUtilsException, IOException {
+	public void step6aVaultByConfigLoaderWithBYOK() throws UtilsException, HttpUtilsException, IOException {
 			
-		logCoreInfo("@step5aVaultByConfigLoaderWithBYOK");
+		logCoreInfo("@step6aVaultByConfigLoaderWithBYOK");
 		
 		checkExternalToolError();
 		
@@ -681,9 +1044,9 @@ public class SecretsTest extends ConfigLoader {
 	}
 	
 	@Test
-	public void step5bVerificaSecretsByDefaultPolicy() throws UtilsException, DriverRegistroServiziException {
+	public void step6bVerificaSecretsByDefaultPolicy() throws UtilsException, DriverRegistroServiziException {
 		
-		logCoreInfo("@step5VerificaSecretsByDefaultPolicy");
+		logCoreInfo("@step6VerificaSecretsByDefaultPolicy");
 		
 		checkExternalToolError();
 		
@@ -697,9 +1060,9 @@ public class SecretsTest extends ConfigLoader {
 	}
 	
 	@Test
-	public void step5cCifraturaKeystoreFileViaSecurity() throws UtilsException, HttpUtilsException, IOException {
+	public void step6cCifraturaKeystoreFileViaSecurity() throws UtilsException, HttpUtilsException, IOException {
 		
-		logCoreInfo("@step5cCifraturaKeystoreFileViaSecurity");
+		logCoreInfo("@step6cCifraturaKeystoreFileViaSecurity");
 		
 		checkExternalToolError();
 		
@@ -709,9 +1072,9 @@ public class SecretsTest extends ConfigLoader {
 	}
 	
 	@Test
-	public void step5dInvocazioneServiziGovwayConSecretsCifrati() throws UtilsException, HttpUtilsException {
+	public void step6dInvocazioneServiziGovwayConSecretsCifrati() throws UtilsException, HttpUtilsException {
 		
-		logCoreInfo("@step5dInvocazioneServiziGovwayConSecretsCifrati");
+		logCoreInfo("@step6dInvocazioneServiziGovwayConSecretsCifrati");
 		
 		checkExternalToolError();
 		
@@ -719,9 +1082,9 @@ public class SecretsTest extends ConfigLoader {
 	}
 	
 	@Test
-	public void step5eVaultByConfigLoaderWithoutBYOK() throws UtilsException, HttpUtilsException, IOException {
+	public void step6eVaultByConfigLoaderWithoutBYOK() throws UtilsException, HttpUtilsException, IOException {
 			
-		logCoreInfo("@step5eVaultByConfigLoaderWithoutBYOK");
+		logCoreInfo("@step6eVaultByConfigLoaderWithoutBYOK");
 		
 		checkExternalToolError();
 		
@@ -736,9 +1099,9 @@ public class SecretsTest extends ConfigLoader {
 	}
 	
 	@Test
-	public void step5fVerificaSecretsDatabasePlainPolicy() throws UtilsException, DriverRegistroServiziException {
+	public void step6fVerificaSecretsDatabasePlainPolicy() throws UtilsException, DriverRegistroServiziException {
 		
-		logCoreInfo("@step5fVerificaSecretsDatabasePlainPolicy");
+		logCoreInfo("@step6fVerificaSecretsDatabasePlainPolicy");
 		
 		checkExternalToolError();
 		
@@ -748,9 +1111,9 @@ public class SecretsTest extends ConfigLoader {
 	}
 	
 	@Test
-	public void step5gInvocazioneServiziGovwayConSecretsPlain() throws UtilsException, HttpUtilsException {
+	public void step6gInvocazioneServiziGovwayConSecretsPlain() throws UtilsException, HttpUtilsException {
 		
-		logCoreInfo("@step5gInvocazioneServiziGovwayConSecretsPlain");
+		logCoreInfo("@step6gInvocazioneServiziGovwayConSecretsPlain");
 		
 		checkExternalToolError();
 		
@@ -763,9 +1126,9 @@ public class SecretsTest extends ConfigLoader {
 	
 	
 	@Test
-	public void step6aPulizia() throws UtilsException, IOException {
+	public void step7aPulizia() throws UtilsException, IOException {
 			
-		logCoreInfo("@step6aPulizia");
+		logCoreInfo("@step7aPulizia");
 		
 		checkExternalToolError();
 		
@@ -791,22 +1154,79 @@ public class SecretsTest extends ConfigLoader {
 		// altre policy security
 		verificaEncryptDecryptToolBySecurity(GW_KEYS_POLICY, GW_KEYS_POLICY);
 		verificaEncryptDecryptToolBySecurity(GW_REMOTE_POLICY, GW_REMOTE_POLICY);
+		verificaEncryptDecryptToolAwsKms(() -> verificaEncryptDecryptToolBySecurity(GW_AWS_KMS_POLICY, GW_AWS_KMS_POLICY));
 		
 		// kms
 		verificaEncryptDecryptToolByKms(null, KMS_PBKDF2_WRAP, KMS_PBKDF2_UNWRAP);
 		verificaEncryptDecryptToolByKms(null, KMS_ASYNC_KEYS_WRAP, KMS_ASYNC_KEYS_UNWRAP);
 		verificaEncryptDecryptToolByKms(null, KMS_GOVWAY_REMOTE_WRAP, KMS_GOVWAY_REMOTE_UNWRAP);
+		verificaEncryptDecryptToolAwsKms(() -> verificaEncryptDecryptToolByKms(null, KMS_AWS_WRAP, KMS_AWS_UNWRAP, AWS_KMS_CONTEXT_KEYSTORE));
 		
+	}
+
+	@FunctionalInterface
+	private interface VerificaTool {
+		void run() throws UtilsException, IOException;
+	}
+
+	/**
+	 * Giro wrap/unwrap verso il simulatore AWS KMS: oltre all'esito del tool verifica che le chiamate siano arrivate
+	 * firmate correttamente (testo e file: due Encrypt e due Decrypt).
+	 */
+	private void verificaEncryptDecryptToolAwsKms(VerificaTool verifica) throws UtilsException, IOException {
+		int before = awsKmsMock.getKmsRequests();
+		verifica.run();
+		assertEquals("Chiamate al simulatore AWS KMS", before + 4, awsKmsMock.getKmsRequests());
+		assertEquals("Firma AWS SigV4 dell'ultima chiamata", "ok", awsKmsMock.getLastKmsSignatureCheck());
+	}
+	/**
+	 * Verifica che, dopo un'operazione, il simulatore AWS KMS abbia ricevuto almeno una chiamata e che l'ultima fosse firmata correttamente.
+	 */
+	private void verificaChiamateAwsKms(int before, String operazione) {
+		int after = awsKmsMock.getKmsRequests();
+		assertTrue("Chiamate al simulatore AWS KMS durante '"+operazione+"': attese > "+before+", trovate "+after, after > before);
+		assertEquals("Firma AWS SigV4 dell'ultima chiamata ("+operazione+")", "ok", awsKmsMock.getLastKmsSignatureCheck());
+	}
+	/**
+	 * L'errore iniettato è stato restituito a GovWay (che quindi ha invocato KMS) e l'invocazione è comunque riuscita:
+	 * GovWay ha eseguito il nuovo tentativo.
+	 */
+	private void verificaNuovoTentativoAwsKms(String errore) {
+		assertEquals("Errore '"+errore+"' restituito dal simulatore AWS KMS (nuovo tentativo eseguito)", 0, awsKmsMock.getKmsInjectedFailuresRemaining());
+	}
+	/** Contenuto nel formato 'govway-kms' (eventualmente con il prefisso del security engine): modalità ed encryption context attesi. */
+	private void verificaContenutoAwsKms(String encrypted, boolean security, String modeAtteso, Map<String, String> contextAtteso) throws UtilsException {
+		String json = security ? BYOKUtilities.getRawWrappedValue(encrypted) : encrypted;
+		BYOKAwsKmsContent content = BYOKAwsKmsContent.parse(json.trim().getBytes());
+		assertEquals("Modalità del contenuto cifrato con AWS KMS", modeAtteso, content.getMode());
+		assertEquals("Encryption context del contenuto cifrato con AWS KMS", contextAtteso, content.getEncryptionContext());
+	}
+	/** Giro cifratura/decifratura di un testo con due KMS 'aws-kms': due chiamate al simulatore, firmate correttamente. */
+	private void verificaCifraturaDecifraturaAwsKms(String idWrap, String idUnwrap) throws UtilsException, IOException {
+		int before = awsKmsMock.getKmsRequests();
+		String encrypted = vaultEncryptBySystem(idWrap, false, TESTO_INPUT);
+		checkExternalToolError();
+		String decrypted = vaultDecryptBySystem(idUnwrap, false, encrypted);
+		checkExternalToolError();
+		verifyDecryptedValue(idUnwrap, decrypted, TESTO_INPUT);
+		assertEquals("Chiamate al simulatore AWS KMS ("+idWrap+", "+idUnwrap+")", before + 2, awsKmsMock.getKmsRequests());
+		assertEquals("Firma AWS SigV4 dell'ultima chiamata", "ok", awsKmsMock.getLastKmsSignatureCheck());
+	}
+	private void verificaErroreTool(String errore, String atteso) {
+		assertTrue("Errore del tool '"+errore+"': atteso '"+atteso+"'", errore!=null && errore.contains(atteso));
 	}
 	private void verificaEncryptDecryptToolBySecurity(String idPolicy, String idPolicyFornitaAlTool) throws UtilsException, IOException {
-		verificaEncryptDecryptTool(idPolicy, true, idPolicyFornitaAlTool, idPolicyFornitaAlTool);
+		verificaEncryptDecryptTool(idPolicy, true, idPolicyFornitaAlTool, idPolicyFornitaAlTool, null);
 	}
 	private void verificaEncryptDecryptToolByKms(String idPolicy, String idWrap, String idUnwrap) throws UtilsException, IOException {
-		verificaEncryptDecryptTool(idPolicy, false, idWrap, idUnwrap);
+		verificaEncryptDecryptTool(idPolicy, false, idWrap, idUnwrap, null);
 	}
-	private void verificaEncryptDecryptTool(String idPolicy, boolean security,String idWrap, String idUnwrap) throws UtilsException, IOException {
+	private void verificaEncryptDecryptToolByKms(String idPolicy, String idWrap, String idUnwrap, String awsKmsContext) throws UtilsException, IOException {
+		verificaEncryptDecryptTool(idPolicy, false, idWrap, idUnwrap, awsKmsContext);
+	}
+	private void verificaEncryptDecryptTool(String idPolicy, boolean security,String idWrap, String idUnwrap, String awsKmsContext) throws UtilsException, IOException {
 		
-		String encryptedValue = vaultEncryptBySystem(idWrap, security, TESTO_INPUT);
+		String encryptedValue = awsKmsContext!=null ? vaultEncryptBySystem(idWrap, security, TESTO_INPUT, awsKmsContext) : vaultEncryptBySystem(idWrap, security, TESTO_INPUT);
 		checkExternalToolError();
 		if(security) {
 			verifyEncryptedValue(idPolicy, encryptedValue);
@@ -825,7 +1245,12 @@ public class SecretsTest extends ConfigLoader {
 			String plainContent = FileSystemUtilities.readFile(KEYSTORE_JWK);
 			
 			FileSystemUtilities.deleteFile(fTmp); // non deve esistere, prendo solo il nome
-			vaultEncryptByFile(idWrap, security, KEYSTORE_JWK, fTmp.getAbsolutePath());
+			if(awsKmsContext!=null) {
+				vaultEncryptByFile(idWrap, security, KEYSTORE_JWK, fTmp.getAbsolutePath(), awsKmsContext);
+			}
+			else {
+				vaultEncryptByFile(idWrap, security, KEYSTORE_JWK, fTmp.getAbsolutePath());
+			}
 			checkExternalToolError();
 			String encryptedContent = FileSystemUtilities.readFile(fTmp);
 			if(security) {
@@ -870,12 +1295,18 @@ public class SecretsTest extends ConfigLoader {
 	// ** VERIFICA ENCRYPT BYOK KEYSTORE **
 	
 	private void copyEncryptedFile(String idWrap, boolean security) throws UtilsException, IOException {
+		copyEncryptedFile(idWrap, security, null);
+	}
+	private void copyEncryptedFile(String idWrap, boolean security, String awsKmsContext) throws UtilsException, IOException {
 		List<String> keystores = getKeystoresBYOK();
 		for (String fileChiaro : keystores) {
 			String fileCifrato = fileChiaro+KEYSTORE_BYOK_SUFFIX;
 			File f = new File(fileCifrato);
 			FileSystemUtilities.deleteFile(f); // non deve esistere
-			if(security || idWrap!=null) {
+			if(awsKmsContext!=null) {
+				vaultEncryptByFile(idWrap, security, fileChiaro, fileCifrato, awsKmsContext);
+			}
+			else if(security || idWrap!=null) {
 				vaultEncryptByFile(idWrap, security, fileChiaro, fileCifrato);
 			}
 			else {

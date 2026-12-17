@@ -20,9 +20,16 @@
 package org.openspcoop2.pdd.config.vault.cli;
 
 import java.io.File;
+import java.util.Collections;
+import java.util.Map;
+import java.util.TreeMap;
 
 import org.apache.commons.lang3.StringUtils;
 import org.openspcoop2.core.commons.CoreException;
+import org.openspcoop2.utils.UtilsException;
+import org.openspcoop2.utils.certificate.byok.BYOKConfig;
+import org.openspcoop2.utils.certificate.byok.BYOKCostanti;
+import org.openspcoop2.utils.certificate.byok.BYOKEncryptionMode;
 import org.openspcoop2.utils.certificate.byok.BYOKManager;
 
 /**
@@ -43,9 +50,16 @@ public class VaultEncDecConfig {
 	public static final String SECURITY="-sec";
 	public static final String KMS="-kms";
 	public static final String KSM_DEPRECATED="-ksm";
+	
+	/** Encryption context aggiuntivo per la cifratura con un KMS 'aws-kms' (es. -context=ente=comune-x,uso=keystore) */
+	public static final String CONTEXT="-context";
+	private static final String CONTEXT_SEPARATOR=",";
+	private static final String CONTEXT_KEY_VALUE_SEPARATOR="=";
+	private static final String CONTEXT_OPTION_PREFIX="(option '"+CONTEXT+"'";
+	private static final String CONTEXT_OPTION_ERROR="Option '"+CONTEXT+"' usable only ";
 		
 	public static String getUsage() {
-		return SYSTEM_IN+"|"+FILE_IN+"=text|path "+SYSTEM_OUT+"|"+FILE_OUT+"=path ["+SECURITY+"|"+KMS+"=id]";
+		return SYSTEM_IN+"|"+FILE_IN+"=text|path "+SYSTEM_OUT+"|"+FILE_OUT+"=path ["+SECURITY+"|"+KMS+"=id] ["+CONTEXT+"=key=value[,key=value]*]";
 	}
 	
 	private static final String UNKNOW_OPTION = "(unknown option '";
@@ -65,6 +79,8 @@ public class VaultEncDecConfig {
 	private boolean kmsMode = false;
 	private String id= null;
 	
+	private Map<String, String> context = null;
+	
 	public VaultEncDecConfig(String[] args, String utilizzoErrato, boolean encodingMode) throws CoreException{
 		if(args.length<2 || args[0]==null || args[1]==null) {
 			throw new CoreException(utilizzoErrato);
@@ -77,6 +93,14 @@ public class VaultEncDecConfig {
 		
 		if(args.length>2 && args[2]!=null) {
 			parseThirdArgument(args, utilizzoErrato);
+		}
+		
+		if(args.length>3 && args[3]!=null) {
+			parseFourthArgument(args, utilizzoErrato);
+		}
+		
+		if(args.length>4) {
+			throw new CoreException("(too many params) "+utilizzoErrato);
 		}
 	}
 	
@@ -141,6 +165,9 @@ public class VaultEncDecConfig {
 	}
 	
 	private void parseThirdArgument(String[] args, String utilizzoErrato) throws CoreException {
+		if(args[2].startsWith(CONTEXT+"=")) {
+			throw new CoreException(CONTEXT_OPTION_PREFIX+" requires '"+KMS+"=id' as third param) "+utilizzoErrato);
+		}
 		if(!(args[2].contains("="))) {
 			throw new CoreException("(= not found in third param '"+args[2]+"') "+utilizzoErrato);
 		}
@@ -163,6 +190,28 @@ public class VaultEncDecConfig {
 				throw new CoreException(UNKNOW_OPTION+args[2]+"') "+utilizzoErrato);
 			}
 		}
+	}
+	
+	private void parseFourthArgument(String[] args, String utilizzoErrato) throws CoreException {
+		if(!args[3].startsWith(CONTEXT+"=") || args[3].length()<=(CONTEXT+"=").length()) {
+			throw new CoreException(UNKNOW_OPTION+args[3]+"') "+utilizzoErrato);
+		}
+		this.context = parseContext(args[3].substring((CONTEXT+"=").length()), utilizzoErrato);
+	}
+	static Map<String, String> parseContext(String value, String utilizzoErrato) throws CoreException {
+		Map<String, String> map = new TreeMap<>();
+		for (String pair : value.split(CONTEXT_SEPARATOR, -1)) {
+			int index = pair.indexOf(CONTEXT_KEY_VALUE_SEPARATOR);
+			String key = index>0 ? pair.substring(0, index).trim() : "";
+			String v = index>0 ? pair.substring(index+1).trim() : "";
+			if(key.isEmpty() || v.isEmpty()) {
+				throw new CoreException(CONTEXT_OPTION_PREFIX+": 'key=value' expected, found '"+pair+"') "+utilizzoErrato);
+			}
+			if(map.put(key, v)!=null) {
+				throw new CoreException(CONTEXT_OPTION_PREFIX+": key '"+key+"' duplicated) "+utilizzoErrato);
+			}
+		}
+		return Collections.unmodifiableMap(map);
 	}
 	
 	public boolean isEncode() {
@@ -209,6 +258,11 @@ public class VaultEncDecConfig {
 		return this.id;
 	}
 	
+	/** Encryption context aggiuntivo (opzione '-context'), null se non indicato */
+	public Map<String, String> getContext() {
+		return this.context;
+	}
+	
 	public void validate(BYOKManager byokManager) throws CoreException {
 		
 		String kmsPrefix = "Kms '";
@@ -224,6 +278,28 @@ public class VaultEncDecConfig {
 		}
 		else if(this.kmsMode && this.encodingMode && !byokManager.getWrapTypes().contains(this.id)) {
 			throw new CoreException(kmsPrefix+this.id+"' unusable for wrap operation");
+		}
+		
+		if(this.context!=null) {
+			validateContext(byokManager, kmsPrefix);
+		}
+	}
+	private void validateContext(BYOKManager byokManager, String kmsPrefix) throws CoreException {
+		if(!this.kmsMode) {
+			throw new CoreException(CONTEXT_OPTION_ERROR+"with '"+KMS+"=id'");
+		}
+		// il context è registrato nel contenuto cifrato: in decifratura viene letto da lì
+		if(!this.encodingMode) {
+			throw new CoreException(CONTEXT_OPTION_ERROR+"for encrypt operation (in decrypt the context is read from the encrypted content)");
+		}
+		BYOKConfig config = null;
+		try {
+			config = byokManager.getKMSConfigByType(this.id);
+		}catch(UtilsException e) {
+			throw new CoreException(e.getMessage(),e);
+		}
+		if(!BYOKEncryptionMode.AWS_KMS.equals(config.getEncryptionMode())) {
+			throw new CoreException(CONTEXT_OPTION_ERROR+"with a kms in '"+BYOKCostanti.PROPERTY_ENCRYPTION_MODE_AWS_KMS+"' encryption mode ("+kmsPrefix+this.id+"' is '"+config.getEncryptionMode()+"')");
 		}
 	}
 	public void validateSecurityMode(BYOKManager byokManager) throws CoreException {

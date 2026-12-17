@@ -582,6 +582,16 @@ public class Utils {
 		}
 	}
 	
+	/**
+	 * Svuota le cache dei token e delle attribute authority (cache distinte): da usare nei test che verificano la
+	 * chiamata all'attribute authority, altrimenti gli attributi ottenuti in un'esecuzione precedente (anche di un altro
+	 * giro di test) la evitano.
+	 */
+	public static void resetCacheTokenEAttributeAuthority(Logger log) {
+		resetCacheToken(log);
+		resetCacheAttributeAuthority(log);
+	}
+	
 	public static void resetCacheAutenticazione(Logger log) {
 		Map<String,String> queryParams = Map.of(
 				"resourceName", "DatiAutenticazione",

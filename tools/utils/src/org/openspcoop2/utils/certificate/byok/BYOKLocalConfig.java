@@ -80,16 +80,16 @@ public class BYOKLocalConfig implements Serializable {
 	protected boolean joseIncludeCertSha256;
 	
 	protected BYOKLocalConfig() {}
-	protected BYOKLocalConfig(String id, Properties p, Logger log, BYOKConfig config, String byokPropertyPrefix) throws UtilsException {
+	protected BYOKLocalConfig(String id, Properties p, Logger log, BYOKMode mode, String byokPropertyPrefix) throws UtilsException {
 				
 		if(p==null || p.isEmpty()) {
 			log.error("Properties is null");
 			throw new UtilsException("Properties '"+byokPropertyPrefix+id+".*' undefined");
 		}
 		
-		initEngine(id, p, config, byokPropertyPrefix);
+		initEngine(id, p, byokPropertyPrefix);
 		
-		initKeystore(id, p, config, byokPropertyPrefix);
+		initKeystore(id, p, mode, byokPropertyPrefix);
 	}
 
 	private static final String UNSUPPORTED_KEYSTORE_PREFIX = "Unsupported keystore '";
@@ -97,11 +97,7 @@ public class BYOKLocalConfig implements Serializable {
 	private static final String VALUE_SEPARATOR = "' value '";
 	private static final String TYPE_SEPARATOR = "' type '";
 	
-	private void initEngine(String id, Properties p, BYOKConfig config, String byokPropertyPrefix) throws UtilsException {
-		
-		if(config!=null) {
-			// nop
-		}
+	private void initEngine(String id, Properties p, String byokPropertyPrefix) throws UtilsException {
 		
 		this.encryptionEngine = BYOKConfig.getProperty(id, p, BYOKCostanti.PROPERTY_SUFFIX_LOCAL_IMPL, true, byokPropertyPrefix);
 		if(!BYOKCostanti.PROPERTY_LOCAL_ENCRYPTION_ENGINE_JAVA.equals(this.encryptionEngine) &&
@@ -117,7 +113,7 @@ public class BYOKLocalConfig implements Serializable {
 				BYOKCostanti.PROPERTY_LOCAL_ENCRYPTION_ENGINE_OPENSSL.equals(this.encryptionEngine)) {
 			boolean required = BYOKCostanti.PROPERTY_LOCAL_ENCRYPTION_ENGINE_JAVA.equals(this.encryptionEngine);
 					/**|| 
-					BYOKMode.WRAP.equals(config.getMode()); // il wrap richiede e produce un valore leggibile per l'unwrap*/
+					BYOKMode.WRAP.equals(mode); // il wrap richiede e produce un valore leggibile per l'unwrap*/
 			this.encoding = BYOKConfig.getProperty(id, p, BYOKCostanti.PROPERTY_SUFFIX_LOCAL_ENCODING, required, byokPropertyPrefix);
 			if(this.encoding!=null && StringUtils.isNotEmpty(this.encoding) &&
 					!BYOKCostanti.PROPERTY_LOCAL_ENCODING_BASE64.equals(this.encoding) &&
@@ -146,7 +142,7 @@ public class BYOKLocalConfig implements Serializable {
 		}
 	}
 	
-	private void initKeystore(String id, Properties p, BYOKConfig config, String byokPropertyPrefix) throws UtilsException {
+	private void initKeystore(String id, Properties p, BYOKMode mode, String byokPropertyPrefix) throws UtilsException {
 		
 		String tmpKeystoreType = BYOKConfig.getProperty(id, p, BYOKCostanti.PROPERTY_SUFFIX_LOCAL_KEYSTORE_TYPE, true, byokPropertyPrefix);
 		this.keystoreType = KeystoreType.toEnumFromName(tmpKeystoreType);
@@ -163,41 +159,29 @@ public class BYOKLocalConfig implements Serializable {
 		String unsupportedError = UNSUPPORTED_KEYSTORE_PREFIX+byokPropertyPrefix+id+"."+BYOKCostanti.PROPERTY_SUFFIX_LOCAL_KEYSTORE_TYPE+TYPE_SEPARATOR+tmpKeystoreType+"' with "+
 				byokPropertyPrefix+id+"."+BYOKCostanti.PROPERTY_SUFFIX_LOCAL_IMPL+" '";
 		switch (this.keystoreType) {
-		case JKS:
-		case PKCS12:
-		case PKCS11:
-		case JWK_SET:
-		case JCEKS:
-			
-			if(config!=null && config.getLocalConfig()!=null && config.getLocalConfig().isOpenSSLEngine()) {
+		case JKS, PKCS12, PKCS11, JWK_SET, JCEKS -> {
+			if(BYOKCostanti.PROPERTY_LOCAL_ENCRYPTION_ENGINE_OPENSSL.equals(this.encryptionEngine)) {
 				throw new UtilsException(unsupportedError+BYOKCostanti.PROPERTY_LOCAL_ENCRYPTION_ENGINE_OPENSSL+"'");
 			}
-			
-			initKeystoreEngine(id, p, config, byokPropertyPrefix);
-			break;
-		case KEY_PAIR:
-		case PUBLIC_KEY:
-		case SYMMETRIC_KEY:
-			
-			if(config!=null && config.getLocalConfig()!=null && config.getLocalConfig().isOpenSSLEngine()) {
+			initKeystoreEngine(id, p, mode, byokPropertyPrefix);
+		}
+		case KEY_PAIR, PUBLIC_KEY, SYMMETRIC_KEY -> {
+			if(BYOKCostanti.PROPERTY_LOCAL_ENCRYPTION_ENGINE_OPENSSL.equals(this.encryptionEngine)) {
 				throw new UtilsException(unsupportedError+BYOKCostanti.PROPERTY_LOCAL_ENCRYPTION_ENGINE_OPENSSL+"'");
 			}
-			
 			initKeyEngine(id, p, byokPropertyPrefix);
-			break;
-		case PASSWORD_KEY_DERIVATION:
-			
+		}
+		case PASSWORD_KEY_DERIVATION -> {
 			if(BYOKCostanti.PROPERTY_LOCAL_ENCRYPTION_ENGINE_JOSE.equals(this.encryptionEngine)) {
 				throw new UtilsException(unsupportedError+BYOKCostanti.PROPERTY_LOCAL_ENCRYPTION_ENGINE_JOSE+"'");
 			}
-			
 			initPasswordEngine(id, p, byokPropertyPrefix);
-			break;
-		default:
+		}
+		default ->
 			throw new UtilsException(UNSUPPORTED_KEYSTORE_PREFIX+byokPropertyPrefix+id+"."+BYOKCostanti.PROPERTY_SUFFIX_LOCAL_KEYSTORE_TYPE+TYPE_SEPARATOR+this.keystoreType+"'");
 		}
 	}
-	private void initKeystoreEngine(String id, Properties p, BYOKConfig config, String byokPropertyPrefix) throws UtilsException {
+	private void initKeystoreEngine(String id, Properties p, BYOKMode mode, String byokPropertyPrefix) throws UtilsException {
 		
 		if(KeystoreType.PKCS11.equals(this.keystoreType)) {
 			this.keystorePath = HSMUtils.KEYSTORE_HSM_STORE_PASSWORD_UNDEFINED;
@@ -213,13 +197,13 @@ public class BYOKLocalConfig implements Serializable {
 			this.keystorePassword = BYOKConfig.getProperty(id, p, BYOKCostanti.PROPERTY_SUFFIX_LOCAL_KEYSTORE_PASSWORD, true, byokPropertyPrefix);
 		}
 		
-		initKeystoreKey(id, p, config, byokPropertyPrefix);
+		initKeystoreKey(id, p, mode, byokPropertyPrefix);
 	}
-	private void initKeystoreKey(String id, Properties p, BYOKConfig config, String byokPropertyPrefix) throws UtilsException {
+	private void initKeystoreKey(String id, Properties p, BYOKMode mode, String byokPropertyPrefix) throws UtilsException {
 		
 		this.keyAlias = BYOKConfig.getProperty(id, p, BYOKCostanti.PROPERTY_SUFFIX_LOCAL_KEY_ALIAS, true, byokPropertyPrefix);
 				
-		if(KeystoreType.JCEKS.equals(this.keystoreType) || BYOKMode.UNWRAP.equals(config.getMode())) {
+		if(KeystoreType.JCEKS.equals(this.keystoreType) || BYOKMode.UNWRAP.equals(mode)) {
 			
 			this.keyPassword = BYOKConfig.getProperty(id, p, BYOKCostanti.PROPERTY_SUFFIX_LOCAL_KEY_PASSWORD, false, byokPropertyPrefix);
 			

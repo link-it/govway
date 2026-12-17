@@ -44,12 +44,16 @@ public class HSMKeystore implements Serializable {
 	 */
 	private static final long serialVersionUID = -3572589461109860459L;
 
+	/** Lock privato per la registrazione dei provider indicati con 'provider.class' (SEI CERT LCK00-J) */
+	private static final Object REGISTER_LOCK = new Object();
+
 	private transient Boolean uniqueProviderInstance;
 	private transient Provider providerInstance;
 		
 	private String id;
 
 	private String provider;
+	private String providerClass;
 	private boolean providerAdd = false;
 	private String configFile;
 	private String config;
@@ -74,6 +78,8 @@ public class HSMKeystore implements Serializable {
 		}
 		
 		this.provider = getProperty(id, p, HSMCostanti.PROPERTY_SUFFIX_PROVIDER, accessKeystore);	
+		
+		this.providerClass = getProperty(id, p, HSMCostanti.PROPERTY_SUFFIX_PROVIDER_CLASS, false);
 		
 		String tmp = getProperty(id, p, HSMCostanti.PROPERTY_SUFFIX_PROVIDER_ADD, false);
 		if(tmp!=null) {
@@ -132,6 +138,10 @@ public class HSMKeystore implements Serializable {
 		return this.provider;
 	}
 
+	public String getProviderClass() {
+		return this.providerClass;
+	}
+
 	public boolean isProviderAdd() {
 		return this.providerAdd;
 	}
@@ -165,6 +175,7 @@ public class HSMKeystore implements Serializable {
 	}
 	private synchronized void initInstance(Logger log, boolean uniqueProviderInstance) throws UtilsException {
 		if(this.uniqueProviderInstance==null) {
+			registerProviderClass(log);
 			Provider providerNew = newProviderInstance();
 			if(this.isProviderAdd()) {
 				Provider providerCheck = null;
@@ -194,9 +205,43 @@ public class HSMKeystore implements Serializable {
 			}
 		}
 	}
+	/**
+	 * Se indicata 'provider.class' e il provider non è registrato nella JVM (es. provider JCA non presente in java.security),
+	 * la classe viene istanziata e registrata in fondo alla lista: i provider già presenti restano preferiti per le
+	 * operazioni sulle chiavi software.
+	 */
+	private void registerProviderClass(Logger log) throws UtilsException {
+		if(this.providerClass==null || Security.getProvider(this.getProvider())!=null) {
+			return;
+		}
+		String prefix = this.getPrefixForLog();
+		Object o = null;
+		try {
+			o = Class.forName(this.providerClass).getDeclaredConstructor().newInstance();
+		}catch(ReflectiveOperationException | LinkageError e) {
+			throw new UtilsException(prefix+"Provider class '"+this.providerClass+"' cannot be instantiated: "+e.getMessage(),e);
+		}
+		if(!(o instanceof Provider)) {
+			throw new UtilsException(prefix+"Class '"+this.providerClass+"' is not a "+Provider.class.getName());
+		}
+		Provider p = (Provider) o;
+		if(!this.getProvider().equals(p.getName())) {
+			throw new UtilsException(prefix+"Provider class '"+this.providerClass+"' has name '"+p.getName()+"', expected '"+this.getProvider()+"'");
+		}
+		synchronized (REGISTER_LOCK) {
+			if(Security.getProvider(p.getName())==null) {
+				Security.addProvider(p);
+				String d = prefix+"Registered provider class: "+this.providerClass+" (name: "+p.getName()+")";
+				log.info(d);
+			}
+		}
+	}
 	private Provider newProviderInstance() throws UtilsException{
 		Provider providerNew = Security.getProvider(this.getProvider());
 		String prefix = this.getPrefixForLog();
+		if(providerNew==null) {
+			throw new UtilsException(prefix+"Provider '"+this.getProvider()+"' not registered (use '"+HSMCostanti.PROPERTY_PREFIX+this.getId()+"."+HSMCostanti.PROPERTY_SUFFIX_PROVIDER_CLASS+"' or java.security)");
+		}
 		if(this.getConfigFile()!=null) {
 			File f = new File(this.getConfigFile());
 			if(!f.exists()) {

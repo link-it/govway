@@ -37,6 +37,7 @@ import org.openspcoop2.security.keystore.cache.GestoreKeystoreCache;
 import org.openspcoop2.utils.certificate.KeystoreType;
 import org.openspcoop2.utils.certificate.byok.BYOKProvider;
 import org.openspcoop2.utils.certificate.byok.BYOKRequestParams;
+import org.openspcoop2.utils.security.aws.kms.AWSKmsCostanti;
 
 /**
  * Implementazione che estente l'implementazione di default e permette di caricare keystore utilizzando la cache o il binario passato direttamente.
@@ -378,13 +379,8 @@ public class MerlinProvider extends org.apache.wss4j.common.crypto.Merlin {
 		boolean useBC = (this.useBouncyCastleProviderDirective!=null && this.useBouncyCastleProviderDirective) 
 				||
 				(MerlinProvider.useBouncyCastleProvider);
-		if(useBC) {
-			if(this.truststore!=null && this.truststore.getType()!=null && this.truststore.getType().equalsIgnoreCase(KeystoreType.PKCS11.getNome())) {
-				useBC=false;
-			}
-			if(this.keystore!=null && this.keystore.getType()!=null && this.keystore.getType().equalsIgnoreCase(KeystoreType.PKCS11.getNome())) {
-				useBC=false;
-			}
+		if(useBC && (isKeystoreConChiaviNonEsportabili(this.truststore) || isKeystoreConChiaviNonEsportabili(this.keystore))) {
+			useBC=false;
 		}
 		if(useBC) {
 			return org.bouncycastle.jce.provider.BouncyCastleProvider.PROVIDER_NAME;
@@ -392,6 +388,17 @@ public class MerlinProvider extends org.apache.wss4j.common.crypto.Merlin {
 		else {
 			return super.getCryptoProvider();
 		}
+	}
+	
+	/**
+	 * Keystore PKCS11 e AWS KMS: le chiavi private sono riferimenti gestiti dal provider del keystore, quindi le operazioni
+	 * (es. la decifratura della chiave di sessione in WSS4J) non possono essere eseguite con BouncyCastle ma con il provider
+	 * scelto dalla JCA in base alla chiave.
+	 */
+	private static boolean isKeystoreConChiaviNonEsportabili(KeyStore ks) {
+		String type = ks==null ? null : ks.getType();
+		return type!=null && 
+				(type.equalsIgnoreCase(KeystoreType.PKCS11.getNome()) || type.equalsIgnoreCase(AWSKmsCostanti.KEYSTORE_TYPE));
 	}
 	
 	public static void correctProviderName(MessageSecurity messageSecurity){

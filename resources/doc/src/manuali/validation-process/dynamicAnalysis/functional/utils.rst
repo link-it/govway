@@ -9,7 +9,7 @@ I sorgenti sono disponibili in `tools/utils/src/org/openspcoop2/utils/test <http
 
 - `org.openspcoop2.utils.test.cache <https://github.com/link-it/govway/tree/3.4.x/tools/utils/src/org/openspcoop2/utils/test/org/openspcoop2/utils/test/cache>`_; vengono verificate le varie implementazioni di cache disponibili.
 
-- `org.openspcoop2.utils.test.certificate <https://github.com/link-it/govway/tree/3.4.x/tools/utils/src/org/openspcoop2/utils/test/org/openspcoop2/utils/test/certificate>`_; vengono verificate le utility che consentono di caricare e analizzare keystore (PKCS12, JKS, PKCS11, JWKs), certificati X.509 (DER, PEM) e JWK e protocolli di verifica dei certificati X.509 (CRL e OCSP).
+- `org.openspcoop2.utils.test.certificate <https://github.com/link-it/govway/tree/3.4.x/tools/utils/src/org/openspcoop2/utils/test/org/openspcoop2/utils/test/certificate>`_; vengono verificate le utility che consentono di caricare e analizzare keystore (PKCS12, JKS, PKCS11, JWKs), certificati X.509 (DER, PEM) e JWK e protocolli di verifica dei certificati X.509 (CRL e OCSP). Vengono inoltre verificate le modalità di cifratura BYOK, compresa 'aws-kms'.
 
 - `org.openspcoop2.utils.test.crypt <https://github.com/link-it/govway/tree/3.4.x/tools/utils/src/org/openspcoop2/utils/test/org/openspcoop2/utils/test/crypt>`_; i test verificano la generazione casuale delle password e i meccanismi di digest.
 
@@ -37,7 +37,7 @@ I sorgenti sono disponibili in `tools/utils/src/org/openspcoop2/utils/test <http
 
 - `org.openspcoop2.utils.test.rest <https://github.com/link-it/govway/tree/3.4.x/tools/utils/src/org/openspcoop2/utils/test/org/openspcoop2/utils/test/rest>`_; vengono verificate utility utilizzabili in contesto di API rest (es. Problem Detail RFC 7807).
 
-- `org.openspcoop2.utils.test.security <https://github.com/link-it/govway/tree/3.4.x/tools/utils/src/org/openspcoop2/utils/test/org/openspcoop2/utils/test/security>`_; vengono verificate le utility che consentono di firmare/validare o di cifrare/decifrare messaggi. I test prevedono anche la validazione dei certificati X.509 utilizzati tramite CRL e OCSP. 
+- `org.openspcoop2.utils.test.security <https://github.com/link-it/govway/tree/3.4.x/tools/utils/src/org/openspcoop2/utils/test/org/openspcoop2/utils/test/security>`_; vengono verificate le utility che consentono di firmare/validare o di cifrare/decifrare messaggi. I test prevedono anche la validazione dei certificati X.509 utilizzati tramite CRL e OCSP. Vengono inoltre verificate le utility AWS e l'interoperabilità JOSE con una implementazione indipendente. 
 
 - `org.openspcoop2.utils.test.semaphore <https://github.com/link-it/govway/tree/3.4.x/tools/utils/src/org/openspcoop2/utils/test/org/openspcoop2/utils/test/semaphore>`_; viene verificato un semaforo implementato su database.
 

@@ -334,6 +334,9 @@ public class CostantiPdD {
     // Fruizione
     public static final String HEADER_INTEGRAZIONE_TOKEN_FORM_OUTBOUND_INTERFACE = "outboundInterface";
     public static final String HEADER_INTEGRAZIONE_TOKEN_DPOP_KEYSTORE_OUTBOUND_INTERFACE = "dpopKeystoreOutboundInterface";
+
+    // AWS Signature V4: prefisso dei flag dei campi della policy (es. 'aws.region', 'aws.credentials.assumeRole.roleArn')
+    public static final String HEADER_INTEGRAZIONE_TOKEN_AWS_PREFIX = "aws.";
     
     /** Attesa attiva di default effettuata per ottenere un lock, in millisecondi */
     public static final long GET_LOCK_ATTESA_ATTIVA = 90l * 1000l; // 2 minuti

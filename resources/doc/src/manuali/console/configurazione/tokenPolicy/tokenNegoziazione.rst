@@ -35,6 +35,7 @@ sezione *Token Endpoint* si specifica il tipo di negoziazione e i vari parametri
    -  *Signed JWT*: modalità di negoziazione 'Client Credentials Grant' descritta nella sezione 2.2 del RFC 7523 (https://datatracker.ietf.org/doc/html/rfc7523#section-2.2) che prevede lo scambio di un'asserzione JWT firmata tramite certificato x.509 con l'authorization server;
    -  *Signed JWT with Client Secret*: modalità di negoziazione identica alla precedente dove però l'asserzione JWT viene firmata tramite una chiave simmetrica;
    -  *Personalizzato*: consente di definire in ogni sua parte la richiesta http inoltrata all'endpoint di negoziazione token.
+   -  *AWS Signature V4*: non viene negoziato un token; le richieste inoltrate dal connettore vengono firmate con AWS Signature V4 utilizzando le credenziali AWS indicate nella policy (es. per invocare direttamente servizi AWS). La configurazione viene descritta nella sezione ':ref:`tokenNegoziazionePolicy_awsSigV4`'.
 
 -  *DPoP*: consente di abilitare il supporto 'Demonstrating Proof-of-Possession' (DPoP) come descritto nel RFC 9449 (https://datatracker.ietf.org/doc/html/rfc9449). Se attivato, durante la negoziazione del token verrà generata una DPoP proof che sarà inoltrata all'authorization server tramite l'header HTTP 'DPoP'. La configurazione della DPoP proof viene descritta nel dettaglio nella sezione ':ref:`tokenNegoziazionePolicy_dpop`'.
 
@@ -92,5 +93,6 @@ Nelle sezioni successive vengono forniti i dettagli relativi alle modalità di n
 	tokenNegoziazione_jwt
 	tokenNegoziazione_jwt_pdnd
 	tokenNegoziazione_custom
+	tokenNegoziazione_awsSigV4
 	tokenNegoziazione_opzioniAvanzate
 	tokenNegoziazione_dpop

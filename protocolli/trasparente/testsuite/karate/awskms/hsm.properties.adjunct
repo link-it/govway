@@ -1,0 +1,43 @@
+# Keystore AWS KMS usati dai test 'awskms.x509' della testsuite karate (profilo trasparente).
+# Vanno accodati a /etc/govway/hsm.properties; le configurazioni del provider e i certificati vanno copiati in /etc/govway/awskms/
+# (vedi RUN.README). Le chiavi sono servite dal simulatore AWSMockServer avviato dai test sulla porta 8098.
+#
+# Chiave di firma 'client1'
+hsm.awskmsClient1.provider=GovWayAWSKMS
+hsm.awskmsClient1.provider.class=org.openspcoop2.utils.security.aws.kms.AWSKmsProvider
+hsm.awskmsClient1.provider.configFile=/etc/govway/awskms/awskms-client1.properties
+hsm.awskmsClient1.pin=-
+hsm.awskmsClient1.keystoreType.label=awskms-client1
+hsm.awskmsClient1.keystoreType=awskms
+hsm.awskmsClient1.usableAsTrustStore=false
+hsm.awskmsClient1.usableAsSecretKeyStore=false
+#
+# Chiave di firma 'client2'
+hsm.awskmsClient2.provider=GovWayAWSKMS
+hsm.awskmsClient2.provider.class=org.openspcoop2.utils.security.aws.kms.AWSKmsProvider
+hsm.awskmsClient2.provider.configFile=/etc/govway/awskms/awskms-client2.properties
+hsm.awskmsClient2.pin=-
+hsm.awskmsClient2.keystoreType.label=awskms-client2
+hsm.awskmsClient2.keystoreType=awskms
+hsm.awskmsClient2.usableAsTrustStore=false
+hsm.awskmsClient2.usableAsSecretKeyStore=false
+#
+# Chiavi di firma 'erogatore' e 'soggetto2'
+hsm.awskmsServer.provider=GovWayAWSKMS
+hsm.awskmsServer.provider.class=org.openspcoop2.utils.security.aws.kms.AWSKmsProvider
+hsm.awskmsServer.provider.configFile=/etc/govway/awskms/awskms-server.properties
+hsm.awskmsServer.pin=-
+hsm.awskmsServer.keystoreType.label=awskms-server
+hsm.awskmsServer.keystoreType=awskms
+hsm.awskmsServer.usableAsTrustStore=false
+hsm.awskmsServer.usableAsSecretKeyStore=false
+#
+# Chiavi di decifratura 'client2', 'erogatore' e 'soggetto2'
+hsm.awskmsDecrypt.provider=GovWayAWSKMS
+hsm.awskmsDecrypt.provider.class=org.openspcoop2.utils.security.aws.kms.AWSKmsProvider
+hsm.awskmsDecrypt.provider.configFile=/etc/govway/awskms/awskms-decrypt.properties
+hsm.awskmsDecrypt.pin=-
+hsm.awskmsDecrypt.keystoreType.label=awskms-decrypt
+hsm.awskmsDecrypt.keystoreType=awskms
+hsm.awskmsDecrypt.usableAsTrustStore=false
+hsm.awskmsDecrypt.usableAsSecretKeyStore=false

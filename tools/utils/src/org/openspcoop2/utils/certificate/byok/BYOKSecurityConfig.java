@@ -43,13 +43,13 @@ public class BYOKSecurityConfig implements Serializable {
 	 */
 	private static final long serialVersionUID = -3572589461109860459L;
 		
-	private String id;
+	private final String id;
 	
 	private String wrapId;
 	private String unwrapId;
 	
-	private List<String>inputParametersIds;
-	private List<BYOKSecurityConfigParameter> inputParameters = new ArrayList<>();
+	private final List<String> inputParametersIds;
+	private final List<BYOKSecurityConfigParameter> inputParameters = new ArrayList<>();
 		
 	protected BYOKSecurityConfig(String id, Properties p, Logger log) throws UtilsException {
 		this.id = id;
@@ -96,17 +96,16 @@ public class BYOKSecurityConfig implements Serializable {
 		
 	}
 
-	void initInput(Properties p, List<String> idKeystore, String securityPropertySuffixInput) {
+	private static void initInput(Properties p, List<String> idKeystore, String securityPropertySuffixInput) {
 		Enumeration<?> enKeys = p.keys();
 		while (enKeys.hasMoreElements()) {
 			Object object = enKeys.nextElement();
-			if(object instanceof String) {
-				String key = (String) object;
+			if(object instanceof String key) {
 				initInput(key, securityPropertySuffixInput, idKeystore);	
 			}
 		}
 	}
-	void initInput(String key, String prefix, List<String> idKeystore) {
+	private static void initInput(String key, String prefix, List<String> idKeystore) {
 		if(key.startsWith(prefix) && key.length()>(prefix.length())) {
 			String tmp = key.substring(prefix.length());
 			if(!idKeystore.contains(tmp)) {

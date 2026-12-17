@@ -40,8 +40,8 @@
 			<include name="*.jar"/>
 		</fileset>
 		<fileset dir="${required_lib}/swagger">
-			<include name="swagger-models-2*.jar"/>
-			<include name="swagger-core-2*.jar"/>
+			<include name="swagger-models-jakarta-2*.jar"/>
+			<include name="swagger-core-jakarta-2*.jar"/>
 		</fileset>
 		<fileset dir="${required_lib}/shared">
 			<include name="snakeyaml-2.6-gov4j-1.jar"/>

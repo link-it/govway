@@ -62,6 +62,7 @@ import org.openspcoop2.pdd.core.token.attribute_authority.InformazioniAttributi;
 import org.openspcoop2.pdd.core.token.attribute_authority.PolicyAttributeAuthority;
 import org.openspcoop2.pdd.core.token.attribute_authority.pa.DatiInvocazionePortaApplicativa;
 import org.openspcoop2.pdd.core.token.attribute_authority.pd.DatiInvocazionePortaDelegata;
+import org.openspcoop2.pdd.core.token.aws.GestoreTokenNegoziazioneAWS;
 import org.openspcoop2.pdd.core.token.dpop.DPoPBackendCacheEntry;
 import org.openspcoop2.pdd.core.token.dpop.DPoPParams;
 import org.openspcoop2.pdd.core.token.dpop.EsitoDPoPBackend;
@@ -398,6 +399,8 @@ public class GestoreToken {
 	}
 	
 	public static void resetGestioneTokenCache() throws TokenException{
+		// credenziali delle token policy 'AWS Signature V4'
+		GestoreTokenNegoziazioneAWS.resetCache();
 		if(GestoreToken.cacheGestioneToken!=null){
 			try{
 				GestoreToken.cacheGestioneToken.clear();

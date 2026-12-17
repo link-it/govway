@@ -496,6 +496,7 @@ public class ConnettoreHTTPCORE extends ConnettoreExtBaseHTTP {
 				if(
 						(!transferEncodingChunked) ||  // se non è transferEncodingChunked, bisogna conoscere il content length
 						this.isDumpBinarioRichiesta() || // dump abilitato o come debug o su db
+						this.isRequestSignedByTokenPolicy() || // la firma AWS Signature V4 comprende l'hash del body
 						(this.isSoap && soapMessage==null) || // soap non ti dipo AbstractOpenSPCoop2Message_soap_impl (metodi hasContent e isContentBuilded non disponibili)
 						hasContentBuilded || // contenuto della richiesta già in memoria
 						!consumeRequestMessage // non devo consumare la richiesta
@@ -512,6 +513,8 @@ public class ConnettoreHTTPCORE extends ConnettoreExtBaseHTTP {
 						}
 						this.cloasebleDumpBout.flush();
 						this.cloasebleDumpBout.close();
+						// firma prima del dump, così gli header della firma compaiono nella traccia
+						this.signBufferedRequestByTokenPolicy(this.httpMethod.name(), contentTypeRichiesta, this.cloasebleDumpBout, propertiesTrasportoDebug);
 						if(this.isDumpBinarioRichiesta()) {
 							this.dumpBinarioRichiestaUscita(this.cloasebleDumpBout, requestMessageType, contentTypeRichiesta, this.location, propertiesTrasportoDebug);
 						}
@@ -581,6 +584,10 @@ public class ConnettoreHTTPCORE extends ConnettoreExtBaseHTTP {
 				}
 			}
 			else {
+				if(this.isRequestSignedByTokenPolicy()) {
+					// richiesta senza body: la firma AWS Signature V4 usa l'hash del body vuoto (Content-Type non inoltrato)
+					this.signRequestByTokenPolicy(this.httpMethod.name(), null, null, propertiesTrasportoDebug);
+				}
 				this.emitDiagnosticContenutoRichiestaNonInoltrato(contentTypeRichiesta);
 				if(this.isDumpBinarioRichiesta()) {
 					// devo registrare almeno gli header HTTP
@@ -1005,6 +1012,16 @@ public class ConnettoreHTTPCORE extends ConnettoreExtBaseHTTP {
     				this.recHeaderForInterceptor.put(key,values);
     			}
 			}
+    	}
+    }
+    @Override
+	protected void replaceRequestHeader(String key, String value) throws ConnettoreException {
+    	this.httpRequest.setHeader(key, value);
+    	if(this.recHeaderForInterceptor!=null) {
+    		this.recHeaderForInterceptor.keySet().removeIf(k -> k.equalsIgnoreCase(key));
+    		List<String> values = new ArrayList<>();
+    		values.add(value);
+    		this.recHeaderForInterceptor.put(key, values);
     	}
     }
 

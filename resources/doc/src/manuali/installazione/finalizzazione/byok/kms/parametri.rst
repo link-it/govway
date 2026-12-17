@@ -12,6 +12,15 @@ Tutte le configurazioni descritte nelle precedenti sezioni possono riferire dei 
 
 Tutti i parametri dovranno essere valorizzati ogni volta che viene riferito un KMS come mostrato ad esempio nella sezione :ref:`byokInstallSecurityEngine`, durante l'associazione ad un security engine tramite le proprietà 'security.<identificativo>.kms.param.<nomeParametro>', o nella sezione :ref:`govwaySecretsMapConfig`, attraverso le proprietà 'kms.<identificativoKMS>.param.<nomeParametro>'.
 
+Le configurazioni possono inoltre riferire le variabili d'ambiente, le proprietà Java e le proprietà di sistema configurate in GovWay:
+
+- ${env:NOME}: variabile d'ambiente;
+- ${java:NOME}: proprietà Java (JVM);
+- ${envj:NOME}: variabile d'ambiente o, se assente, proprietà Java;
+- ${system:NOME}: proprietà di sistema configurata in GovWay.
+
+È accettata anche la forma '${envj:read(NOME)}', utilizzata negli esempi delle versioni precedenti.
+
 Oltre ai parametri esistono le seguenti variabili speciali che possono essere utilizzate all'interno delle configurazioni di un KMS per riferire l'informazione confidenziale stessa per la quale si sta operando la cifratura o la decifratura:
 
 - ${kms-key}: bytes dell'informazione confidenziale;

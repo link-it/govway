@@ -120,6 +120,10 @@ tematiche:
    Il Cryptographic Token Interface Standard, PKCS#11, definisce interfacce di programmazione native per token crittografici, come acceleratori crittografici hardware e smartcard. 
    Per consentire a GovWay di accedere ai token PKCS#11 nativi è necessario configurare correttamente il provider PKCS#11 e registrarlo tra i token conosciuti da GovWay seguendo le indicazioni descritte nella sezione :ref:`pkcs11Install`. 
 
+#. *Chiavi asimmetriche su AWS KMS*
+
+   GovWay può utilizzare chiavi asimmetriche conservate in AWS KMS per la firma, la decifratura e l'accordo di chiave: la chiave privata non lascia mai AWS KMS, che esegue le operazioni su richiesta di GovWay. Le chiavi vengono registrate come un keystore, analogamente ai token PKCS#11, seguendo le indicazioni descritte nella sezione :ref:`awsKmsInstall`.
+
 #. *Online Certificate Status Protocol (OCSP)*
 
    Il protocollo Online Certificate Status Protocol (OCSP), descritto nel RFC 2560, consente di verificare la validità di un certificato senza ricorrere alle liste di revoca dei certificati (CRL).
@@ -201,6 +205,7 @@ tematiche:
 	tempiRisposta
 	cachingRisposta
 	pkcs11
+	awsKms
         ocsp/index
 	apiRest
 	cluster/index

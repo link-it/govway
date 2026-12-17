@@ -42,8 +42,8 @@ import net.minidev.json.JSONObject;
 public class JsonPathTest {
 	public static void main(String[] args) throws Exception {
 
-		// Inizializzazione dell'engine con cache disabilitata
-		JsonPathExpressionEngine.disableCacheJsonPathEngine();
+		// Inizializzazione dell'engine con cache disabilitata (una sola volta per JVM: vedi JsonPathTestStartup)
+		JsonPathTestStartup.init();
 
 		System.out.println("\n\n************** ARRAY ************");
 		testList();

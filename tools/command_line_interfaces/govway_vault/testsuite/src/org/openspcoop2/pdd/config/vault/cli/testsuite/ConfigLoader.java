@@ -80,10 +80,12 @@ public class ConfigLoader {
     public static final String DEFAULT_POLICY = "gw-pbkdf2";
     public static final String GW_KEYS_POLICY = "gw-keys";
     public static final String GW_REMOTE_POLICY = "gw-remote";
+    public static final String GW_AWS_KMS_POLICY = "gw-aws-kms";
     
     public static final String SECURITY_PBKDF2_UNWRAP = "openssl-pbkdf2-unwrap"; 
     public static final String SECURITY_ASYNC_KEYS_UNWRAP = "async-keys-unwrap"; 
     public static final String SECURITY_GOVWAY_REMOTE_UNWRAP = "govway-remote-unwrap";
+    public static final String SECURITY_AWS_KMS_UNWRAP = "aws-kms-unwrap";
     
     public static final String KMS_PBKDF2_WRAP = "openssl-pbkdf2-wrap-novariable";
     public static final String KMS_PBKDF2_UNWRAP = "openssl-pbkdf2-unwrap-novariable"; 
@@ -91,6 +93,12 @@ public class ConfigLoader {
     public static final String KMS_ASYNC_KEYS_UNWRAP = "async-keys-unwrap-novariable"; 
     public static final String KMS_GOVWAY_REMOTE_WRAP = "govway-remote-wrap-novariable";
     public static final String KMS_GOVWAY_REMOTE_UNWRAP = "govway-remote-unwrap-novariable";
+    public static final String KMS_AWS_WRAP = "aws-kms-wrap-novariable";
+    public static final String KMS_AWS_UNWRAP = "aws-kms-unwrap-novariable";
+
+    /** Porta del simulatore AWS KMS (testsuite.properties), indicata anche negli endpoint aws-kms-* di byok.properties. */
+    public static final String KMS_MOCK_PORT = "kms_mock_port";
+    public static final int KMS_MOCK_PORT_DEFAULT = 18090;
     
     public static final String SYSTEM_IN="-system_in";
     public static final String SYSTEM_OUT="-system_out";
@@ -98,6 +106,7 @@ public class ConfigLoader {
     public static final String FILE_OUT="-file_out";
     public static final String SEC="-sec";
     public static final String KMS="-kms";
+    public static final String CONTEXT="-context";
     
 	public static final String SECURITY_IN="-sec_in";
 	public static final String SECURITY_OUT="-sec_out";
@@ -531,6 +540,26 @@ public class ConfigLoader {
     public static String vaultEncryptBySystem(String idPolicy, boolean security, String text) throws UtilsException, FileNotFoundException {
     	return vaultEncryptDecrypt(true, idPolicy, security, text, null, true);	
     }
+    /** Cifratura con encryption context aggiuntivo (opzione '-context=chiave=valore[,chiave=valore]*', KMS 'aws-kms') */
+    public static String vaultEncryptBySystem(String idPolicy, boolean security, String text, String context) throws UtilsException, FileNotFoundException {
+    	return vaultEncryptDecrypt(true, idPolicy, security, text, null, true, CONTEXT+"="+context);	
+    }
+    public static String vaultEncryptByFile(String idPolicy, boolean security, String fileIn, String fileOut, String context) throws UtilsException, FileNotFoundException {
+    	return vaultEncryptDecrypt(true, idPolicy, security, fileIn, fileOut, false, CONTEXT+"="+context);	
+    }
+    /**
+     * Esecuzione del tool che deve fallire (input e output su system in/out): restituisce l'errore rilevato e lo azzera,
+     * così che non venga considerato un fallimento dai passi successivi.
+     */
+    public static String vaultEncryptDecryptExpectingError(boolean encrypt, String idPolicy, boolean security, String text, String ... extraParams) throws UtilsException, FileNotFoundException {
+    	vaultEncryptDecrypt(encrypt, idPolicy, security, text, null, true, extraParams);
+    	String error = vaultSecretError;
+    	vaultSecretError = null;
+    	if(error==null) {
+    		throw new UtilsException("Atteso un errore dal tool di "+(encrypt ? "cifratura" : "decifratura")+" (policy '"+idPolicy+"', parametri aggiuntivi "+java.util.Arrays.toString(extraParams)+")");
+    	}
+    	return error;
+    }
     public static String vaultDecryptBySystem(String idPolicy, boolean security, String text) throws UtilsException, FileNotFoundException {
     	return vaultEncryptDecrypt(false, idPolicy, security, text, null, true);	
     }
@@ -540,7 +569,7 @@ public class ConfigLoader {
     public static String vaultDecryptByFile(String idPolicy, boolean security, String fileIn, String fileOut) throws UtilsException, FileNotFoundException {
     	return vaultEncryptDecrypt(false, idPolicy, security, fileIn, fileOut, false);	
     }
-    private static String vaultEncryptDecrypt(boolean encrypt, String idPolicy, boolean security, String fileIn, String fileOut, boolean system) throws UtilsException, FileNotFoundException {
+    private static String vaultEncryptDecrypt(boolean encrypt, String idPolicy, boolean security, String fileIn, String fileOut, boolean system, String ... extraParams) throws UtilsException, FileNotFoundException {
 
     	checkExternalToolError();
     	
@@ -578,6 +607,9 @@ public class ConfigLoader {
 	        else {
 	        	params.add(KMS+"="+idPolicy);
 	        }
+        }
+        if(extraParams!=null) {
+        	params.addAll(java.util.Arrays.asList(extraParams));
         }
         
         File log = new File(encrytpDecryptPath + File.separatorChar + "log"+ File.separatorChar + "govway_cli_vault.log");

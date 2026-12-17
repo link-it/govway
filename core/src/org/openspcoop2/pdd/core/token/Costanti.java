@@ -29,6 +29,7 @@ import org.openspcoop2.core.constants.CostantiProprieta;
 import org.openspcoop2.security.message.constants.SecurityConstants;
 import org.openspcoop2.utils.Map;
 import org.openspcoop2.utils.MapKey;
+import org.openspcoop2.utils.security.aws.AWSCostanti;
 
 /**     
  * Costanti
@@ -341,6 +342,42 @@ public class Costanti {
 	public static final String POLICY_RETRIEVE_TOKEN_MODE_PDND = "policy.retrieveToken.jwt.pdnd";
 	public static final String POLICY_RETRIEVE_TOKEN_URL = "policy.retrieveToken.endpoint.url";
 	public static final String POLICY_RETRIEVE_TOKEN_URL_ASYNC = "policy.retrieveToken.endpoint.url.async";
+
+	/* === AWS Signature V4: le proprietà delle credenziali usano i nomi di AWSCredentialsConfig dopo il prefisso === */
+	public static final String POLICY_RETRIEVE_TOKEN_AWS_PREFIX = "policy.retrieveToken.aws.";
+	public static final String POLICY_RETRIEVE_TOKEN_AWS_REGION = POLICY_RETRIEVE_TOKEN_AWS_PREFIX + "region";
+	public static final String POLICY_RETRIEVE_TOKEN_AWS_SERVICE = POLICY_RETRIEVE_TOKEN_AWS_PREFIX + "service";
+	public static final String POLICY_RETRIEVE_TOKEN_AWS_CREDENTIALS_SOURCE = POLICY_RETRIEVE_TOKEN_AWS_PREFIX + AWSCostanti.PROPERTY_CREDENTIALS_SOURCE;
+	public static final String POLICY_RETRIEVE_TOKEN_AWS_ACCESS_KEY_ID = POLICY_RETRIEVE_TOKEN_AWS_PREFIX + AWSCostanti.PROPERTY_CREDENTIALS_ACCESS_KEY_ID;
+	public static final String POLICY_RETRIEVE_TOKEN_AWS_SECRET_ACCESS_KEY = CostantiProprieta.POLICY_RETRIEVE_TOKEN_AWS_SECRET_ACCESS_KEY;
+	public static final String POLICY_RETRIEVE_TOKEN_AWS_SESSION_TOKEN = CostantiProprieta.POLICY_RETRIEVE_TOKEN_AWS_SESSION_TOKEN;
+	public static final String POLICY_RETRIEVE_TOKEN_AWS_IMDS_ENDPOINT = POLICY_RETRIEVE_TOKEN_AWS_PREFIX + AWSCostanti.PROPERTY_CREDENTIALS_IMDS_ENDPOINT;
+	public static final String POLICY_RETRIEVE_TOKEN_AWS_IMDS_ROLE = POLICY_RETRIEVE_TOKEN_AWS_PREFIX + AWSCostanti.PROPERTY_CREDENTIALS_IMDS_ROLE;
+	/** Abilita l'AssumeRole sopra la sorgente delle credenziali. */
+	public static final String POLICY_RETRIEVE_TOKEN_AWS_ASSUME_ROLE_STATO = POLICY_RETRIEVE_TOKEN_AWS_PREFIX + "credentials.assumeRole.stato";
+	public static final String POLICY_RETRIEVE_TOKEN_AWS_ASSUME_ROLE_ARN = POLICY_RETRIEVE_TOKEN_AWS_PREFIX + AWSCostanti.PROPERTY_CREDENTIALS_ASSUME_ROLE_ARN;
+	public static final String POLICY_RETRIEVE_TOKEN_AWS_ASSUME_ROLE_SESSION_NAME = POLICY_RETRIEVE_TOKEN_AWS_PREFIX + AWSCostanti.PROPERTY_CREDENTIALS_ASSUME_ROLE_SESSION_NAME;
+	public static final String POLICY_RETRIEVE_TOKEN_AWS_ASSUME_ROLE_DURATION = POLICY_RETRIEVE_TOKEN_AWS_PREFIX + AWSCostanti.PROPERTY_CREDENTIALS_ASSUME_ROLE_DURATION;
+	public static final String POLICY_RETRIEVE_TOKEN_AWS_ASSUME_ROLE_EXTERNAL_ID = POLICY_RETRIEVE_TOKEN_AWS_PREFIX + AWSCostanti.PROPERTY_CREDENTIALS_ASSUME_ROLE_EXTERNAL_ID;
+	public static final String POLICY_RETRIEVE_TOKEN_AWS_ASSUME_ROLE_REGION = POLICY_RETRIEVE_TOKEN_AWS_PREFIX + AWSCostanti.PROPERTY_CREDENTIALS_ASSUME_ROLE_REGION;
+	public static final String POLICY_RETRIEVE_TOKEN_AWS_ASSUME_ROLE_STS_ENDPOINT = POLICY_RETRIEVE_TOKEN_AWS_PREFIX + AWSCostanti.PROPERTY_CREDENTIALS_ASSUME_ROLE_STS_ENDPOINT;
+	/** Proprietà che possono contenere valori dinamici (risolti a runtime per ogni richiesta). */
+	private static final List<String> POLICY_RETRIEVE_TOKEN_AWS_DYNAMIC_PROPERTIES = List.of(
+			POLICY_RETRIEVE_TOKEN_AWS_REGION, POLICY_RETRIEVE_TOKEN_AWS_SERVICE,
+			POLICY_RETRIEVE_TOKEN_AWS_ACCESS_KEY_ID, POLICY_RETRIEVE_TOKEN_AWS_SECRET_ACCESS_KEY, POLICY_RETRIEVE_TOKEN_AWS_SESSION_TOKEN,
+			POLICY_RETRIEVE_TOKEN_AWS_IMDS_ENDPOINT, POLICY_RETRIEVE_TOKEN_AWS_IMDS_ROLE,
+			POLICY_RETRIEVE_TOKEN_AWS_ASSUME_ROLE_ARN, POLICY_RETRIEVE_TOKEN_AWS_ASSUME_ROLE_SESSION_NAME, POLICY_RETRIEVE_TOKEN_AWS_ASSUME_ROLE_EXTERNAL_ID,
+			POLICY_RETRIEVE_TOKEN_AWS_ASSUME_ROLE_REGION, POLICY_RETRIEVE_TOKEN_AWS_ASSUME_ROLE_STS_ENDPOINT);
+	public static boolean isPolicyRetrieveTokenAwsDynamicProperty(String name) {
+		return POLICY_RETRIEVE_TOKEN_AWS_DYNAMIC_PROPERTIES.contains(name);
+	}
+	public static List<String> getPolicyRetrieveTokenAwsDynamicProperties() {
+		return POLICY_RETRIEVE_TOKEN_AWS_DYNAMIC_PROPERTIES;
+	}
+	/** Proprietà riservate: non compaiono mai in chiaro nelle chiavi di cache e nei log. */
+	public static boolean isPolicyRetrieveTokenAwsSecretProperty(String name) {
+		return POLICY_RETRIEVE_TOKEN_AWS_SECRET_ACCESS_KEY.equals(name) || POLICY_RETRIEVE_TOKEN_AWS_SESSION_TOKEN.equals(name);
+	}
 	public static final String POLICY_RETRIEVE_TOKEN_URL_PDND_SUFFIX = "token.oauth2";
 	public static final String POLICY_RETRIEVE_TOKEN_URL_ASYNC_PDND_SUFFIX = ".async";
 	public static final String POLICY_RETRIEVE_TOKEN_RESPONSE_TYPE = "policy.retrieveToken.responseType";
@@ -507,6 +544,13 @@ public class Costanti {
 	public static final String ID_RETRIEVE_JWT_PURPOSE_ID = "jwtPurposeID";
 	public static final String ID_RETRIEVE_JWT_SESSION_INFO = "jwtSessionInfo";
 	public static final String ID_RETRIEVE_SCOPE = "scope";
+	/** Campi della console 'AWS Signature V4' che accettano valori dinamici (informazioni sulle espressioni utilizzabili). */
+	private static final List<String> ID_RETRIEVE_AWS_DYNAMIC_ITEMS = List.of("awsRegion", "awsService",
+			"awsAccessKeyId", "awsSecretAccessKey", "awsSessionToken", "awsInstanceProfileEndpoint", "awsInstanceProfileRole",
+			"awsAssumeRoleArn", "awsAssumeRoleSessionName", "awsAssumeRoleExternalId", "awsAssumeRoleRegion", "awsAssumeRoleStsEndpoint");
+	public static boolean isIdRetrieveAwsDynamicItem(String id) {
+		return ID_RETRIEVE_AWS_DYNAMIC_ITEMS.contains(id);
+	}
 	public static final String ID_RETRIEVE_AUDIENCE = "audience";
 	public static final String ID_RETRIEVE_FORM_CLIENT_ID = "formClientId";
 	public static final String ID_RETRIEVE_FORM_CLIENT_ID_APPLICATIVO_MODI_CUSTOM = "formClientIdApplicativoModiChoiceInput";
@@ -539,11 +583,13 @@ public class Costanti {
 	public static final String ID_RETRIEVE_TOKEN_METHOD_RFC_7523_X509 = "rfc7523_x509";
 	public static final String ID_RETRIEVE_TOKEN_METHOD_RFC_7523_CLIENT_SECRET = "rfc7523_clientSecret";
 	public static final String ID_RETRIEVE_TOKEN_METHOD_CUSTOM = "custom";
+	public static final String ID_RETRIEVE_TOKEN_METHOD_AWS_SIGV4 = "awsv4";
 	public static final String ID_RETRIEVE_TOKEN_METHOD_CLIENT_CREDENTIAL_LABEL = "Client Credentials";
 	public static final String ID_RETRIEVE_TOKEN_METHOD_USERNAME_PASSWORD_LABEL = "Resource Owner Password Credentials";
 	public static final String ID_RETRIEVE_TOKEN_METHOD_RFC_7523_X509_LABEL = "Signed JWT";
 	public static final String ID_RETRIEVE_TOKEN_METHOD_RFC_7523_CLIENT_SECRET_LABEL = "Signed JWT with Client Secret";
 	public static final String ID_RETRIEVE_TOKEN_METHOD_CUSTOM_LABEL = "Personalizzato";
+	public static final String ID_RETRIEVE_TOKEN_METHOD_AWS_SIGV4_LABEL = "AWS Signature V4";
 	public static final String ID_RETRIEVE_TOKEN_JWT_EXPIRED_TTL_SECONDS= "jwtExpTtl";
 	public static final String ID_RETRIEVE_TOKEN_DPOP = "dpop";
 	public static final String ID_RETRIEVE_TOKEN_JWT_SYMMETRIC_SIGN_ALGORITHM = "jwtSymmetricSignatureAlgorithm";

@@ -500,12 +500,14 @@ public class ConnettoreHTTP extends ConnettoreExtBaseHTTP {
 				}
 				if(this.debug)
 					this.logger.debug("Spedizione byte (consume-request-message:"+consumeRequestMessage+")...");
-				OutputStream out = this.httpConn.getOutputStream();
-				if(this.isDumpBinarioRichiesta()) {
+				// La firma AWS Signature V4 comprende l'hash del body: la richiesta viene bufferizzata come per il dump
+				if(this.isDumpBinarioRichiesta() || this.isRequestSignedByTokenPolicy()) {
 					DumpByteArrayOutputStream bout = new DumpByteArrayOutputStream(this.dumpBinarioSoglia, this.dumpBinarioRepositoryFile, this.idTransazione, 
 							TipoMessaggio.RICHIESTA_USCITA_DUMP_BINARIO.getValue());
 					try {
-						this.emitDiagnosticStartDumpBinarioRichiestaUscita();
+						if(this.isDumpBinarioRichiesta()) {
+							this.emitDiagnosticStartDumpBinarioRichiestaUscita();
+						}
 						
 						if(this.isSoap && this.sbustamentoSoap){
 							this.logger.debug("Sbustamento...");
@@ -516,6 +518,10 @@ public class ConnettoreHTTP extends ConnettoreExtBaseHTTP {
 						bout.flush();
 						bout.close();
 
+						// gli header della firma vanno impostati prima di aprire lo stream di uscita
+						this.signBufferedRequestByTokenPolicy(this.httpMethod.name(), contentTypeRichiesta, bout, propertiesTrasportoDebug);
+						
+						OutputStream out = this.httpConn.getOutputStream();
 						if(bout.isSerializedOnFileSystem()) {
 							try(FileInputStream fin = new FileInputStream(bout.getSerializedFile())) {
 								Utilities.copy(fin, out);
@@ -530,7 +536,9 @@ public class ConnettoreHTTP extends ConnettoreExtBaseHTTP {
 						
 						this.dataRichiestaInoltrata = DateManager.getDate();
 						
-						this.dumpBinarioRichiestaUscita(bout, requestMessageType, contentTypeRichiesta, this.location, propertiesTrasportoDebug);
+						if(this.isDumpBinarioRichiesta()) {
+							this.dumpBinarioRichiestaUscita(bout, requestMessageType, contentTypeRichiesta, this.location, propertiesTrasportoDebug);
+						}
 					}finally {
 						try {
 							bout.clearResources();
@@ -539,6 +547,7 @@ public class ConnettoreHTTP extends ConnettoreExtBaseHTTP {
 						}
 					}
 				}else{
+					OutputStream out = this.httpConn.getOutputStream();
 					if(this.isSoap && this.sbustamentoSoap){
 						if(this.debug)
 							this.logger.debug("Sbustamento...");
@@ -562,6 +571,10 @@ public class ConnettoreHTTP extends ConnettoreExtBaseHTTP {
 
 			}
 			else {
+				if(this.isRequestSignedByTokenPolicy()) {
+					// richiesta senza body: la firma AWS Signature V4 usa l'hash del body vuoto (Content-Type non inoltrato)
+					this.signRequestByTokenPolicy(this.httpMethod.name(), null, null, propertiesTrasportoDebug);
+				}
 				this.emitDiagnosticContenutoRichiestaNonInoltrato(contentTypeRichiesta);
 				if(this.isDumpBinarioRichiesta()) {
 					// devo registrare almeno gli header HTTP
@@ -950,6 +963,10 @@ public class ConnettoreHTTP extends ConnettoreExtBaseHTTP {
 			}
     	}
     }
+	@Override
+	protected void replaceRequestHeader(String key, String value) throws ConnettoreException {
+		this.httpConn.setRequestProperty(key, value);
+	}
 
 }
 

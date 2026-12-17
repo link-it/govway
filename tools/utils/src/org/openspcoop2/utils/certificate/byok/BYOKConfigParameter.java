@@ -36,10 +36,10 @@ public class BYOKConfigParameter implements Serializable {
 	 */
 	private static final long serialVersionUID = -3572589461109860459L;
 		
-	private String id;
+	private final String id;
 	
-	private String name;
-	private String label;
+	private final String name;
+	private final String label;
 	
 	public BYOKConfigParameter(String id, String name, String label) {
 		this.id = id;

@@ -298,6 +298,7 @@ public abstract class ConnettoreBaseHTTP extends ConnettoreBaseWithResponse {
 				// completato quando il contenuto decompresso viene letto fino alla fine
 				this.getPddContext().addObject(org.openspcoop2.core.constants.Costanti.CONTENT_ENCODING_WIRE_DIGEST_RESPONSE, wireDigest);
 			}
+			this.responseContentEncodingDecoded = true;
 			return true;
 		}
 		// encoding non gestito (br/zstd/compress/non standard): emette diagnostico ed eccezione

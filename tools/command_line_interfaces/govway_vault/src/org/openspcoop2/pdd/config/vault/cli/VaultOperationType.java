@@ -34,7 +34,7 @@ public enum VaultOperationType {
 	UPDATE_CONFIG("update_config"),ENCRYPT("encrypt"),DECRYPT("decrypt");
 	
 	/** Value */
-	private String value;
+	private final String value;
 	public String getValue()
 	{
 		return this.value;

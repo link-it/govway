@@ -22,12 +22,14 @@ package org.openspcoop2.pdd.core.connettori;
 
 import java.io.File;
 import java.io.InputStream;
+import java.net.URI;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 import org.apache.commons.lang3.StringUtils;
@@ -77,8 +79,10 @@ import org.openspcoop2.pdd.core.response_caching.GestoreCacheResponseCaching;
 import org.openspcoop2.pdd.core.response_caching.ResponseCached;
 import org.openspcoop2.pdd.core.token.EsitoNegoziazioneToken;
 import org.openspcoop2.pdd.core.token.GestoreToken;
+import org.openspcoop2.pdd.core.token.NegoziazioneTokenDynamicParameters;
 import org.openspcoop2.pdd.core.token.PolicyNegoziazioneToken;
 import org.openspcoop2.pdd.core.token.TokenException;
+import org.openspcoop2.pdd.core.token.aws.GestoreTokenNegoziazioneAWS;
 import org.openspcoop2.pdd.core.transazioni.Transaction;
 import org.openspcoop2.pdd.core.transazioni.TransactionContext;
 import org.openspcoop2.pdd.logger.MsgDiagnostico;
@@ -104,6 +108,8 @@ import org.openspcoop2.utils.date.DateUtils;
 import org.openspcoop2.utils.io.DumpByteArrayOutputStream;
 import org.openspcoop2.utils.io.notifier.NotifierInputStreamParams;
 import org.openspcoop2.utils.resources.Loader;
+import org.openspcoop2.utils.security.auth.HttpAuthenticationRequest;
+import org.openspcoop2.utils.security.auth.IHttpRequestAuthenticator;
 import org.openspcoop2.utils.transport.TransportUtils;
 import org.openspcoop2.utils.transport.http.HttpConstants;
 import org.openspcoop2.utils.transport.http.HttpRequestMethod;
@@ -149,8 +155,6 @@ public abstract class ConnettoreBase extends AbstractCore implements IConnettore
 	/** Proprieta' urlBased che deve gestire il connettore */
 	protected Map<String, List<String>> propertiesUrlBased;
 	
-	/** Tipo di Autenticazione */
-	/**private String tipoAutenticazione;*/
 	/** Credenziali per l'autenticazione */
 	protected InvocazioneCredenziali credenziali;
 	
@@ -846,7 +850,7 @@ public abstract class ConnettoreBase extends AbstractCore implements IConnettore
 
 		} catch(Exception e) {
 			if(this.getPddContext()!=null) {
-				this.getPddContext().addObject(org.openspcoop2.core.constants.Costanti.ERRORE_NEGOZIAZIONE_TOKEN, "true");
+				this.getPddContext().addObject(org.openspcoop2.core.constants.Costanti.ERRORE_NEGOZIAZIONE_TOKEN, org.openspcoop2.core.constants.Costanti.ERRORE_TRUE);
 			}
 			this.logger.error("Errore durante la negoziazione del token: " + e.getMessage(), e);
 			throw new ConnettoreException("Errore durante la negoziazione del token: " + e.getMessage(), e);
@@ -866,7 +870,8 @@ public abstract class ConnettoreBase extends AbstractCore implements IConnettore
 		return getTokenParameterEngine(false, header);
 	}
 	private NameValue getTokenParameterEngine(boolean onlyName, boolean header) throws ConnettoreException {
-		if(this.policyNegoziazioneToken!=null) {
+		// con 'AWS Signature V4' non c'è un token da inoltrare: la richiesta viene firmata (signRequestByTokenPolicy)
+		if(this.policyNegoziazioneToken!=null && !this.policyNegoziazioneToken.isAwsSigV4Grant()) {
 			try {
 				String forwardMode = this.policyNegoziazioneToken.getForwardTokenMode();
 				NameValue n = null;
@@ -935,13 +940,110 @@ public abstract class ConnettoreBase extends AbstractCore implements IConnettore
 
 			}catch(Exception e) {
 				if(this.getPddContext()!=null) {
-					this.getPddContext().addObject(org.openspcoop2.core.constants.Costanti.ERRORE_NEGOZIAZIONE_TOKEN, "true");
+					this.getPddContext().addObject(org.openspcoop2.core.constants.Costanti.ERRORE_NEGOZIAZIONE_TOKEN, org.openspcoop2.core.constants.Costanti.ERRORE_TRUE);
 				}
 				throw new ConnettoreException(e.getMessage(),e);
 			}
 		}
 		
 		return null;
+	}
+	/**
+	 * Indica se la token policy firma le richieste (AWS Signature V4): in tal caso il connettore deve fornire il body
+	 * a {@link #signRequestByTokenPolicy(String, String, InputStream, Map)} prima di spedirlo.
+	 */
+	protected boolean isRequestSignedByTokenPolicy() {
+		return this.policyNegoziazioneToken!=null && this.policyNegoziazioneToken.isAwsSigV4Grant();
+	}
+	/**
+	 * Firma la richiesta con le credenziali della token policy e imposta gli header della firma, sostituendo
+	 * eventuali header omonimi già presenti (ad esempio inoltrati dal client).
+	 * Va invocato quando URL, Content-Type e body sono definitivi, subito prima della spedizione.
+	 *
+	 * @param httpMethod metodo HTTP
+	 * @param contentType Content-Type spedito (null se assente)
+	 * @param body body spedito (null se assente); viene consumato
+	 * @param propertiesTrasportoDebug header registrati per il dump (può essere null)
+	 */
+	protected void signRequestByTokenPolicy(String httpMethod, String contentType, InputStream body,
+			Map<String, List<String>> propertiesTrasportoDebug) throws ConnettoreException {
+		if(!isRequestSignedByTokenPolicy()) {
+			return;
+		}
+		Map<String, String> signedHeaders = null;
+		try {
+			// valori dinamici risolti dalla negoziazione della richiesta (compresi nella chiave di cache dell'esito)
+			NegoziazioneTokenDynamicParameters dynamicParameters = null;
+			if(this.cachedEsitoNegoziazioneToken!=null && this.cachedEsitoNegoziazioneToken.getInformazioniNegoziazioneToken()!=null) {
+				dynamicParameters = this.cachedEsitoNegoziazioneToken.getInformazioniNegoziazioneToken().getDynamicParameters();
+			}
+			IHttpRequestAuthenticator authenticator = GestoreTokenNegoziazioneAWS.newAuthenticator(this.policyNegoziazioneToken, dynamicParameters, this.logger.getLogger());
+			Map<String, String> headersToSign = buildHeadersToSign(contentType);
+			signedHeaders = authenticator.buildHeaders(new HttpAuthenticationRequest(httpMethod, new URI(this.location), headersToSign, body));
+		}catch(Exception e) {
+			if(this.getPddContext()!=null) {
+				this.getPddContext().addObject(org.openspcoop2.core.constants.Costanti.ERRORE_NEGOZIAZIONE_TOKEN, org.openspcoop2.core.constants.Costanti.ERRORE_TRUE);
+			}
+			throw new ConnettoreException("Firma AWS Signature V4 della richiesta non riuscita: "+e.getMessage(),e);
+		}
+		for (Map.Entry<String, String> h : signedHeaders.entrySet()) {
+			replaceRequestHeader(h.getKey(), h.getValue(), propertiesTrasportoDebug);
+		}
+		if(this.debug) {
+			this.logger.debug("Richiesta firmata con AWS Signature V4 (header "+signedHeaders.keySet()+")");
+		}
+	}
+	/**
+	 * Come {@link #signRequestByTokenPolicy(String, String, InputStream, Map)} con il body bufferizzato (es. per il
+	 * dump binario): il body viene riletto dal buffer, che resta disponibile per la spedizione.
+	 */
+	protected void signBufferedRequestByTokenPolicy(String httpMethod, String contentType, DumpByteArrayOutputStream body,
+			Map<String, List<String>> propertiesTrasportoDebug) throws ConnettoreException {
+		if(!isRequestSignedByTokenPolicy()) {
+			return;
+		}
+		try(InputStream isBody = body.getInputStream()){
+			signRequestByTokenPolicy(httpMethod, contentType, isBody, propertiesTrasportoDebug);
+		}catch(java.io.IOException e) {
+			throw new ConnettoreException("Lettura del body da firmare non riuscita: "+e.getMessage(),e);
+		}
+	}
+	/** Header firmati oltre a quelli generati dalla firma: Content-Type e gli header 'X-Amz-*' spediti (es. X-Amz-Target). */
+	private Map<String, String> buildHeadersToSign(String contentType) {
+		Map<String, String> headersToSign = new HashMap<>();
+		if(contentType!=null) {
+			headersToSign.put(HttpConstants.CONTENT_TYPE, contentType);
+		}
+		for (Map.Entry<String, List<String>> h : this.headersImpostati.entrySet()) {
+			String name = h.getKey().toLowerCase(Locale.ROOT);
+			if(name.startsWith(AMZ_HEADER_PREFIX) && !AMZ_HEADERS_GENERATED.contains(name) && h.getValue()!=null && !h.getValue().isEmpty()) {
+				headersToSign.put(h.getKey(), String.join(",", h.getValue()));
+			}
+		}
+		return headersToSign;
+	}
+	private static final String AMZ_HEADER_PREFIX = "x-amz-";
+	private static final List<String> AMZ_HEADERS_GENERATED = List.of("x-amz-date", "x-amz-content-sha256", "x-amz-security-token");
+	private void replaceRequestHeader(String key, String value, Map<String, List<String>> propertiesTrasportoDebug) throws ConnettoreException {
+		List<String> values = new ArrayList<>();
+		values.add(value);
+		boolean giaImpostato = this.headersImpostati.keySet().removeIf(k -> k.equalsIgnoreCase(key));
+		this.headersImpostati.put(key, values);
+		this.replaceRequestHeader(key, value);
+		if(giaImpostato) {
+			// header già presente (es. inoltrato dal client): si allinea anche il dump della richiesta in uscita registrato nella transazione
+			setRequestHeaderUpdateTransactionContext(key);
+		}
+		if(propertiesTrasportoDebug!=null) {
+			propertiesTrasportoDebug.keySet().removeIf(k -> k.equalsIgnoreCase(key));
+			propertiesTrasportoDebug.put(key, values);
+		}
+	}
+	/** Imposta l'header sostituendo eventuali valori già presenti; ridefinito nei connettori che spediscono header. */
+	protected void replaceRequestHeader(String key, String value) throws ConnettoreException {
+		List<String> values = new ArrayList<>();
+		values.add(value);
+		this.setRequestHeader(key, values);
 	}
 	protected void logPersonalizzato(String idDiagnostico) {
 		if(this.msgDiagnostico!=null) {

@@ -25,12 +25,12 @@ import java.io.Serializable;
 import org.openspcoop2.security.SecurityException;
 import org.openspcoop2.utils.LoggerWrapperFactory;
 import org.openspcoop2.utils.UtilsException;
+import org.openspcoop2.utils.certificate.byok.BYOKAwsKmsEngine;
 import org.openspcoop2.utils.certificate.byok.BYOKConfig;
 import org.openspcoop2.utils.certificate.byok.BYOKInstance;
 import org.openspcoop2.utils.certificate.byok.BYOKMode;
 import org.openspcoop2.utils.certificate.byok.BYOKRemoteUtils;
 import org.openspcoop2.utils.transport.http.HttpResponse;
-import org.openspcoop2.utils.transport.http.HttpUtilities;
 
 /**
  * BYOKStore
@@ -72,6 +72,10 @@ public class BYOKStore implements Serializable {
 			if(instance.getHttpRequest()!=null) {
 				remoteProcess(instance);
 			}
+			else if(instance.getAwsKmsConfigResolved()!=null) {
+				// encryptionMode 'aws-kms': il context è letto dal contenuto cifrato
+				this.storeBytes = BYOKAwsKmsEngine.process(instance, null, LoggerWrapperFactory.getLogger(LOGGER_CORE));
+			}
 			else {
 				BYOKLocalEncrypt localEncrypt = new BYOKLocalEncrypt();
 				if(BYOKMode.WRAP.equals(this.config.getMode())) {
@@ -87,18 +91,23 @@ public class BYOKStore implements Serializable {
 		}
 		
 	}
+	// logger core del gateway (govway_core.log): un logger di classe non è configurato nel log4j di GovWay
+	// e il warning sui nuovi tentativi verso il KMS andrebbe perso
+	private static final String LOGGER_CORE = "govway.core";
 	private void remoteProcess(BYOKInstance instance) throws UtilsException, SecurityException{
-		HttpResponse httpResponse = HttpUtilities.httpInvoke(instance.getHttpRequest());
+		HttpResponse httpResponse = BYOKRemoteUtils.invoke(instance, LoggerWrapperFactory.getLogger(LOGGER_CORE));
 		if(httpResponse==null || httpResponse.getContent()==null) {
 			throw new SecurityException("Store '"+this.config.getLabel()+"' (endpoint:"+instance.getHttpRequest().getUrl()+") unavailable");
 		}
 		if(httpResponse.getResultHTTPOperation()!=200) {
-			throw new SecurityException("Retrieve store '"+this.config.getLabel()+"' (endpoint:"+instance.getHttpRequest().getUrl()+") failed (returnCode:"+httpResponse.getResultHTTPOperation()+")");
+			String detail = BYOKRemoteUtils.getErrorDetail(httpResponse);
+			throw new SecurityException("Retrieve store '"+this.config.getLabel()+"' (endpoint:"+instance.getHttpRequest().getUrl()+") failed (returnCode:"+httpResponse.getResultHTTPOperation()+")"+
+					(detail.isEmpty() ? "" : ": "+detail));
 		}
 		this.storeBytes = httpResponse.getContent();
 		
 		if(this.storeBytes!=null && this.storeBytes.length>0) {
-			this.storeBytes = BYOKRemoteUtils.normalizeResponse(instance, this.storeBytes, LoggerWrapperFactory.getLogger(BYOKStore.class));
+			this.storeBytes = BYOKRemoteUtils.normalizeResponse(instance, this.storeBytes, LoggerWrapperFactory.getLogger(LOGGER_CORE));
 		}
 	}
 	

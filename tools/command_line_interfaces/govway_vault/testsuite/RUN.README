@@ -6,6 +6,11 @@ Prerequisiti:
 
 - copiare i files src/configurazioni-govway/*.properties in /etc/govway/ (il byok dovrebbe quindi essere abilitato)
 
+- la testsuite avvia un simulatore di AWS KMS (con i servizi IMDS e STS) sulla porta indicata in 'kms_mock_port' di build/testsuite.properties
+  (default 18090): la porta deve essere libera e coincidere con quella degli endpoint delle policy aws-kms-* in /etc/govway/byok.properties
+  (aws.kms.endpoint*, aws.credentials.instanceProfile.endpoint, aws.credentials.assumeRole.stsEndpoint); le policy aws-kms-*-failover
+  usano come prima regione la porta 1 di 127.0.0.1, che non deve essere in ascolto
+
 - caricare lo script 'sql/init.sql' prima di far partire GovWay
 
 - abilitare le seguenti proprietà nel file govway_local.properties 

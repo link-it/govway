@@ -829,6 +829,10 @@ public class GovwayMeterRegistry {
 	// synchronized per evitare re-registrazioni concorrenti delle MultiGauge.
 	public void refresh() {
 		synchronized (this.instanceLock) {
+			if(!this.active) {
+				// registry chiuso (es. ultima pubblicazione OTLP durante lo shutdown): nulla da aggiornare
+				return;
+			}
 			refreshCacheMetrics();
 			refreshHttpPoolMetrics();
 			refreshDatasourceMetrics();
@@ -1075,22 +1079,28 @@ public class GovwayMeterRegistry {
 	}
 
 	public void close() {
+		List<OtlpMeterRegistry> otlpDaChiudere;
 		synchronized (this.instanceLock) {
 			this.active = false;
+			otlpDaChiudere = new ArrayList<>(this.otlpRegistries);
+			this.otlpRegistries.clear();
+		}
+		// Chiusura dei registry OTLP fuori dal lock: OtlpMeterRegistry.close() attende la pubblicazione in corso, che invoca
+		// refresh() e quindi acquisisce lo stesso lock (tenendolo qui si otterrebbe un deadlock durante lo shutdown).
+		// La chiusura ferma lo scheduler ed esegue un ultimo flush.
+		for (OtlpMeterRegistry otlp : otlpDaChiudere) {
+			try {
+				otlp.close();
+			}catch(Exception t) {
+				this.log.debug("Error while closing OTLP registry: "+t.getMessage(), t);
+			}
+		}
+		synchronized (this.instanceLock) {
 			this.meters.clear();
 			if(this.jvmGcMetrics!=null) {
 				this.jvmGcMetrics.close();
 				this.jvmGcMetrics = null;
 			}
-			// Chiusura dei registry OTLP: ferma lo scheduler ed esegue un ultimo flush
-			for (OtlpMeterRegistry otlp : this.otlpRegistries) {
-				try {
-					otlp.close();
-				}catch(Exception t) {
-					this.log.debug("Error while closing OTLP registry: "+t.getMessage(), t);
-				}
-			}
-			this.otlpRegistries.clear();
 			if(this.prometheusRegistry!=null) {
 				this.prometheusRegistry.close();
 				this.prometheusRegistry = null;

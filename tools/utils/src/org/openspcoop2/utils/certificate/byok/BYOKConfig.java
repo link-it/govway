@@ -44,20 +44,22 @@ public class BYOKConfig implements Serializable {
 	 */
 	private static final long serialVersionUID = -3572589461109860459L;
 		
-	private String id;
+	private final String id;
 	
-	private String type;
-	private String label;
-	private BYOKMode mode;
+	private final String type;
+	private final String label;
+	private final BYOKMode mode;
 	
-	private BYOKEncryptionMode encryptionMode;
+	private final BYOKEncryptionMode encryptionMode;
 	
-	private List<String>inputParametersIds;
-	private List<BYOKConfigParameter> inputParameters = new ArrayList<>();
+	private final List<String> inputParametersIds;
+	private final List<BYOKConfigParameter> inputParameters = new ArrayList<>();
 	
-	private BYOKRemoteConfig remoteConfig;
+	private final BYOKRemoteConfig remoteConfig;
 	
-	private BYOKLocalConfig localConfig;
+	private final BYOKLocalConfig localConfig;
+	
+	private final BYOKAwsKmsConfig awsKmsConfig;
 	
 	
 	protected BYOKConfig(String id, Properties p, Logger log, String byokPropertyPrefix) throws UtilsException {
@@ -81,7 +83,7 @@ public class BYOKConfig implements Serializable {
 		tmpMode = getProperty(id, p, BYOKCostanti.PROPERTY_SUFFIX_ENCRYPTION_MODE, false, byokPropertyPrefix);
 		if(tmpMode!=null && StringUtils.isNotEmpty(tmpMode)) {
 			try {
-				this.encryptionMode = BYOKEncryptionMode.valueOf(tmpMode.toUpperCase());
+				this.encryptionMode = BYOKEncryptionMode.toEnumConstant(tmpMode);
 			}catch(Exception e) {
 				throw new UtilsException("Invalid property '"+byokPropertyPrefix+id+"."+BYOKCostanti.PROPERTY_SUFFIX_ENCRYPTION_MODE+"' enum value '"+tmpMode+"': "+e.getMessage());
 			}
@@ -102,24 +104,32 @@ public class BYOKConfig implements Serializable {
 		
 		if(BYOKEncryptionMode.REMOTE.equals(this.encryptionMode)) {
 			this.remoteConfig = new BYOKRemoteConfig(id, p, log, byokPropertyPrefix);
+			this.localConfig = null;
+			this.awsKmsConfig = null;
+		}
+		else if(BYOKEncryptionMode.AWS_KMS.equals(this.encryptionMode)) {
+			this.remoteConfig = null;
+			this.localConfig = null;
+			this.awsKmsConfig = new BYOKAwsKmsConfig(id, p, this.mode, byokPropertyPrefix);
 		}
 		else {
-			this.localConfig = new BYOKLocalConfig(id, p, log, this, byokPropertyPrefix);
+			this.remoteConfig = null;
+			this.localConfig = new BYOKLocalConfig(id, p, log, this.mode, byokPropertyPrefix);
+			this.awsKmsConfig = null;
 		}
 		
 	}
 
-	void initInput(Properties p, List<String> idKeystore) {
+	private static void initInput(Properties p, List<String> idKeystore) {
 		Enumeration<?> enKeys = p.keys();
 		while (enKeys.hasMoreElements()) {
 			Object object = enKeys.nextElement();
-			if(object instanceof String) {
-				String key = (String) object;
+			if(object instanceof String key) {
 				initInput(key, BYOKCostanti.PROPERTY_SUFFIX_INPUT, idKeystore);	
 			}
 		}
 	}
-	void initInput(String key, String prefix, List<String> idKeystore) {
+	private static void initInput(String key, String prefix, List<String> idKeystore) {
 		if(key.startsWith(prefix) && key.length()>(prefix.length())) {
 			String tmp = key.substring(prefix.length());
 			if(tmp!=null && tmp.contains(".")) {
@@ -207,5 +217,9 @@ public class BYOKConfig implements Serializable {
 	
 	public BYOKLocalConfig getLocalConfig() {
 		return this.localConfig;
+	}
+
+	public BYOKAwsKmsConfig getAwsKmsConfig() {
+		return this.awsKmsConfig;
 	}
 }

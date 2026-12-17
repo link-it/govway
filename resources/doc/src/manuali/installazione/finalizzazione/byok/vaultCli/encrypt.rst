@@ -11,7 +11,7 @@ Se invocato senza parametri, il tool visualizza nell'errore restituito gli argom
 
 ::
 
-    encrypt -system_in|-file_in=text|path -system_out|-file_out=path [-sec|-kms=id]
+    encrypt -system_in|-file_in=text|path -system_out|-file_out=path [-sec|-kms=id] [-context=key=value[,key=value]*]
     
 Gli argomenti prevedono:
 
@@ -28,7 +28,9 @@ Gli argomenti prevedono:
 - il riferimento a un security engine o un KMS definito nel file *<directory-lavoro>/byok.properties*:
 
     - *-sec=id*: identificativo di un :ref:`byokInstallSecurityEngine`;
-    - *-kms=id*: identificativo di un :ref:`byokInstallKms`.
+    - *-kms=id*: identificativo di un :ref:`byokInstallKms`;
+
+- *-context=chiave=valore[,chiave=valore]\** [optional]: coppie aggiunte all'encryption context nella cifratura con un KMS 'aws-kms' (:ref:`byokInstallKmsAws`), in aggiunta a quelle configurate nel KMS tramite le proprietà '*aws.context.<nome>*' (una chiave già configurata non può assumere un valore differente). L'opzione è utilizzabile solo con *encrypt.sh* e con l'argomento *-kms=id*: in decifratura l'encryption context viene letto dal contenuto cifrato.
     
 Di seguito un esempio che assume l'esistenza di un security engine 'gw-pbkdf2' configurato per attuare una cifratura attraverso la derivazione di una chiave conforme al comando 'openssl aes-256-cbc -pbkdf2 -k encryptionPassword -a'.
 
@@ -48,6 +50,13 @@ Di seguito un esempio che assume l'esistenza di un security engine 'gw-pbkdf2' c
 
     [govway-vault-cli]$ cat Prova.txt.decoded
     !!Hello World!!
+
+Di seguito un esempio di cifratura di un keystore tramite un KMS 'aws-kms-keystore-wrap' (:ref:`byokInstallKmsAws`), indicando l'uso del keystore nell'encryption context; il KMS di unwrap utilizzato da GovWay potrà verificarlo tramite la proprietà '*aws.expectedContext.uso*':
+
+::
+
+    [govway-vault-cli]$ ./encrypt.sh -file_in=keystore.p12 -file_out=keystore.p12.kms -kms=aws-kms-keystore-wrap -context=uso=keystore-pdnd
+    Encrypted content in 'keystore.p12.kms'
 
     
 

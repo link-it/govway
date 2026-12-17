@@ -27,3 +27,12 @@ Gli argomenti prevedono:
     - *-plain_out*: indica che le informazioni confidenziali presenti nella base dati saranno salvate in chiaro;
 
 - *-report=PATH* [optional]: argomento opzionale che consente di definire un path su file system dove verranno salvate tutte le informazioni modificate dall'operazione di aggiornamento.
+
+Durante l'aggiornamento il tool utilizza un'unica connessione verso la base dati, riaperta quando supera una durata massima (default: 300 secondi) o se risulta non più valida. Il comportamento è configurabile nel file *properties/govway_vault.cli.properties*:
+
+::
+
+    # true (default): un'unica connessione; false: una nuova connessione per ogni tipologia di informazione aggiornata
+    db.singleConnection=true
+    # Durata massima in secondi dell'unica connessione (un valore minore o uguale a 0 disabilita il limite)
+    db.singleConnection.maxLifetimeSeconds=300

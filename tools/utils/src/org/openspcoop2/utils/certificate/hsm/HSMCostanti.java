@@ -35,6 +35,8 @@ public class HSMCostanti {
 	
 	public static final String PROPERTY_SUFFIX_PROVIDER = "provider";
 	public static final String PROPERTY_SUFFIX_PROVIDER_ADD = "provider.add";
+	/** Classe del provider da istanziare e registrare (in fondo alla lista) se il provider non è già registrato nella JVM. */
+	public static final String PROPERTY_SUFFIX_PROVIDER_CLASS = "provider.class";
 	public static final String PROPERTY_SUFFIX_PROVIDER_CONFIG_FILE = "provider.configFile";
 	public static final String PROPERTY_SUFFIX_PROVIDER_CONFIG = "provider.config";
 	public static final String PROPERTY_SUFFIX_PIN = "pin";

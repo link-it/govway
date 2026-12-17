@@ -53,6 +53,8 @@
 				<var name="skipJavaIncompatibleClassSecurityVerifyGoogleJWTTest" value=""/>
 				<var name="skipJavaIncompatibleClassSecurityEncryptTest" value=""/>
 				<var name="skipJavaIncompatibleClassSecurityJsonVerifySignature" value=""/>
+				<var name="skipJavaIncompatibleClassSecurityAws" value=""/>
+				<var name="skipJavaIncompatibleClassSecurityAuth" value=""/>
 				<var name="skipJavaIncompatibleClassOAuth2" value=""/>
 				<if>
 					<not>
@@ -71,7 +73,7 @@
 						<var name="skipJavaIncompatibleClassJsonPathExpressionEngine" value="**/JsonPathExpressionEngine.java"/>
 						<var name="skipJavaIncompatibleClassJacksonJsonUtils" value="**/JacksonJsonUtils.java"/>
 						<var name="skipJavaIncompatibleClassJacksonXmlUtils" value="**/JacksonXmlUtils.java"/>
-						<var name="skipJavaIncompatibleClassJsonPathTest" value="**/JsonPathTest.java"/>
+						<var name="skipJavaIncompatibleClassJsonPathTest" value="**/JsonPathTest*.java"/>
 						<var name="skipJavaIncompatibleClassJsonXmlPathExpressionEngine" value="**/JsonXmlPathExpressionEngine.java"/>
 						<var name="skipJavaIncompatibleClassJsonXmlPathExpressionEngineTest" value="**/JsonXmlPathExpressionEngineTest.java"/>
 						<var name="skipJavaIncompatibleClassRemoteStore" value="**/*.java"/>
@@ -81,6 +83,8 @@
 						<var name="skipJavaIncompatibleClassSecurityVerifyGoogleJWTTest" value="**/VerifyGoogleJWTTest.java"/>
 						<var name="skipJavaIncompatibleClassSecurityEncryptTest" value="**/EncryptTest.java"/>
 						<var name="skipJavaIncompatibleClassSecurityJsonVerifySignature" value="**/JsonVerifySignature.java"/>
+						<var name="skipJavaIncompatibleClassSecurityAws" value="**/aws/**/*.java"/>
+						<var name="skipJavaIncompatibleClassSecurityAuth" value="**/auth/**/*.java"/>
 						<var name="skipJavaIncompatibleClassOAuth2" value="**/*.java"/>
 					</then>
 				</if>
@@ -433,22 +437,6 @@
 					<param name="build" value="${build_utils}"/>
 				</antcall>
 
-				<!-- org.openspcoop2.utils.certificate.byok -->
-				<var name="packagesCompiled" value="${packagesCompiled},org.openspcoop2.utils.certificate.byok" />
-				<var name="packagesCompiled" value="${packagesCompiled},org.openspcoop2.utils.certificate.byok.test" />
-				<antcall target="compile_src_openspcoop2">
-					<param name="compile_src_openspcoop2.GITINFO" value="${jgit.jar.presente}"/>
-					<param name="compile_src_openspcoop2.SRC_DIR" value="${src_utils}/org/openspcoop2/utils/certificate/byok"/>
-					<param name="compile_src_openspcoop2.GIT_ID_NAME" value="utils-certificate-byok"/>
-					<param name="compile_src_openspcoop2.BUILD_INCLUDES" value="**/*.java"/>
-					<param name="compile_src_openspcoop2.BUILD_EXCLUDES" value="${skipJavaIncompatibleClassByok}"/>
-					<param name="compile_src_openspcoop2.SRC_INCLUDES" value=""/>
-					<param name="compile_src_openspcoop2.SRC_PREFIX" value="org/openspcoop2/utils/byok/remote/"/>
-					<param name="compile_src_openspcoop2.PACKAGE" value="org.openspcoop2.utils.byok.remote"/>
-					<param name="compile_src_openspcoop2.DIST_DIR_NAME" value="utils"/>
-					<param name="dist" value="${dist_utils}"/>
-					<param name="build" value="${build_utils}"/>
-				</antcall>
 				
 				<!-- org.openspcoop2.utils.jmx -->
 				<var name="packagesCompiled" value="${packagesCompiled},org.openspcoop2.utils.jmx" />
@@ -692,6 +680,10 @@
 				<!-- org.openspcoop.2.utils.security -->
 				<var name="packagesCompiled" value="${packagesCompiled},org.openspcoop2.utils.security" />
 				<var name="packagesCompiled" value="${packagesCompiled},org.openspcoop2.utils.security.test" />
+				<var name="packagesCompiled" value="${packagesCompiled},org.openspcoop2.utils.security.aws" />
+				<var name="packagesCompiled" value="${packagesCompiled},org.openspcoop2.utils.security.aws.test" />
+				<var name="packagesCompiled" value="${packagesCompiled},org.openspcoop2.utils.security.auth" />
+				<var name="packagesCompiled" value="${packagesCompiled},org.openspcoop2.utils.security.auth.test" />
 				<antcall target="compile_src_openspcoop2">
 					<param name="compile_src_openspcoop2.GITINFO" value="${jgit.jar.presente}"/>
 					<param name="compile_src_openspcoop2.SRC_DIR" value="${src_utils}/org/openspcoop2/utils/security"/>
@@ -706,6 +698,8 @@
 					<param name="compile_src_openspcoop2.BUILD_EXCLUDES_2" value="${skipJavaIncompatibleClassSecurityJsonVerifySignature}"/>
 					<param name="compile_src_openspcoop2.BUILD_EXCLUDES_3" value="${skipJavaIncompatibleClassSecurityVerifyGoogleJWTTest}"/>
 					<param name="compile_src_openspcoop2.BUILD_EXCLUDES_4" value="${skipJavaIncompatibleClassSecurityEncryptTest}"/>
+					<param name="compile_src_openspcoop2.BUILD_EXCLUDES_5" value="${skipJavaIncompatibleClassSecurityAws}"/>
+					<param name="compile_src_openspcoop2.BUILD_EXCLUDES_6" value="${skipJavaIncompatibleClassSecurityAuth}"/>
 					<param name="compile_src_openspcoop2.SRC_PREFIX" value="org/openspcoop2/utils/security"/>
 					<param name="compile_src_openspcoop2.PACKAGE" value="org.openspcoop2.utils.security"/>
 					<param name="compile_src_openspcoop2.DIST_DIR_NAME" value="utils"/>
@@ -713,6 +707,23 @@
 					<param name="build" value="${build_utils}"/>
 				</antcall>
 
+
+				<!-- org.openspcoop2.utils.certificate.byok (dopo security: usa security.aws per la firma AWS SigV4) -->
+				<var name="packagesCompiled" value="${packagesCompiled},org.openspcoop2.utils.certificate.byok" />
+				<var name="packagesCompiled" value="${packagesCompiled},org.openspcoop2.utils.certificate.byok.test" />
+				<antcall target="compile_src_openspcoop2">
+					<param name="compile_src_openspcoop2.GITINFO" value="${jgit.jar.presente}"/>
+					<param name="compile_src_openspcoop2.SRC_DIR" value="${src_utils}/org/openspcoop2/utils/certificate/byok"/>
+					<param name="compile_src_openspcoop2.GIT_ID_NAME" value="utils-certificate-byok"/>
+					<param name="compile_src_openspcoop2.BUILD_INCLUDES" value="**/*.java"/>
+					<param name="compile_src_openspcoop2.BUILD_EXCLUDES" value="${skipJavaIncompatibleClassByok}"/>
+					<param name="compile_src_openspcoop2.SRC_INCLUDES" value=""/>
+					<param name="compile_src_openspcoop2.SRC_PREFIX" value="org/openspcoop2/utils/byok/remote/"/>
+					<param name="compile_src_openspcoop2.PACKAGE" value="org.openspcoop2.utils.byok.remote"/>
+					<param name="compile_src_openspcoop2.DIST_DIR_NAME" value="utils"/>
+					<param name="dist" value="${dist_utils}"/>
+					<param name="build" value="${build_utils}"/>
+				</antcall>
 				<!-- org.openspcoop.2.utils.pdf -->
 				<var name="packagesCompiled" value="${packagesCompiled},org.openspcoop2.utils.pdf" />
 				<var name="packagesCompiled" value="${packagesCompiled},org.openspcoop2.utils.pdf.test" />

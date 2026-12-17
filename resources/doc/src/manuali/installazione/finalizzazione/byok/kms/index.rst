@@ -53,19 +53,22 @@ Di seguito vengono descritte tutte le opzioni di configurazione utilizzabili nel
 
 - kms.<idKms>.mode: [wrap|unwrap] indica se il KMS è utilizzabile per effettuare la cifratura (wrap) o la decifratura (unwrap);
 
-- kms.<idKms>.encryptionMode: [optional; default:remote] una operazione di wrap/unwrap può essere realizzata invocando un kms remoto (via http) o cifrando/decifrando tramite keystore locali.
+- kms.<idKms>.encryptionMode: [optional; default:remote] una operazione di wrap/unwrap può essere realizzata invocando un kms remoto (via http), cifrando/decifrando tramite keystore locali o tramite una chiave di AWS KMS.
 	
 Nelle sezioni seguenti verranno fornite le opzioni di configurazione specifica di una operazione di wrap/unwrap a seconda della modalità indicata nella proprietà 'kms.<idKms>.encryptionMode':
 
 - 'local' (:ref:`byokInstallKmsLocale`): utilizzato per implementare un approccio 'HYOK' le operazioni di cifratura e decifratura avvengono utilizzando una master key presente in un keystore locale (risiedente su filesystem) o all'interno di un HSM;
 
-- 'remote' (:ref:`byokInstallKmsRemoto`): utilizzato per un approccio 'BYOK' dove la master key è depositata su un servizio remoto (es. in cloud).
+- 'remote' (:ref:`byokInstallKmsRemoto`): utilizzato per un approccio 'BYOK' dove la master key è depositata su un servizio remoto (es. in cloud);
 
-In entrambe le configurazioni (locale o remota) sarà possibile riferire dei parametri descritti nella sezione :ref:`byokInstallKmsParametri`
+- 'aws-kms' (:ref:`byokInstallKmsAws`): approccio 'BYOK' in cui la master key è una chiave simmetrica di AWS KMS, invocato direttamente da GovWay.
+
+In tutte le configurazioni sarà possibile riferire dei parametri descritti nella sezione :ref:`byokInstallKmsParametri`
 
 .. toctree::
         :maxdepth: 2
 
 	locale
 	remoto
+	aws
 	parametri

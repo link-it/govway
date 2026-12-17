@@ -23,6 +23,11 @@ package org.openspcoop2.utils.certificate;
 
 /**
  * Contiene i tipi di keystore
+ * <p>
+ * I keystore AWS KMS (provider GovWayAWSKMS, tipo JCA 'awskms') non compaiono di proposito: come i dispositivi HSM si
+ * configurano in hsm.properties, dove la voce riporta anche la configurazione del provider (regione, credenziali,
+ * chiavi e certificati), e nelle configurazioni si indicano con la label della voce, che viene ricondotta a {@link #PKCS11}
+ * (tipo 'keystore HSM') come per i token PKCS#11.
  *
  * @author corallo@link.it
  * @author $Author$

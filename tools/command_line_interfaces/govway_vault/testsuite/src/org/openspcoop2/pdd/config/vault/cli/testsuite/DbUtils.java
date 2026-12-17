@@ -39,7 +39,7 @@ import org.openspcoop2.utils.sql.SQLObjectFactory;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.jdbc.datasource.DriverManagerDataSource;
+import org.springframework.jdbc.datasource.SingleConnectionDataSource;
 
 /**
 * DbUtils
@@ -75,7 +75,10 @@ public class DbUtils {
         else {
         	this.tipoDatabase = TipiDatabase.DEFAULT;
         }
-        DriverManagerDataSource dataSource = new DriverManagerDataSource();
+        // una sola connessione per tutta la testsuite: DriverManagerDataSource ne apriva una nuova per ogni query e,
+        // con le centinaia di verifiche ravvicinate, Oracle XE rifiutava le connessioni (ORA-12516)
+        SingleConnectionDataSource dataSource = new SingleConnectionDataSource();
+        dataSource.setSuppressClose(true);
         dataSource.setDriverClassName(driver);
         dataSource.setUrl(url);
         dataSource.setUsername(username);

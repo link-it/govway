@@ -63,6 +63,10 @@ public class VaultProperties {
 	
 	private static final String PROPERTIES_FILE = "/govway_vault.cli.properties";
 	
+	private static final String PROPERTY_DB_SINGLE_CONNECTION = "db.singleConnection";
+	private static final String PROPERTY_DB_SINGLE_CONNECTION_MAX_LIFETIME = "db.singleConnection.maxLifetimeSeconds";
+	private static final int DB_SINGLE_CONNECTION_MAX_LIFETIME_SECONDS_DEFAULT = 300;
+	
 	private String protocolloDefault = null;
 		
 	private HttpLibrary httpLibrary = null;
@@ -80,6 +84,9 @@ public class VaultProperties {
 	private boolean byokRequired = false;
 	private String byokEnvSecretsConfig = null;
 	private boolean byokEnvSecretsConfigRequired = false;
+	
+	private boolean dbSingleConnection = true;
+	private int dbSingleConnectionMaxLifetimeSeconds = DB_SINGLE_CONNECTION_MAX_LIFETIME_SECONDS_DEFAULT;
 	
 	private VaultProperties(Logger log) throws CoreException {
 
@@ -126,6 +133,13 @@ public class VaultProperties {
 		this.byokEnvSecretsConfig = this.getProperty(props, "byok.env.secrets.config", false);
 		this.byokEnvSecretsConfigRequired = this.getBooleanProperty(props, "byok.env.secrets.required", false);
 		
+		// se non indicata si usa un'unica connessione
+		String singleConnection = this.getProperty(props, PROPERTY_DB_SINGLE_CONNECTION, false);
+		this.dbSingleConnection = singleConnection==null || Boolean.parseBoolean(singleConnection);
+		if(this.getProperty(props, PROPERTY_DB_SINGLE_CONNECTION_MAX_LIFETIME, false)!=null) {
+			this.dbSingleConnectionMaxLifetimeSeconds = this.getIntProperty(props, PROPERTY_DB_SINGLE_CONNECTION_MAX_LIFETIME, true);
+		}
+		
 	}
 	
 	private String getProperty(Properties props,String name,boolean required) throws CoreException{
@@ -155,7 +169,6 @@ public class VaultProperties {
 			return false;
 		}
 	}
-	@SuppressWarnings("unused")
 	private int getIntProperty(Properties props,String name,boolean required) throws CoreException{
 		String tmp = this.getProperty(props, name, required);
 		if(tmp!=null){
@@ -211,5 +224,12 @@ public class VaultProperties {
 	}
 	public boolean isBYOKEnvSecretsConfigRequired() {
 		return this.byokEnvSecretsConfigRequired;
+	}
+	
+	public boolean isDbSingleConnection() {
+		return this.dbSingleConnection;
+	}
+	public int getDbSingleConnectionMaxLifetimeSeconds() {
+		return this.dbSingleConnectionMaxLifetimeSeconds;
 	}
 }

@@ -34,10 +34,45 @@
 		</item>
 		
 		<item type="checkbox" name="dpop" label="DPoP" defaultSelected="false" reloadOnChange="true">
+			<conditions>
+				<condition>
+					<equals name="retrieveTokenMethod" value="awsv4" not="true"/>
+				</condition>
+			</conditions>
 			<property name="policy.retrieveToken.dpop" />
 		</item> 
 
+		<item type="select" name="awsCredentialsSource" label="Credenziali AWS" default="static" reloadOnChange="true">
+			<conditions>
+				<condition>
+					<equals name="retrieveTokenMethod" value="awsv4"/>
+				</condition>
+			</conditions>
+			<values>
+				<value value="static" label="Statiche"/>
+				<value value="env" label="Variabili d'ambiente"/>
+				<value value="instanceProfile" label="Instance Profile EC2 (IMDSv2)"/>
+				<value value="container" label="Container (ECS, EKS)"/>
+				<value value="default" label="Catena di default"/>
+			</values>
+			<property name="policy.retrieveToken.aws.credentials.source" />
+		</item>
+
+		<item type="checkbox" name="awsAssumeRole" label="AssumeRole" defaultSelected="false" reloadOnChange="true">
+			<conditions>
+				<condition>
+					<equals name="retrieveTokenMethod" value="awsv4"/>
+				</condition>
+			</conditions>
+			<property name="policy.retrieveToken.aws.credentials.assumeRole.stato" />
+		</item>
+
 		<item type="textarea" name="endpointURL" label="URL" required="true" default="http://">
+			<conditions>
+				<condition>
+					<equals name="retrieveTokenMethod" value="awsv4" not="true"/>
+				</condition>
+			</conditions>
 			<property name="policy.retrieveToken.endpoint.url" />
 		</item>
 		
@@ -53,17 +88,53 @@
 		</item>
 
 		<item type="number" name="endpointConnectionTimeout" label="Connection Timeout" required="true" default="5000" min="1">
+			<conditions and="false">
+				<condition>
+					<equals name="retrieveTokenMethod" value="awsv4" not="true"/>
+				</condition>
+				<condition and="true">
+					<selected name="awsAssumeRole"/>
+					<equals name="retrieveTokenMethod" value="awsv4"/>
+				</condition>
+			</conditions>
 			<property name="connectionTimeout" properties="endpointConfig" />
 		</item>
 		<item type="number" name="endpointReadTimeout" label="Read Timeout" required="true" default="10000" min="1">
+			<conditions and="false">
+				<condition>
+					<equals name="retrieveTokenMethod" value="awsv4" not="true"/>
+				</condition>
+				<condition and="true">
+					<selected name="awsAssumeRole"/>
+					<equals name="retrieveTokenMethod" value="awsv4"/>
+				</condition>
+			</conditions>
 			<property name="readConnectionTimeout" properties="endpointConfig" />
 		</item>
 	
 		<item type="checkbox" name="endpointHttps" label="Https" defaultSelected="false" reloadOnChange="true">
+			<conditions and="false">
+				<condition>
+					<equals name="retrieveTokenMethod" value="awsv4" not="true"/>
+				</condition>
+				<condition and="true">
+					<selected name="awsAssumeRole"/>
+					<equals name="retrieveTokenMethod" value="awsv4"/>
+				</condition>
+			</conditions>
 			<property name="policy.endpoint.https.stato" />
 		</item>	
 		
 		<item type="checkbox" name="endpointProxy" label="Proxy" defaultSelected="false" reloadOnChange="true">
+			<conditions and="false">
+				<condition>
+					<equals name="retrieveTokenMethod" value="awsv4" not="true"/>
+				</condition>
+				<condition and="true">
+					<selected name="awsAssumeRole"/>
+					<equals name="retrieveTokenMethod" value="awsv4"/>
+				</condition>
+			</conditions>
 			<property name="policy.endpoint.proxy.stato" />
 		</item>	
 
@@ -177,6 +248,99 @@
 				<property name="policy.retrieveToken.endpoint.https.stato" />
 			</item>
 	
+		</subsection>
+
+		<subsection label="AWS Signature V4">
+			<conditions>
+				<condition>
+					<equals name="retrieveTokenMethod" value="awsv4"/>
+				</condition>
+			</conditions>
+
+			<item type="textarea" name="awsRegion" label="Regione" required="true" singleLine="true" note="Regione AWS della firma (es. eu-west-1)">
+				<property name="policy.retrieveToken.aws.region" />
+			</item>
+			<item type="textarea" name="awsService" label="Servizio" required="true" singleLine="true" note="Servizio AWS della firma (es. kms, bedrock, execute-api, s3)">
+				<property name="policy.retrieveToken.aws.service" />
+			</item>
+
+			<item type="textarea" name="awsAccessKeyId" label="Access Key ID" required="true" singleLine="true">
+				<conditions>
+					<condition>
+						<equals name="awsCredentialsSource" value="static"/>
+					</condition>
+				</conditions>
+				<property name="policy.retrieveToken.aws.credentials.accessKeyId" />
+			</item>
+			<item type="lock" name="awsSecretAccessKey" label="Secret Access Key" required="true">
+				<conditions>
+					<condition>
+						<equals name="awsCredentialsSource" value="static"/>
+					</condition>
+				</conditions>
+				<property name="policy.retrieveToken.aws.credentials.secretAccessKey" />
+			</item>
+			<item type="lock" name="awsSessionToken" label="Session Token" required="false" note="Solo per credenziali temporanee">
+				<conditions>
+					<condition>
+						<equals name="awsCredentialsSource" value="static"/>
+					</condition>
+				</conditions>
+				<property name="policy.retrieveToken.aws.credentials.sessionToken" />
+			</item>
+
+			<item type="textarea" name="awsInstanceProfileEndpoint" label="Endpoint IMDS" required="false" singleLine="true" note="Se non indicato: variabile d'ambiente AWS_EC2_METADATA_SERVICE_ENDPOINT, se presente, altrimenti http://169.254.169.254">
+				<conditions and="false">
+					<condition>
+						<equals name="awsCredentialsSource" value="instanceProfile"/>
+					</condition>
+					<condition>
+						<equals name="awsCredentialsSource" value="default"/>
+					</condition>
+				</conditions>
+				<property name="policy.retrieveToken.aws.credentials.instanceProfile.endpoint" />
+			</item>
+			<item type="textarea" name="awsInstanceProfileRole" label="Ruolo" required="false" singleLine="true" note="Se non indicato viene usato il ruolo associato all'istanza">
+				<conditions and="false">
+					<condition>
+						<equals name="awsCredentialsSource" value="instanceProfile"/>
+					</condition>
+					<condition>
+						<equals name="awsCredentialsSource" value="default"/>
+					</condition>
+				</conditions>
+				<property name="policy.retrieveToken.aws.credentials.instanceProfile.role" />
+			</item>
+
+		</subsection>
+
+		<subsection label="AssumeRole">
+			<conditions>
+				<condition and="true">
+					<selected name="awsAssumeRole"/>
+					<equals name="retrieveTokenMethod" value="awsv4"/>
+				</condition>
+			</conditions>
+
+			<item type="textarea" name="awsAssumeRoleArn" label="Role ARN" required="true" singleLine="true" note="es. arn:aws:iam::123456789012:role/govway">
+				<property name="policy.retrieveToken.aws.credentials.assumeRole.roleArn" />
+			</item>
+			<item type="textarea" name="awsAssumeRoleSessionName" label="Nome Sessione" required="false" singleLine="true" note="Se non indicato: govway">
+				<property name="policy.retrieveToken.aws.credentials.assumeRole.sessionName" />
+			</item>
+			<item type="textarea" name="awsAssumeRoleExternalId" label="External ID" required="false" singleLine="true">
+				<property name="policy.retrieveToken.aws.credentials.assumeRole.externalId" />
+			</item>
+			<item type="number" name="awsAssumeRoleDuration" label="Durata Sessione (secondi)" required="true" default="3600" min="900" max="43200">
+				<property name="policy.retrieveToken.aws.credentials.assumeRole.durationSeconds" />
+			</item>
+			<item type="textarea" name="awsAssumeRoleRegion" label="Regione STS" required="false" singleLine="true" note="Se non indicata viene usata la regione della firma">
+				<property name="policy.retrieveToken.aws.credentials.assumeRole.region" />
+			</item>
+			<item type="textarea" name="awsAssumeRoleStsEndpoint" label="Endpoint STS" required="false" singleLine="true" note="Se non indicato: https://sts.[regione].amazonaws.com/ (es. endpoint VPC)">
+				<property name="policy.retrieveToken.aws.credentials.assumeRole.stsEndpoint" />
+			</item>
+
 		</subsection>
 
 		<subsection label="JWT Signature">
@@ -708,6 +872,11 @@
 		</subsection>
 	
 		<subsection label="Dati Richiesta">
+			<conditions>
+				<condition>
+					<equals name="retrieveTokenMethod" value="awsv4" not="true"/>
+				</condition>
+			</conditions>
 
 			<item type="textarea" name="scope" label="Scope" required="false" note="Elencare più scope separandoli con la virgola" singleLine="true">
 				<conditions>
@@ -1060,6 +1229,11 @@
 		</subsection>
 
 		<subsection label="Dati Risposta">
+			<conditions>
+				<condition>
+					<equals name="retrieveTokenMethod" value="awsv4" not="true"/>
+				</condition>
+			</conditions>
 
 			<item type="textarea" name="expectedTokenType" label="Tipo Token" note="Valore atteso; se non impostato, la validazione è disabilitata." singleLine="true">
 				<property name="policy.expectedTokenType" />
@@ -1072,11 +1246,20 @@
 
 	<section label="Https">
 
-		<conditions>
-			<condition and="false">
+		<conditions and="false">
+			<condition and="true">
 				<selected name="endpointHttps"/>
+				<equals name="retrieveTokenMethod" value="awsv4" not="true"/>
+			</condition>
+			<condition and="true">
 				<selected name="autenticazioneEndpointHttps"/>
-			</condition>	
+				<equals name="retrieveTokenMethod" value="awsv4" not="true"/>
+			</condition>
+			<condition and="true">
+				<selected name="endpointHttps"/>
+				<selected name="awsAssumeRole"/>
+				<equals name="retrieveTokenMethod" value="awsv4"/>
+			</condition>
 		</conditions>
 	
 		<item type="select" name="endpointHttpsTipologia" label="Tipologia">
@@ -1202,9 +1385,15 @@
 			
 	<section label="Proxy">
 	
-		<conditions>
+		<conditions and="false">
 			<condition and="true">
 				<selected name="endpointProxy"/>
+				<equals name="retrieveTokenMethod" value="awsv4" not="true"/>
+			</condition>
+			<condition and="true">
+				<selected name="endpointProxy"/>
+				<selected name="awsAssumeRole"/>
+				<equals name="retrieveTokenMethod" value="awsv4"/>
 			</condition>
 		</conditions>
 	
@@ -1229,8 +1418,9 @@
 	<section label="DPoP">
 
 		<conditions>
-			<condition and="false">
+			<condition and="true">
 				<selected name="dpop"/>
+				<equals name="retrieveTokenMethod" value="awsv4" not="true"/>
 			</condition>	
 		</conditions>
 		
@@ -1357,6 +1547,11 @@
 	</section>
 
 	<section label="Token Forward">
+		<conditions>
+			<condition>
+				<equals name="retrieveTokenMethod" value="awsv4" not="true"/>
+			</condition>
+		</conditions>
 
 		<item type="select" name="tokenForwardTrasparenteMode" label="Modalità" default="RFC6750_header" reloadOnChange="true">
 			<values>

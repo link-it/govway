@@ -36,8 +36,8 @@ public class BYOKSecurityConfigParameter implements Serializable {
 	 */
 	private static final long serialVersionUID = -3572589461109860459L;
 			
-	private String name;
-	private String value;
+	private final String name;
+	private final String value;
 	
 	public BYOKSecurityConfigParameter(String name, String value) {
 		this.name = name;

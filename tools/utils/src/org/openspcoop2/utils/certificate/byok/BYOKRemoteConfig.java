@@ -27,6 +27,8 @@ import java.util.Map;
 import java.util.Properties;
 
 import org.openspcoop2.utils.UtilsException;
+import org.openspcoop2.utils.security.auth.HttpAuthenticationConfig;
+import org.openspcoop2.utils.security.aws.AWSRetryPolicy;
 import org.openspcoop2.utils.transport.http.HttpLibrary;
 import org.openspcoop2.utils.transport.http.HttpLibraryConnection;
 import org.slf4j.Logger;
@@ -45,45 +47,51 @@ public class BYOKRemoteConfig implements Serializable {
 	 */
 	private static final long serialVersionUID = -3572589461109860459L;
 			
-	private String httpEndpoint;
-	private String httpMethod;
+	private final String httpEndpoint;
+	private final String httpMethod;
 	
 	private Map<String,String> httpHeaders;
 	
-	private String httpPayloadPath;
-	private String httpPayloadInLine;
+	private final String httpPayloadPath;
+	private final String httpPayloadInLine;
 	
-	private String httpUsername;
-	private String httpPassword;
+	private final String httpUsername;
+	private final String httpPassword;
 	
-	private Integer httpConnectionTimeout;
-	private Integer httpReadTimeout;
+	private final Integer httpConnectionTimeout;
+	private final Integer httpReadTimeout;
+
+	private final boolean httpRetry;
+	private final int httpRetryWaitMs;
+	private final int httpRetryThrottlingWaitMs;
 
 	private boolean https = false;
 	
 	private boolean httpsHostnameVerifier = false;
 	
 	private boolean httpsServerAuth = false;
-	private String httpsServerAuthTrustStorePath;
-	private String httpsServerAuthTrustStoreType;
-	private String httpsServerAuthTrustStorePassword;
-	private String httpsServerAuthTrustStoreCrls;
-	private String httpsServerAuthTrustStoreOcspPolicy;
+	private final String httpsServerAuthTrustStorePath;
+	private final String httpsServerAuthTrustStoreType;
+	private final String httpsServerAuthTrustStorePassword;
+	private final String httpsServerAuthTrustStoreCrls;
+	private final String httpsServerAuthTrustStoreOcspPolicy;
 	
 	private boolean httpsClientAuth = false;
-	private String httpsClientAuthKeyStorePath;
-	private String httpsClientAuthKeyStoreType;
-	private String httpsClientAuthKeyStorePassword;
-	private String httpsClientAuthKeyAlias;
-	private String httpsClientAuthKeyPassword;
+	private final String httpsClientAuthKeyStorePath;
+	private final String httpsClientAuthKeyStoreType;
+	private final String httpsClientAuthKeyStorePassword;
+	private final String httpsClientAuthKeyAlias;
+	private final String httpsClientAuthKeyPassword;
 	
-	private boolean httpResponseBase64Encoded;
-	private boolean httpResponseHexEncoded;
-	private String httpResponseJsonPath;
-	private boolean httpResponseJsonPathBase64Encoded;
-	private boolean httpResponseJsonPathHexEncoded;
+	private final boolean httpResponseBase64Encoded;
+	private final boolean httpResponseHexEncoded;
+	private final String httpResponseJsonPath;
+	private final boolean httpResponseJsonPathBase64Encoded;
+	private final boolean httpResponseJsonPathHexEncoded;
 	
 	private HttpLibrary httpLibrary = HttpLibraryConnection.getDefaultLibrary();
+
+	private HttpAuthenticationConfig httpAuthentication;
 	
 	protected BYOKRemoteConfig(String id, Properties p, Logger log, String byokPropertyPrefix) throws UtilsException {
 				
@@ -105,6 +113,10 @@ public class BYOKRemoteConfig implements Serializable {
 		
 		this.httpConnectionTimeout = BYOKConfig.getIntegerProperty(id, p, BYOKCostanti.PROPERTY_SUFFIX_HTTP_CONNECTION_TIMEOUT, false, byokPropertyPrefix);	
 		this.httpReadTimeout = BYOKConfig.getIntegerProperty(id, p, BYOKCostanti.PROPERTY_SUFFIX_HTTP_READ_TIMEOUT, false, byokPropertyPrefix);	
+
+		this.httpRetry = BYOKConfig.getBooleanProperty(id, p, BYOKCostanti.PROPERTY_SUFFIX_HTTP_RETRY, false, false, byokPropertyPrefix);
+		this.httpRetryWaitMs = getWaitMs(id, p, BYOKCostanti.PROPERTY_SUFFIX_HTTP_RETRY_WAIT_MS, AWSRetryPolicy.DEFAULT_WAIT_MS, byokPropertyPrefix);
+		this.httpRetryThrottlingWaitMs = getWaitMs(id, p, BYOKCostanti.PROPERTY_SUFFIX_HTTP_RETRY_THROTTLING_WAIT_MS, AWSRetryPolicy.DEFAULT_THROTTLING_WAIT_MS, byokPropertyPrefix);
 
 		this.https = BYOKConfig.getBooleanProperty(id, p, BYOKCostanti.PROPERTY_SUFFIX_HTTPS, false, false, byokPropertyPrefix);	
 		
@@ -134,7 +146,25 @@ public class BYOKRemoteConfig implements Serializable {
 		if (httpLibrayProp != null) {
 			this.httpLibrary = HttpLibrary.fromName(httpLibrayProp);
 		}
-	
+
+		initHttpAuthentication(id, p, byokPropertyPrefix);
+	}
+
+	/** Autenticazione 'http.auth' (alternativa a http.username/http.password). */
+	private void initHttpAuthentication(String id, Properties p, String byokPropertyPrefix) throws UtilsException {
+		if (!HttpAuthenticationConfig.isDefined(p, BYOKCostanti.PROPERTY_SUFFIX_HTTP_AUTH)) {
+			return;
+		}
+		if (this.httpUsername != null || this.httpPassword != null) {
+			throw new UtilsException("Properties '" + byokPropertyPrefix + id + "." + BYOKCostanti.PROPERTY_SUFFIX_HTTP_USERNAME + "/" +
+					BYOKCostanti.PROPERTY_SUFFIX_HTTP_PASSWORD + "' not allowed with '" + byokPropertyPrefix + id + "." +
+					BYOKCostanti.PROPERTY_SUFFIX_HTTP_AUTH + "' (use '" + BYOKCostanti.PROPERTY_SUFFIX_HTTP_AUTH + "=basic')");
+		}
+		try {
+			this.httpAuthentication = HttpAuthenticationConfig.read(p, BYOKCostanti.PROPERTY_SUFFIX_HTTP_AUTH);
+		} catch (UtilsException e) {
+			throw new UtilsException("Invalid authentication '" + byokPropertyPrefix + id + "." + BYOKCostanti.PROPERTY_SUFFIX_HTTP_AUTH + "': " + e.getMessage(), e);
+		}
 	}
 
 	private void initHttpHeader(Properties p) {
@@ -142,13 +172,11 @@ public class BYOKRemoteConfig implements Serializable {
 		Enumeration<?> enKeys = p.keys();
 		while (enKeys.hasMoreElements()) {
 			Object object = enKeys.nextElement();
-			if(object instanceof String) {
-				String key = (String) object;
-				if(key.startsWith(BYOKCostanti.PROPERTY_SUFFIX_HTTP_HEADER) && key.length()>BYOKCostanti.PROPERTY_SUFFIX_HTTP_HEADER.length()) {
-					String name = key.substring(BYOKCostanti.PROPERTY_SUFFIX_HTTP_HEADER.length());
-					String value = p.getProperty(key); 
-					this.httpHeaders.put(name, value);
-				}
+			if(object instanceof String key && key.startsWith(BYOKCostanti.PROPERTY_SUFFIX_HTTP_HEADER) &&
+					key.length()>BYOKCostanti.PROPERTY_SUFFIX_HTTP_HEADER.length()) {
+				String name = key.substring(BYOKCostanti.PROPERTY_SUFFIX_HTTP_HEADER.length());
+				String value = p.getProperty(key); 
+				this.httpHeaders.put(name, value);
 			}
 		}
 		
@@ -185,6 +213,27 @@ public class BYOKRemoteConfig implements Serializable {
 	}
 	public Integer getHttpReadTimeout() {
 		return this.httpReadTimeout;
+	}
+
+	private static int getWaitMs(String id, Properties p, String name, int defaultValue, String byokPropertyPrefix) throws UtilsException {
+		Integer v = BYOKConfig.getIntegerProperty(id, p, name, false, byokPropertyPrefix);
+		if(v==null) {
+			return defaultValue;
+		}
+		if(v<0) {
+			throw new UtilsException("Property '"+byokPropertyPrefix+id+"."+name+"' must be >= 0");
+		}
+		return v;
+	}
+
+	public boolean isHttpRetry() {
+		return this.httpRetry;
+	}
+	public int getHttpRetryWaitMs() {
+		return this.httpRetryWaitMs;
+	}
+	public int getHttpRetryThrottlingWaitMs() {
+		return this.httpRetryThrottlingWaitMs;
 	}
 
 	public boolean isHttps() {
@@ -250,5 +299,10 @@ public class BYOKRemoteConfig implements Serializable {
 
 	public HttpLibrary getHttpLibrary() {
 		return this.httpLibrary;
+	}
+
+	/** Autenticazione 'http.auth', null se non configurata. */
+	public HttpAuthenticationConfig getHttpAuthentication() {
+		return this.httpAuthentication;
 	}
 }

@@ -51,6 +51,7 @@ Sarà possibile censire più token utilizzabili da GovWay. Ogni token registrato
 Di seguito vengono descritte tutte le opzioni di configurazione utilizzabili nella registrazione di un token all'interno del file *<directory-lavoro>/hsm.properties*:
 
 - hsm.<idKeystore>.provider: (obbligatorio su nodo run) indica la classe del provider che deve essere stata registrata in JVM/conf/security/java.security o che dovrà essere aggiunta dinamicamente tramite l'opzione successiva;
+- hsm.<idKeystore>.provider.class: (opzionale) classe del provider: se il provider non è registrato nella JVM, la classe viene istanziata e il provider aggiunto in fondo alla lista dei provider (es. il provider AWS KMS descritto nella sezione :ref:`awsKmsInstall`);
 - hsm.<idKeystore>.provider.add: (opzionale, default false) indica se il provider fornito deve essere registrato dinamicamente, se non già presente;
 - hsm.<idKeystore>.provider.configFile: (opzionale) se fornito verrà utilizzato per configurare il provider tramite l'istruzione 'configure(configFile)';
 - hsm.<idKeystore>.provider.config: (opzionale) se fornito verrà utilizzato per configurare il provider tramite l'istruzione 'configure(config)';

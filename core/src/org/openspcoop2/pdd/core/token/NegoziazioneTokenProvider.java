@@ -39,6 +39,7 @@ import org.openspcoop2.core.mvc.properties.provider.ProviderInfo;
 import org.openspcoop2.core.mvc.properties.provider.ProviderValidationException;
 import org.openspcoop2.core.plugins.constants.TipoPlugin;
 import org.openspcoop2.pdd.core.dynamic.DynamicHelperCostanti;
+import org.openspcoop2.pdd.core.token.aws.GestoreTokenNegoziazioneAWS;
 import org.openspcoop2.pdd.core.token.parser.Claims;
 import org.openspcoop2.pdd.core.token.parser.ClaimsNegoziazione;
 import org.openspcoop2.pdd.core.token.parser.INegoziazioneTokenParser;
@@ -51,6 +52,8 @@ import org.openspcoop2.utils.certificate.byok.BYOKProvider;
 import org.openspcoop2.utils.certificate.hsm.HSMUtils;
 import org.openspcoop2.utils.certificate.ocsp.OCSPProvider;
 import org.openspcoop2.utils.properties.PropertiesUtilities;
+import org.openspcoop2.utils.security.aws.AWSCostanti;
+import org.openspcoop2.utils.security.aws.AWSCredentialsSource;
 import org.openspcoop2.utils.transport.http.HttpConstants;
 import org.openspcoop2.utils.transport.http.HttpRequestMethod;
 import org.openspcoop2.utils.transport.http.SSLUtilities;
@@ -82,6 +85,11 @@ public class NegoziazioneTokenProvider implements IProvider {
 	public void validate(Map<String, Properties> mapProperties) throws ProviderException, ProviderValidationException {
 		
 		Properties pDefault = TokenUtilities.getDefaultProperties(mapProperties);
+		
+		if(Costanti.ID_RETRIEVE_TOKEN_METHOD_AWS_SIGV4.equals(pDefault.getProperty(Costanti.POLICY_RETRIEVE_TOKEN_MODE))) {
+			validateAwsSigV4(mapProperties, pDefault);
+			return;
+		}
 			
 		boolean endpointSSL = TokenUtilities.isEnabled(pDefault, Costanti.POLICY_ENDPOINT_HTTPS_STATO);
 		boolean ssl = TokenUtilities.isEnabled(pDefault, Costanti.POLICY_RETRIEVE_TOKEN_AUTH_SSL_STATO);
@@ -139,6 +147,100 @@ public class NegoziazioneTokenProvider implements IProvider {
 		
 		validateForward(pDefault);
 		
+	}
+	private void validateAwsSigV4(Map<String, Properties> mapProperties, Properties pDefault) throws ProviderValidationException {
+		validateAwsSigV4Field(pDefault, Costanti.POLICY_RETRIEVE_TOKEN_AWS_REGION, "la Regione AWS (es. eu-west-1)", "nella Regione AWS");
+		validateAwsSigV4Field(pDefault, Costanti.POLICY_RETRIEVE_TOKEN_AWS_SERVICE, "il Servizio AWS (es. kms, bedrock, execute-api)", "nel Servizio AWS");
+		
+		String source = pDefault.getProperty(Costanti.POLICY_RETRIEVE_TOKEN_AWS_CREDENTIALS_SOURCE);
+		AWSCredentialsSource credentialsSource = AWSCredentialsSource.toEnumConstant(source);
+		if(credentialsSource==null) {
+			throw new ProviderValidationException("La sorgente delle credenziali AWS indicata '"+source+"' non è supportata");
+		}
+		if(AWSCredentialsSource.STATIC.equals(credentialsSource)) {
+			validateAwsSigV4Field(pDefault, Costanti.POLICY_RETRIEVE_TOKEN_AWS_ACCESS_KEY_ID, "l'Access Key ID", "nell'Access Key ID");
+			String secret = pDefault.getProperty(Costanti.POLICY_RETRIEVE_TOKEN_AWS_SECRET_ACCESS_KEY);
+			if(secret==null || StringUtils.isEmpty(secret)) {
+				throw new ProviderValidationException("Non è stata fornita la Secret Access Key");
+			}
+		}
+		String imdsEndpoint = pDefault.getProperty(Costanti.POLICY_RETRIEVE_TOKEN_AWS_IMDS_ENDPOINT);
+		if(imdsEndpoint!=null && StringUtils.isNotEmpty(imdsEndpoint) && !isDynamicValue(imdsEndpoint)) {
+			validateAwsSigV4Url(imdsEndpoint, "dell'Instance Metadata Service");
+		}
+		
+		if(TokenUtilities.isEnabled(pDefault, Costanti.POLICY_RETRIEVE_TOKEN_AWS_ASSUME_ROLE_STATO)) {
+			validateAwsSigV4AssumeRole(mapProperties, pDefault);
+		}
+		
+		if(TokenUtilities.isEnabled(pDefault, Costanti.POLICY_RETRIEVE_TOKEN_DPOP)) {
+			throw new ProviderValidationException("DPoP non è utilizzabile con la modalità '"+Costanti.ID_RETRIEVE_TOKEN_METHOD_AWS_SIGV4_LABEL+"'");
+		}
+		
+		// con valori dinamici la configurazione completa viene verificata a runtime, sui valori risolti
+		if(!isAwsSigV4Dynamic(pDefault)) {
+			try {
+				GestoreTokenNegoziazioneAWS.readConfig(pDefault);
+			}catch(TokenException e) {
+				throw new ProviderValidationException(e.getMessage());
+			}
+		}
+	}
+	private static boolean isDynamicValue(String value) {
+		return value!=null && (value.contains("${") || value.contains("?{"));
+	}
+	private static boolean isAwsSigV4Dynamic(Properties pDefault) {
+		for (String name : pDefault.stringPropertyNames()) {
+			if(Costanti.isPolicyRetrieveTokenAwsDynamicProperty(name) && isDynamicValue(pDefault.getProperty(name))) {
+				return true;
+			}
+		}
+		return false;
+	}
+	private void validateAwsSigV4Field(Properties pDefault, String name, String descrizione, String descrizioneSpazi) throws ProviderValidationException {
+		String value = pDefault.getProperty(name);
+		if(value==null || StringUtils.isEmpty(value.trim())) {
+			throw new ProviderValidationException("Non è stato fornito "+descrizione);
+		}
+		if(!isDynamicValue(value) && value.trim().contains(" ")) {
+			throw new ProviderValidationException("Non indicare spazi "+descrizioneSpazi);
+		}
+	}
+	private void validateAwsSigV4Url(String url, String descrizione) throws ProviderValidationException {
+		try{
+			org.openspcoop2.utils.regexp.RegExpUtilities.validateUrl(url.trim(), true);
+		}catch(Exception e){
+			throw new ProviderValidationException("La URL "+descrizione+" non è valida: "+e.getMessage());
+		}
+	}
+	private void validateAwsSigV4AssumeRole(Map<String, Properties> mapProperties, Properties pDefault) throws ProviderValidationException {
+		String roleArn = pDefault.getProperty(Costanti.POLICY_RETRIEVE_TOKEN_AWS_ASSUME_ROLE_ARN);
+		if(roleArn==null || (!isDynamicValue(roleArn) && !roleArn.trim().startsWith(AWSCostanti.IAM_ARN_PREFIX))) {
+			throw new ProviderValidationException("AssumeRole: indicare l'ARN del ruolo (es. "+AWSCostanti.IAM_ARN_PREFIX+"123456789012:role/govway)");
+		}
+		String duration = pDefault.getProperty(Costanti.POLICY_RETRIEVE_TOKEN_AWS_ASSUME_ROLE_DURATION);
+		if(duration!=null && StringUtils.isNotEmpty(duration.trim())) {
+			int d = -1;
+			try {
+				d = Integer.parseInt(duration.trim());
+			}catch(NumberFormatException e) {
+				// gestito sotto
+			}
+			if(d < AWSCostanti.STS_ASSUME_ROLE_DURATION_MIN_SECONDS || d > AWSCostanti.STS_ASSUME_ROLE_DURATION_MAX_SECONDS) {
+				throw new ProviderValidationException("AssumeRole: la durata della sessione deve essere compresa tra "+
+						AWSCostanti.STS_ASSUME_ROLE_DURATION_MIN_SECONDS+" e "+AWSCostanti.STS_ASSUME_ROLE_DURATION_MAX_SECONDS+" secondi");
+			}
+		}
+		String stsEndpoint = pDefault.getProperty(Costanti.POLICY_RETRIEVE_TOKEN_AWS_ASSUME_ROLE_STS_ENDPOINT);
+		if(stsEndpoint!=null && StringUtils.isNotEmpty(stsEndpoint) && !isDynamicValue(stsEndpoint)) {
+			validateAwsSigV4Url(stsEndpoint, "di AWS STS");
+		}
+		if(TokenUtilities.isEnabled(pDefault, Costanti.POLICY_ENDPOINT_HTTPS_STATO)) {
+			validateEndpointSsl(mapProperties);
+		}
+		if(TokenUtilities.isEnabled(pDefault, Costanti.POLICY_ENDPOINT_PROXY_STATO)) {
+			validateProxy(mapProperties);
+		}
 	}
 	private void validateEndpointSsl(Map<String, Properties> mapProperties) throws ProviderValidationException {
 		Properties p = mapProperties.get(Costanti.POLICY_ENDPOINT_SSL_CONFIG);
@@ -619,6 +721,7 @@ public class NegoziazioneTokenProvider implements IProvider {
 			methodsList.add(Costanti.ID_RETRIEVE_TOKEN_METHOD_USERNAME_PASSWORD);
 			methodsList.add(Costanti.ID_RETRIEVE_TOKEN_METHOD_RFC_7523_X509);
 			methodsList.add(Costanti.ID_RETRIEVE_TOKEN_METHOD_RFC_7523_CLIENT_SECRET);
+			methodsList.add(Costanti.ID_RETRIEVE_TOKEN_METHOD_AWS_SIGV4);
 			methodsList.add(Costanti.ID_RETRIEVE_TOKEN_METHOD_CUSTOM);
 			return methodsList;
 		}
@@ -678,6 +781,7 @@ public class NegoziazioneTokenProvider implements IProvider {
 			methodsList.add(Costanti.ID_RETRIEVE_TOKEN_METHOD_USERNAME_PASSWORD_LABEL);
 			methodsList.add(Costanti.ID_RETRIEVE_TOKEN_METHOD_RFC_7523_X509_LABEL);
 			methodsList.add(Costanti.ID_RETRIEVE_TOKEN_METHOD_RFC_7523_CLIENT_SECRET_LABEL);
+			methodsList.add(Costanti.ID_RETRIEVE_TOKEN_METHOD_AWS_SIGV4_LABEL);
 			methodsList.add(Costanti.ID_RETRIEVE_TOKEN_METHOD_CUSTOM_LABEL);
 			return methodsList;
 		}
@@ -813,7 +917,8 @@ public class NegoziazioneTokenProvider implements IProvider {
 			Costanti.ID_RETRIEVE_FORM_PARAMETERS.equals(id) ||
 			Costanti.ID_RETRIEVE_HTTP_CONTENT_TYPE.equals(id) ||
 			Costanti.ID_RETRIEVE_HTTP_HEADERS.equals(id) ||
-			Costanti.ID_RETRIEVE_HTTP_TEMPLATE_PAYLOAD.equals(id);
+			Costanti.ID_RETRIEVE_HTTP_TEMPLATE_PAYLOAD.equals(id) ||
+			Costanti.isIdRetrieveAwsDynamicItem(id);
 	}
 	@Override
 	public ProviderInfo getProviderInfo(String id) throws ProviderException{

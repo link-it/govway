@@ -7,6 +7,8 @@ Nella sezione :ref:`pkcs11Install` del manuale di installazione è documentato c
 
 Una volta registrati, i token saranno selezionabili tra i tipi di keystore disponibili (es. :numref:`pkcs11ConnettoreHTTPS`) per tutte le funzionalità che richiedono l'utilizzo di una chiave X.509.
 
+Allo stesso modo sono selezionabili i keystore con le chiavi asimmetriche conservate in AWS KMS, registrati come descritto nella sezione :ref:`awsKmsInstall` del manuale di installazione; come 'Alias Chiave Privata' va indicato uno degli alias definiti nella configurazione del provider (proprietà 'key.<alias>.keyId'), non l'alias della chiave in AWS KMS.
+
 .. figure:: ../_figure_console/pkcs11Esempio.png
     :scale: 100%
     :align: center

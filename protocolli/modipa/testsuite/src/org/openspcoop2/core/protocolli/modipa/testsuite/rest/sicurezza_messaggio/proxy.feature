@@ -5329,6 +5329,23 @@ Scenario: isTest('pkcs11') || isTest('pkcs11-certificate') || isTest('pkcs11-key
     * def responseHeaders = karate.merge(responseHeaders,newHeaders)
     
     
+Scenario: isTest('awskms') || isTest('awskms-certificate') || isTest('awskms-keystore-fruizione')
+
+    * def url_invocazione_erogazione = govway_base_path + '/rest/in/DemoSoggettoErogatore/AWSKMSTestREST/v1'
+
+    * karate.proceed (url_invocazione_erogazione)
+    
+    * def newHeaders = 
+    """
+    ({
+        'GovWay-TestSuite-GovWay-Client-Authorization-Token': requestHeaders['Authorization'][0],
+        'GovWay-TestSuite-GovWay-Client-Integrity-Token': requestHeaders['Agid-JWT-Signature'][0],
+        'GovWay-TestSuite-GovWay-Server-Integrity-Token': responseHeaders['Agid-JWT-Signature'][0]
+    })
+    """
+    * def responseHeaders = karate.merge(responseHeaders,newHeaders)
+    
+    
 Scenario: isTest('pkcs11-trustStore')
 
     # Cambia questo

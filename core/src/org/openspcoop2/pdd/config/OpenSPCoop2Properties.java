@@ -2512,6 +2512,7 @@ public class OpenSPCoop2Properties {
 			this.isGestioneRetrieveTokenGrantTypeRfc7523SaveClientAssertionJWTInfoTransazioniRegistrazioneInformazioniNormalizzate();
 			this.isGestioneRetrieveTokenGrantTypeRfc7523SaveClientAssertionJWTInfoExcludeJwtSignature();
 			this.isGestioneRetrieveTokenSaveTokenInfoRetrieveFailed();
+			this.isGestioneRetrieveTokenAwsCredentialsRetry();
 			this.initGestioneRetrieveTokenCacheKey();
 			this.initGestioneRetrieveTokenCacheKeyBlackList();
 			// dovrebbe venire chiamato solo per ModI
@@ -28311,6 +28312,32 @@ public class OpenSPCoop2Properties {
 		}
 
 		return this.isGestioneRetrieveTokenSaveTokenInfoRetrieveFailed;
+	}
+
+	private Boolean isGestioneRetrieveTokenAwsCredentialsRetry = null;
+	/** AWS Signature V4: singolo nuovo tentativo sugli errori transitori di STS e del servizio dei metadati (default true). */
+	public boolean isGestioneRetrieveTokenAwsCredentialsRetry(){
+
+		String pName = "org.openspcoop2.pdd.retrieveToken.aws.credentials.retry";
+		if(this.isGestioneRetrieveTokenAwsCredentialsRetry==null){
+			try{  
+				String value = this.reader.getValueConvertEnvProperties(pName); 
+
+				if (value != null){
+					value = value.trim();
+					this.isGestioneRetrieveTokenAwsCredentialsRetry = Boolean.parseBoolean(value);
+				}else{
+					this.logWarn(getMessaggioProprietaNonImpostata(pName, true));
+					this.isGestioneRetrieveTokenAwsCredentialsRetry = true;
+				}
+
+			}catch(java.lang.Exception e) {
+				this.logWarn(getMessaggioProprietaNonImpostata(pName, e, true),e);
+				this.isGestioneRetrieveTokenAwsCredentialsRetry = true;
+			}
+		}
+
+		return this.isGestioneRetrieveTokenAwsCredentialsRetry;
 	}
 
 	private Map<String, Boolean> gestioneRetrieveTokenCacheKey = null;

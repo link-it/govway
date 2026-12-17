@@ -62,6 +62,21 @@ public class BYOKCostanti {
 	public static final String PROPERTY_SUFFIX_ENCRYPTION_MODE = "encryptionMode";
 	public static final String PROPERTY_ENCRYPTION_MODE_LOCAL = "local";
 	public static final String PROPERTY_ENCRYPTION_MODE_REMOTE = "remote";
+	public static final String PROPERTY_ENCRYPTION_MODE_AWS_KMS = "aws-kms";
+
+	/* Modalità 'aws-kms': proprietà 'aws.*' (stessi nomi del provider JCA AWS KMS per regione, endpoint, credenziali, retry) */
+	public static final String PROPERTY_PREFIX_AWS = "aws.";
+	/** Chiave KMS simmetrica (alias, id o ARN): obbligatoria in cifratura, facoltativa in decifratura (chiave attesa). */
+	public static final String PROPERTY_AWS_KMS_KEY_ID = "aws.kms.keyId";
+	/** Modalità di cifratura: 'auto' (default), 'direct', 'envelope'. */
+	public static final String PROPERTY_AWS_KMS_WRAP_MODE = "aws.kms.wrapMode";
+	public static final String AWS_KMS_WRAP_MODE_AUTO = "auto";
+	public static final String AWS_KMS_WRAP_MODE_DIRECT = "direct";
+	public static final String AWS_KMS_WRAP_MODE_ENVELOPE = "envelope";
+	/** Encryption context usato in cifratura: 'aws.context.&lt;chiave&gt;'. */
+	public static final String PROPERTY_PREFIX_AWS_CONTEXT = "aws.context.";
+	/** Encryption context atteso in decifratura: 'aws.expectedContext.&lt;chiave&gt;' (valori fissi o variabili di sistema). */
+	public static final String PROPERTY_PREFIX_AWS_EXPECTED_CONTEXT = "aws.expectedContext.";
 	
 	public static final String PROPERTY_SUFFIX_INPUT = "input.";
 	public static final String PROPERTY_SUFFIX_INPUT_NAME = ".name";
@@ -79,6 +94,13 @@ public class BYOKCostanti {
 	
 	public static final String PROPERTY_SUFFIX_HTTP_CONNECTION_TIMEOUT = "http.connectionTimeout";
 	public static final String PROPERTY_SUFFIX_HTTP_READ_TIMEOUT = "http.readTimeout";
+
+	/** Singolo nuovo tentativo, con nuova firma, in caso di errore transitorio (default: false). */
+	public static final String PROPERTY_SUFFIX_HTTP_RETRY = "http.retry";
+	/** Attesa massima (millisecondi) prima del nuovo tentativo dopo un errore transitorio (default: 100). */
+	public static final String PROPERTY_SUFFIX_HTTP_RETRY_WAIT_MS = "http.retry.waitMs";
+	/** Attesa massima (millisecondi) prima del nuovo tentativo dopo una limitazione del traffico (default: 500). */
+	public static final String PROPERTY_SUFFIX_HTTP_RETRY_THROTTLING_WAIT_MS = "http.retry.throttling.waitMs";
 
 	public static final String PROPERTY_SUFFIX_HTTPS = "https";
 	
@@ -105,6 +127,15 @@ public class BYOKCostanti {
 	public static final String PROPERTY_SUFFIX_HTTP_RESPONSE_JSON_PATH_HEX_ENCODED = "http.response.jsonPath.hexEncoded";
 	
 	public static final String PROPERTY_SUFFIX_HTTP_LIBRARY = "http.httpLibrary";
+
+	/**
+	 * Autenticazione della richiesta remota, calcolata al momento dell'invio: {@code basic}, {@code aws-sigv4}
+	 * (es. AWS KMS), {@code bearer}, {@code header}, {@code custom}. I parametri sono sotto
+	 * {@code http.auth.<tipo>.*} (vedi {@link org.openspcoop2.utils.security.auth.HttpAuthenticationCostanti}).
+	 * Le proprietà {@link #PROPERTY_SUFFIX_HTTP_USERNAME} e {@link #PROPERTY_SUFFIX_HTTP_PASSWORD} restano
+	 * valide per l'autenticazione basic, ma non insieme a questa proprietà.
+	 */
+	public static final String PROPERTY_SUFFIX_HTTP_AUTH = "http.auth";
 
 	
 	

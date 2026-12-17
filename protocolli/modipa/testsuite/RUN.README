@@ -356,6 +356,18 @@ Prerequisiti:
   Poi 'cp tools/utils/src/org/openspcoop2/utils/certificate/test/govway_test_hsm.properties  /etc/govway/hsm.properties'
   Infine posizionarsi nella directory pkcs11 ed eseguire lo script: 'updateCertificatiConfigurazione.sh'
 
++ Keystore AWS KMS (runner BloccanteRestSicurezzaMessaggioAWSKmsTest e BloccanteSoapSicurezzaMessaggioAWSKmsTest).
+  Installare i keystore 'awskms-*' come descritto nel RUN.README della testsuite karate del profilo trasparente
+  (protocolli/trasparente/testsuite/karate/awskms: voci da accodare a hsm.properties, configurazioni del provider e
+  certificati in /etc/govway/awskms). Le configurazioni 'AWSKMSTest*', 'DemoNegoziazioneTokenDPoP-*-AWSKMS' e gli
+  applicativi 'AWSKMS-*' sono in extraTestBundle.zip; i certificati sono fissi, quindi non serve alcuno script dopo il
+  caricamento. I runner avviano il simulatore AWS KMS sulla porta 8098: è codice Java 21, mentre la testsuite gira con
+  Java 11, quindi viene avviato in un processo dedicato con il JDK 21 indicato in testsuite.properties
+  ('awskms_mock_java'; facoltative 'awskms_mock_govway_home', 'awskms_mock_keys_dir' e 'awskms_mock_control_port' per
+  il servizio di controllo usato dai test, default 8099). L'output del simulatore è in log/awskms-mock.log.
+	ant run_test -Dload=false -Ddelete=false -Dtest=BloccanteRestSicurezzaMessaggioAWSKmsTest
+	ant run_test -Dload=false -Ddelete=false -Dtest=BloccanteSoapSicurezzaMessaggioAWSKmsTest
+
 + Nella console andare su Tracciamento 'Erogazioni' e 'Fruizioni' ed impostare su <abilitato>:
     - Violazione Policy Rate Limiting
   Questo perchè di base govway non traccia le transazioni quando è stata superata la soglia globale o quando è stata violata una policy di rate limiting.

@@ -28,7 +28,6 @@ import org.openspcoop2.core.byok.BYOKUtilities;
 import org.openspcoop2.security.SecurityException;
 import org.openspcoop2.utils.LoggerWrapperFactory;
 import org.openspcoop2.utils.Utilities;
-import org.openspcoop2.utils.certificate.byok.BYOKEncryptionMode;
 import org.openspcoop2.utils.certificate.byok.BYOKInstance;
 import org.openspcoop2.utils.certificate.byok.BYOKRequestParams;
 import org.slf4j.Logger;
@@ -126,12 +125,8 @@ public class StoreUtils {
 			Logger log = LoggerWrapperFactory.getLogger(StoreUtils.class);
 			BYOKInstance instance = null;
 			try {
-				if(requestParams.getConfig()!=null && BYOKEncryptionMode.LOCAL.equals(requestParams.getConfig().getEncryptionMode())) {
-					instance = BYOKInstance.newLocalInstance(log, requestParams, archive);
-				}
-				else {
-					instance = BYOKInstance.newRemoteInstance(log, requestParams, archive);
-				}
+				// local, remote o aws-kms in base all'encryptionMode del KMS
+				instance = BYOKInstance.newInstance(log, requestParams, archive);
 			}catch(Exception e){
 				throw new SecurityException(e.getMessage(),e);
 			}

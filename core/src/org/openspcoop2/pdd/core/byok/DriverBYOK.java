@@ -31,6 +31,7 @@ import org.openspcoop2.pdd.core.dynamic.DynamicInfo;
 import org.openspcoop2.pdd.core.dynamic.DynamicMapBuilderUtils;
 import org.openspcoop2.pdd.core.dynamic.DynamicUtils;
 import org.openspcoop2.pdd.core.jmx.JMXUtils;
+import org.openspcoop2.pdd.logger.OpenSPCoop2Logger;
 import org.openspcoop2.protocol.sdk.Busta;
 import org.openspcoop2.protocol.sdk.Context;
 import org.openspcoop2.protocol.sdk.state.RequestInfo;
@@ -40,6 +41,7 @@ import org.openspcoop2.utils.LoggerWrapperFactory;
 import org.openspcoop2.utils.Semaphore;
 import org.openspcoop2.utils.SemaphoreLock;
 import org.openspcoop2.utils.UtilsException;
+import org.openspcoop2.utils.certificate.byok.BYOKAwsKmsEngine;
 import org.openspcoop2.utils.certificate.byok.BYOKCostanti;
 import org.openspcoop2.utils.certificate.byok.BYOKInstance;
 import org.openspcoop2.utils.certificate.byok.BYOKManager;
@@ -50,7 +52,6 @@ import org.openspcoop2.utils.certificate.byok.BYOKRequestParams;
 import org.openspcoop2.utils.certificate.byok.BYOKSecurityConfig;
 import org.openspcoop2.utils.certificate.byok.BYOKSecurityConfigParameter;
 import org.openspcoop2.utils.transport.http.HttpResponse;
-import org.openspcoop2.utils.transport.http.HttpUtilities;
 import org.slf4j.Logger;
 
 /**
@@ -62,11 +63,11 @@ import org.slf4j.Logger;
  */
 public class DriverBYOK implements IDriverBYOK {
 
-	private Logger log;
+	private final Logger log;
 	private String securityPolicy;
 	private String securityRemotePolicy;
-	private Map<String, Map<String, Object>> dynamicMapForSecurityPolicy; // per supportare l'unwrap di secrets codificati con security policy differenti da quelle di default
-	private boolean checkJmxPrefixOperazioneNonRiuscita;
+	private final Map<String, Map<String, Object>> dynamicMapForSecurityPolicy; // per supportare l'unwrap di secrets codificati con security policy differenti da quelle di default
+	private final boolean checkJmxPrefixOperazioneNonRiuscita;
 	
 	public DriverBYOK(Logger log, String securityPolicy, String securityRemotePolicy) {
 		this(log, securityPolicy, securityRemotePolicy, buildDynamicMap(log), false);
@@ -88,11 +89,16 @@ public class DriverBYOK implements IDriverBYOK {
 		
 		this.dynamicMapForSecurityPolicy = new HashMap<>();
 		Map<String, Object> defaultPolicy = dynamicMapParam==null ? new HashMap<>() : dynamicMapParam;
-		this.dynamicMapForSecurityPolicy.put(this.securityRemotePolicy!=null ? this.securityRemotePolicy : this.securityPolicy, defaultPolicy);
+		this.dynamicMapForSecurityPolicy.put(getPolicyEffettiva(), defaultPolicy);
 		this.checkJmxPrefixOperazioneNonRiuscita = checkJmxPrefixOperazioneNonRiuscita;
 	}
 	
-	private Semaphore semaphoreDynamicMap = new Semaphore("dynamicMap");
+	/** La policy remota, se configurata, prevale su quella locale */
+	private String getPolicyEffettiva() {
+		return this.securityRemotePolicy==null ? this.securityPolicy : this.securityRemotePolicy;
+	}
+	
+	private final Semaphore semaphoreDynamicMap = new Semaphore("dynamicMap");
 	private Map<String, Object> getDynamicMap(String securityPolicy) throws UtilsException{
 		if(!this.dynamicMapForSecurityPolicy.containsKey(securityPolicy)) {
 			this.initDynamicMap(securityPolicy);
@@ -103,7 +109,7 @@ public class DriverBYOK implements IDriverBYOK {
 		SemaphoreLock lock = this.semaphoreDynamicMap.acquire("initDynamicMap");
 		try {
 			if(!this.dynamicMapForSecurityPolicy.containsKey(securityPolicy)) {
-				Map<String, Object> mDefault = this.dynamicMapForSecurityPolicy.get(this.securityRemotePolicy!=null ? this.securityRemotePolicy : this.securityPolicy);
+				Map<String, Object> mDefault = this.dynamicMapForSecurityPolicy.get(getPolicyEffettiva());
 				Map<String, Object> mNew = new HashMap<>();
 				for (Map.Entry<String,Object> entry : mDefault.entrySet()) {
 					if(!BYOKCostanti.VARIABILE_KMS.equals(entry.getKey()) && !BYOKCostanti.VARIABILE_KSM_DEPRECATED.equals(entry.getKey())){ // devo escludere kms object contenente le variabili di un'altra security policy
@@ -131,7 +137,7 @@ public class DriverBYOK implements IDriverBYOK {
 		}
 		
 		BYOKRequestParams p = getBYOKRequestParams(true, this.securityPolicy);
-		String prefix = BYOKUtilities.newPrefixWrappedValue((this.securityRemotePolicy!=null ? this.securityRemotePolicy : this.securityPolicy));
+		String prefix = BYOKUtilities.newPrefixWrappedValue(getPolicyEffettiva());
 		byte[]wrapped = process(getBYOKInstance(this.log,value.getBytes(),p));
 		
 		String wrappedValue = new String(wrapped);
@@ -157,7 +163,7 @@ public class DriverBYOK implements IDriverBYOK {
 		}
 		
 		BYOKRequestParams p = getBYOKRequestParams(true, this.securityPolicy);
-		String prefix = BYOKUtilities.newPrefixWrappedValue((this.securityRemotePolicy!=null ? this.securityRemotePolicy : this.securityPolicy));
+		String prefix = BYOKUtilities.newPrefixWrappedValue(getPolicyEffettiva());
 		byte[]wrapped = process(getBYOKInstance(this.log,value,p));
 		
 		String wrappedValue = new String(wrapped);
@@ -222,7 +228,7 @@ public class DriverBYOK implements IDriverBYOK {
 	}
 	public byte[] unwrap(String value, boolean checkAppendPrefix) throws UtilsException{
 		return unwrap(value, 
-				this.securityRemotePolicy!=null ? this.securityRemotePolicy : this.securityPolicy, 
+				getPolicyEffettiva(), 
 				checkAppendPrefix);
 	}
 	public byte[] unwrap(String value, String securityPolicy, boolean checkAppendPrefix) throws UtilsException {
@@ -246,7 +252,7 @@ public class DriverBYOK implements IDriverBYOK {
 	
 	public String unwrapAsString(String value, boolean checkAppendPrefix) throws UtilsException{
 		return unwrapAsString(value, 
-				this.securityRemotePolicy!=null ? this.securityRemotePolicy : this.securityPolicy, 
+				getPolicyEffettiva(), 
 				checkAppendPrefix);
 	}
 	public String unwrapAsString(String value, String securityPolicy, boolean checkAppendPrefix) throws UtilsException{
@@ -328,14 +334,24 @@ public class DriverBYOK implements IDriverBYOK {
 		return processInstance(instance, this.checkJmxPrefixOperazioneNonRiuscita);
 	}
 	public static byte[] processInstance(BYOKInstance instance, boolean checkJmxPrefixOperazioneNonRiuscita) throws UtilsException{
-		
+		return processInstance(instance, checkJmxPrefixOperazioneNonRiuscita, null);
+	}
+	/**
+	 * @param awsKmsExtraContext encryption context aggiunto a quello configurato nella cifratura 'aws-kms' (es. opzione '-context' di govway_vault);
+	 * ignorato dalle altre modalità e in decifratura, dove il context è letto dal contenuto
+	 */
+	public static byte[] processInstance(BYOKInstance instance, boolean checkJmxPrefixOperazioneNonRiuscita, Map<String, String> awsKmsExtraContext) throws UtilsException{
+
 		try{
 			if(instance==null){
 				throw new SecurityException("Instance non fornita");
 			}
-			
+
 			if(instance.getHttpRequest()!=null) {
 				return remoteProcess(instance, checkJmxPrefixOperazioneNonRiuscita);
+			}
+			else if(instance.getAwsKmsConfigResolved()!=null) {
+				return BYOKAwsKmsEngine.process(instance, awsKmsExtraContext, getLoggerRemote());
 			}
 			else {
 				BYOKLocalEncrypt localEncrypt = new BYOKLocalEncrypt();
@@ -352,15 +368,24 @@ public class DriverBYOK implements IDriverBYOK {
 		}
 		
 	}
+	private static Logger getLoggerRemote() {
+		// nel gateway i messaggi (es. il warning sui nuovi tentativi) devono finire in govway_core.log:
+		// un logger di classe non è configurato nel log4j di GovWay e i warning andrebbero persi.
+		// Fuori dal gateway (es. tool govway_vault) il logger core non è inizializzato.
+		Logger logCore = OpenSPCoop2Logger.getLoggerOpenSPCoopCore();
+		return logCore==null ? LoggerWrapperFactory.getLogger(DriverBYOK.class) : logCore;
+	}
 	private static byte[] remoteProcess(BYOKInstance instance, boolean checkJmxPrefixOperazioneNonRiuscita) throws UtilsException{
 		String debugUrl = "'"+instance.getConfig().getLabel()+"' (endpoint:"+instance.getHttpRequest().getUrl()+")";
 		
-		HttpResponse httpResponse = HttpUtilities.httpInvoke(instance.getHttpRequest());
+		HttpResponse httpResponse = BYOKRemoteUtils.invoke(instance, getLoggerRemote());
 		if(httpResponse==null || httpResponse.getContent()==null) {
 			throw new UtilsException("Store "+debugUrl+" unavailable");
 		}
 		if(httpResponse.getResultHTTPOperation()!=200) {
-			throw new UtilsException("Retrieve store "+debugUrl+" failed (returnCode:"+httpResponse.getResultHTTPOperation()+")");
+			String detail = BYOKRemoteUtils.getErrorDetail(httpResponse);
+			throw new UtilsException("Retrieve store "+debugUrl+" failed (returnCode:"+httpResponse.getResultHTTPOperation()+")"+
+					(detail.isEmpty() ? "" : ": "+detail));
 		}
 		byte [] content = null;
 		if(checkJmxPrefixOperazioneNonRiuscita) {
@@ -378,7 +403,7 @@ public class DriverBYOK implements IDriverBYOK {
 			content = httpResponse.getContent();
 		}
 		if(content!=null && content.length>0) {
-			content = BYOKRemoteUtils.normalizeResponse(instance, content, LoggerWrapperFactory.getLogger(DriverBYOK.class));
+			content = BYOKRemoteUtils.normalizeResponse(instance, content, getLoggerRemote());
 		}
 		return content;
 	}
@@ -390,7 +415,7 @@ public class DriverBYOK implements IDriverBYOK {
 		return isWrappedWithInternalPolicy(new String(value));
 	}
 	public boolean isWrappedWithInternalPolicy(String value) {
-		String policy = this.securityRemotePolicy!=null ? this.securityRemotePolicy : this.securityPolicy;
+		String policy = getPolicyEffettiva();
 		return DriverBYOKUtilities.isWrappedWithPolicy(this.log, value, policy);
 	}
 	

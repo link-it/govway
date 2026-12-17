@@ -39,3 +39,9 @@ I sorgenti sono disponibili in `protocolli/trasparente/testsuite/src <https://gi
 Evidenze disponibili in:
 
 - `JOSE <https://jenkins.link.it/govway4-testsuite/trasparente/JOSE/default/>`_
+
+L'interoperabilità dei JWE e dei JWS con una implementazione JOSE indipendente (Nimbus JOSE+JWT) viene verificata dai test realizzati tramite il tool `TestNG <https://testng.org/doc/>`_.
+
+I sorgenti sono disponibili in `tools/utils/src <https://github.com/link-it/govway/tree/3.4.x/tools/utils/src>`_ relativamente alle seguenti classi:
+
+- `org.openspcoop2.utils.security.test.JoseInteroperabilitaNimbusTest <https://github.com/link-it/govway/tree/3.4.x/tools/utils/src/org/openspcoop2/utils/security/test/JoseInteroperabilitaNimbusTest.java>`_

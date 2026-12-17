@@ -63,6 +63,7 @@ import org.openspcoop2.pdd.core.connettori.ConnettoreBaseHTTP;
 import org.openspcoop2.pdd.core.connettori.ConnettoreHTTP;
 import org.openspcoop2.pdd.core.connettori.ConnettoreHTTPS;
 import org.openspcoop2.pdd.core.connettori.ConnettoreMsg;
+import org.openspcoop2.pdd.core.token.aws.GestoreTokenNegoziazioneAWS;
 import org.openspcoop2.pdd.core.connettori.httpcore5.ConnettoreHTTPCORE;
 import org.openspcoop2.pdd.core.connettori.httpcore5.ConnettoreHTTPSCORE;
 import org.openspcoop2.pdd.core.controllo_traffico.PolicyTimeoutConfig;
@@ -129,6 +130,11 @@ public class GestoreTokenNegoziazioneUtilities {
 			IDSoggetto idDominio, IDServizio idServizio,
 			InformazioniNegoziazioneToken previousToken,
 			InformazioniNegoziazioneToken_DatiRichiesta datiRichiesta) {
+		
+		if(policyNegoziazioneToken.isAwsSigV4Grant()) {
+			// nessun token da negoziare: si ottengono le credenziali AWS con cui i connettori firmano le richieste
+			return GestoreTokenNegoziazioneAWS.negozia(policyNegoziazioneToken, dynamicParameters, datiRichiesta, log);
+		}
 		
 		EsitoNegoziazioneToken esito = null;
 		

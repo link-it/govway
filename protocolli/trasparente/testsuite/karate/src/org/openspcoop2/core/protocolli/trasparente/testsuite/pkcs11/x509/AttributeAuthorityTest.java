@@ -37,7 +37,7 @@ public class AttributeAuthorityTest extends ConfigLoader {
 	@Test
 	public void trustAll_noAlias() throws Exception {
 		
-		org.openspcoop2.core.protocolli.trasparente.testsuite.Utils.resetCacheToken(logCore);
+		org.openspcoop2.core.protocolli.trasparente.testsuite.Utils.resetCacheTokenEAttributeAuthority(logCore);
 		
 		Utils.testJson(logCore, api, "TLS-TrustAll-ClientNoAlias", 
 				null, null, 
@@ -46,6 +46,9 @@ public class AttributeAuthorityTest extends ConfigLoader {
 
 	@Test
 	public void trust_alias() throws Exception {
+		
+		org.openspcoop2.core.protocolli.trasparente.testsuite.Utils.resetCacheTokenEAttributeAuthority(logCore);
+		
 		Utils.testJson(logCore, api, "TLS-Trust-ServerAlias", 
 				null, null, 
 				"HSMServer2", "\"attributes\": [\"role1\",\"attrRole2\"]", null);
@@ -54,7 +57,7 @@ public class AttributeAuthorityTest extends ConfigLoader {
 	@Test
 	public void jwsRequest() throws Exception {
 		
-		org.openspcoop2.core.protocolli.trasparente.testsuite.Utils.resetCacheToken(logCore);
+		org.openspcoop2.core.protocolli.trasparente.testsuite.Utils.resetCacheTokenEAttributeAuthority(logCore);
 		
 		Utils.testJson(logCore, api, "JWSRequest", 
 				null, null, 
@@ -64,7 +67,7 @@ public class AttributeAuthorityTest extends ConfigLoader {
 	@Test
 	public void jwsResponse() throws Exception {
 		
-		org.openspcoop2.core.protocolli.trasparente.testsuite.Utils.resetCacheToken(logCore);
+		org.openspcoop2.core.protocolli.trasparente.testsuite.Utils.resetCacheTokenEAttributeAuthority(logCore);
 		
 		Utils.testJson(logCore, api, "JWSResponse", 
 				null, null, 
