@@ -600,7 +600,9 @@ public class HttpServletConnectorInMessage implements ConnectorInMessage {
 				Utilities.writeAsByteArrayOuputStream(buffer, this.buildInputStream(),false); // se l'input stream is empty ritorna null grazie al parametro false
 				if(buffer.size()>0) {
 					if(buffer.isSerializedOnFileSystem()) {
-						in = new FileInputStream(buffer.getSerializedFile());
+						// Lo stream non va chiuso qui: viene consegnato al messaggio creato da createMessage, che lo legge in modo
+						// differito (parsing lazy) e lo chiude al termine della lettura
+						in = new FileInputStream(buffer.getSerializedFile()); // NOSONAR chiusura a carico del messaggio
 					}
 					else {
 						in = new ByteArrayInputStream(buffer.toByteArray());
