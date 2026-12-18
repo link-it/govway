@@ -1,3 +1,13 @@
+2026-12-18  Andrea Poli <apoli@link.it>
+
+	* [ApiRsConfigurazione, ProtocolloModIPA, GovWayConsole]
+	Risolto Bug #1878
+	Con la sicurezza messaggio dell'API applicabile solo alla richiesta, solo alla risposta o secondo criteri personalizzati, la lettura
+	della configurazione ModI di erogazioni e fruizioni ('GET .../modi') terminava con errore (es. "Property modipaTruststoreMode non trovata")
+	e la scrittura richiedeva anche la sezione non applicabile: vengono adesso lette e richieste solamente le sezioni a cui la sicurezza è applicabile.
+	Inoltre nei criteri personalizzati la console e le API di configurazione rifiutano i Content-Type non validi (es. senza '/'), che causavano
+	un errore su ogni messaggio con un Content-Type.
+
 2026-12-17  Andrea Poli <apoli@link.it>
 
 	* [GovWayCore, CliVault]

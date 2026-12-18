@@ -59,3 +59,20 @@ Examples:
 | api_modi_error_soap_dpop_token_locale | sicurezza_messaggio.dpop=true richiede sicurezza_messaggio.generazione_token non locale (PDND o OAUTH) |
 | api_modi_error_soap_dpop_i01a01_risposta | sicurezza_messaggio.dpop=true non è utilizzabile con applicabilita \'risposta\' |
 | api_modi_error_soap_dpop_i01a02_risposta | sicurezza_messaggio.dpop=true non è utilizzabile con applicabilita \'risposta\' |
+| api_modi_error_rest_applicabilita_richiesta_custom_ct_non_valido | Sicurezza Messaggio nella Richiesta - Content-Type: Content type indicato (NonSiApplicaMai) possiede un formato non corretto (atteso: type/subtype, type/*, */*+xml, regexpType/regexpSubType o \'empty\') |
+| api_modi_error_rest_applicabilita_risposta_custom_ct_non_valido | Sicurezza Messaggio nella Risposta - Content-Type: Content type indicato (NonSiApplicaMai) possiede un formato non corretto (atteso: type/subtype, type/*, */*+xml, regexpType/regexpSubType o \'empty\') |
+| api_modi_error_rest_applicabilita_richiesta_custom_ct_lista_non_valida | Sicurezza Messaggio nella Richiesta - Content-Type: Content type indicato (/json) possiede un formato non corretto (atteso: type/subtype, type/*, */*+xml, regexpType/regexpSubType o \'empty\') |
+
+
+
+@Create400_api_content_type_regexp
+Scenario Outline: Api Create 400 con <nome-test>
+	* def api_modi = read('<nome-test>.json')
+	* eval randomize(api_modi, ["nome"])
+    * call create_400 ( { resourcePath: 'api', body: api_modi, key: api_modi.nome + '/' + api_modi.versione, query_params: query_param_profilo_modi } )
+    # il messaggio prosegue con il dettaglio (su più righe) dell'errore di compilazione dell'espressione regolare
+    * match response.detail contains '<error>'
+
+Examples:
+| nome-test | error |
+| api_modi_error_rest_applicabilita_risposta_custom_ct_regexp_non_valida | Sicurezza Messaggio nella Risposta - Content-Type: Content type indicato (application/[json) non valido: Validazione del pattern indicato [application/[json] fallita |

@@ -11252,8 +11252,6 @@ components:
     FruizioneModISoap:
       required:
       - "protocollo"
-      - "richiesta"
-      - "risposta"
       type: "object"
       properties:
         protocollo:
@@ -11350,8 +11348,6 @@ components:
     FruizioneModIRest:
       required:
       - "protocollo"
-      - "richiesta"
-      - "risposta"
       type: "object"
       properties:
         protocollo:

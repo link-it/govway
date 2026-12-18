@@ -45,6 +45,7 @@ import org.openspcoop2.protocol.sdk.properties.ProtocolPropertiesUtils;
 import org.openspcoop2.protocol.sdk.properties.StringConsoleItem;
 import org.openspcoop2.protocol.sdk.properties.StringProperty;
 import org.openspcoop2.utils.LoggerWrapperFactory;
+import org.openspcoop2.utils.transport.http.ContentTypeUtilities;
 
 /**
  * ModIDynamicConfigurationAccordiParteComuneUtilities
@@ -1376,7 +1377,14 @@ public class ModIDynamicConfigurationAccordiParteComuneSicurezzaMessaggioUtiliti
 	
 	static void validateProfiloSicurezzaMessaggio(ProtocolProperties properties,
 			boolean rest) throws ProtocolException {
-		
+
+		// I Content-Type dei criteri personalizzati vengono valutati a runtime come espressioni: un valore non valido
+		// (es. senza '/') provocherebbe un errore su ogni messaggio con un Content-Type
+		validateContentTypePersonalizzati(properties, ModIConsoleCostanti.MODIPA_API_CONFIGURAZIONE_SICUREZZA_RICHIESTA_CONTENT_TYPE_MODE_ID,
+				ModIConsoleCostanti.MODIPA_API_CONFIGURAZIONE_SICUREZZA_RICHIESTA_LABEL+" - "+ModIConsoleCostanti.MODIPA_API_CONFIGURAZIONE_SICUREZZA_RICHIESTA_CONTENT_TYPE_MODE_LABEL);
+		validateContentTypePersonalizzati(properties, ModIConsoleCostanti.MODIPA_API_CONFIGURAZIONE_SICUREZZA_RISPOSTA_CONTENT_TYPE_MODE_ID,
+				ModIConsoleCostanti.MODIPA_API_CONFIGURAZIONE_SICUREZZA_RISPOSTA_LABEL+" - "+ModIConsoleCostanti.MODIPA_API_CONFIGURAZIONE_SICUREZZA_RISPOSTA_CONTENT_TYPE_MODE_LABEL);
+
 		if(rest) {
 			StringProperty profiloSicurezzaRispostaConfigurazioneReturnCodeItemValue = (StringProperty) ProtocolPropertiesUtils.getAbstractPropertyById(properties, ModIConsoleCostanti.MODIPA_API_CONFIGURAZIONE_SICUREZZA_RISPOSTA_RETURN_CODE_MODE_ID);
 			if(profiloSicurezzaRispostaConfigurazioneReturnCodeItemValue!=null && profiloSicurezzaRispostaConfigurazioneReturnCodeItemValue.getValue()!=null && 
@@ -1444,7 +1452,22 @@ public class ModIDynamicConfigurationAccordiParteComuneSicurezzaMessaggioUtiliti
 				}
 			}
 		}
-		
+
+	}
+
+	private static void validateContentTypePersonalizzati(ProtocolProperties properties, String id, String label) throws ProtocolException {
+		StringProperty contentTypeItemValue = (StringProperty) ProtocolPropertiesUtils.getAbstractPropertyById(properties, id);
+		if(contentTypeItemValue==null || contentTypeItemValue.getValue()==null || StringUtils.isEmpty(contentTypeItemValue.getValue())) {
+			return;
+		}
+		// stessa separazione dei valori utilizzata a runtime (ModIPropertiesUtils.processSecurity)
+		for (String contentType : contentTypeItemValue.getValue().split(",")) {
+			try {
+				ContentTypeUtilities.validateContentTypeMatch(contentType);
+			}catch(Exception e) {
+				throw new ProtocolException(label+": "+e.getMessage(),e);
+			}
+		}
 	}
 	
 }

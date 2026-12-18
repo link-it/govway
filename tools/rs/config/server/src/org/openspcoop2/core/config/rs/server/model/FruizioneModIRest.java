@@ -30,10 +30,10 @@ public class FruizioneModIRest  implements OneOfFruizioneModi, OneOfFruizioneMod
   @Schema(requiredMode = io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED, description = "")
   private TipoConfigurazioneFruizioneEnum protocollo = null;
   
-  @Schema(requiredMode = io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED, description = "")
+  @Schema(description = "")
   private FruizioneModIRestRichiesta richiesta = null;
   
-  @Schema(requiredMode = io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED, description = "")
+  @Schema(description = "")
   private FruizioneModIRestRisposta risposta = null;
  /**
    * Get protocollo
@@ -61,7 +61,6 @@ public class FruizioneModIRest  implements OneOfFruizioneModi, OneOfFruizioneMod
    * @return richiesta
   **/
   @JsonProperty("richiesta")
-  @NotNull
   @Valid
   public FruizioneModIRestRichiesta getRichiesta() {
     return this.richiesta;
@@ -81,7 +80,6 @@ public class FruizioneModIRest  implements OneOfFruizioneModi, OneOfFruizioneMod
    * @return risposta
   **/
   @JsonProperty("risposta")
-  @NotNull
   @Valid
   public FruizioneModIRestRisposta getRisposta() {
     return this.risposta;

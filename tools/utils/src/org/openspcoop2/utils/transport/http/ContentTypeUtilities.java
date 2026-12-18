@@ -38,6 +38,7 @@ import org.openspcoop2.utils.UtilsException;
 import org.openspcoop2.utils.UtilsRuntimeException;
 import org.openspcoop2.utils.mime.MultipartUtils;
 import org.openspcoop2.utils.regexp.RegExpNotFoundException;
+import org.openspcoop2.utils.regexp.RegExpNotValidException;
 import org.openspcoop2.utils.regexp.RegularExpressionEngine;
 import org.slf4j.Logger;
 
@@ -196,7 +197,80 @@ public class ContentTypeUtilities {
 	
 	
 	// match
-	
+
+	private static final String CONTENT_TYPE_MATCH_EMPTY = "empty";
+
+	private static boolean isContentTypeMatchFormatValid(String checkContentType) {
+		return checkContentType!=null && !"".equals(checkContentType) &&
+				checkContentType.contains("/") &&
+				!checkContentType.startsWith("/") &&
+				!checkContentType.endsWith("/");
+	}
+	private static String getMessageContentTypeMatchFormatNonCorretto(String checkContentType) {
+		return "content type indicato ("+checkContentType+") possiede un formato non corretto (atteso: type/subtype, type/*, */*+xml, regexpType/regexpSubType o '"+CONTENT_TYPE_MATCH_EMPTY+"')";
+	}
+
+	/**
+	 * Espressione regolare equivalente alle forme type/subtype, type/* e *&#47;*+xml;
+	 * null se l'espressione non è composta da esattamente due parti separate da '/'
+	 */
+	private static String buildContentTypeMatchEscaped(String checkContentType) {
+		String [] ctVerifica = checkContentType.split("/");
+		if(ctVerifica.length!=2) {
+			return null;
+		}
+		StringBuilder bf = new StringBuilder();
+		String part1 = ctVerifica[0].trim();
+		if("*".equals(part1)) {
+			bf.append("(.+)");
+		}
+		else {
+			// escape special char
+			bf.append(part1.replace("+", "\\+"));
+		}
+		bf.append("/");
+		String part2 = ctVerifica[1].trim();
+		if("*".equals(part2)) {
+			bf.append("(.+)");
+		}
+		else if(part2.startsWith("*")) {
+			bf.append("(.+)");
+			// escape special char
+			bf.append(part2.substring(1).replace("+", "\\+"));
+		}
+		else {
+			// escape special char
+			bf.append(part2.replace("+", "\\+"));
+		}
+		return bf.toString();
+	}
+
+	/**
+	 * Verifica che un content type atteso sia utilizzabile da {@link #isMatch(Logger, String, List)}:
+	 * consente di segnalare in fase di configurazione un valore che a runtime provocherebbe un errore
+	 * sui messaggi con un Content-Type (es. un valore senza '/' o un'espressione regolare non valida).
+	 */
+	public static void validateContentTypeMatch(String contentTypeAtteso) throws UtilsException {
+		if(contentTypeAtteso==null || StringUtils.isEmpty(contentTypeAtteso.trim())) {
+			throw new UtilsException("Content type non indicato");
+		}
+		String checkContentType = contentTypeAtteso.trim().toLowerCase(); // case insensitive come in isMatch
+		if(CONTENT_TYPE_MATCH_EMPTY.equals(checkContentType)) {
+			return;
+		}
+		if(!isContentTypeMatchFormatValid(checkContentType)) {
+			throw new UtilsException(StringUtils.capitalize(getMessageContentTypeMatchFormatNonCorretto(contentTypeAtteso.trim())));
+		}
+		// isMatch utilizza l'espressione costruita per type/subtype se presente, altrimenti il valore come espressione regolare
+		String contentTypeEscaped = buildContentTypeMatchEscaped(checkContentType);
+		String pattern = contentTypeEscaped!=null ? contentTypeEscaped : checkContentType;
+		try {
+			RegularExpressionEngine.validate(pattern);
+		}catch(RegExpNotValidException e) {
+			throw new UtilsException("Content type indicato ("+contentTypeAtteso.trim()+") non valido: "+e.getMessage(),e);
+		}
+	}
+
 	public static boolean isMatch(Logger logNullable, String contentTypeParam, String contentTypeAtteso) throws UtilsException {
 		List<String> l = new ArrayList<>();
 		l.add(contentTypeAtteso);
@@ -216,7 +290,7 @@ public class ContentTypeUtilities {
 		boolean found = false;
 		for (String checkContentTypeOrig : contentTypeAttesi) {
 			String checkContentType = checkContentTypeOrig.toLowerCase(); // case insensitive
-			if("empty".equals(checkContentType)){
+			if(CONTENT_TYPE_MATCH_EMPTY.equals(checkContentType)){
 				if(baseTypeHttp==null || "".equals(baseTypeHttp)) {
 					found = true;
 					break;
@@ -226,44 +300,10 @@ public class ContentTypeUtilities {
 				if(baseTypeHttp==null) {
 					continue;
 				}
-				if(checkContentType==null || "".equals(checkContentType) ||
-						!checkContentType.contains("/") ||
-						checkContentType.startsWith("/") ||
-						checkContentType.endsWith("/")) {
-					throw new UtilsException("Configurazione errata, content type indicato ("+checkContentType+") possiede un formato non corretto (atteso: type/subtype)");
+				if(!isContentTypeMatchFormatValid(checkContentType)) {
+					throw new UtilsException("Configurazione errata, "+getMessageContentTypeMatchFormatNonCorretto(checkContentType));
 				}
-				String [] ctVerifica = checkContentType.split("/");
-				String contentTypeEscaped = null;
-				if(ctVerifica!=null && ctVerifica.length==2) {
-					StringBuilder bf = new StringBuilder();
-					String part1 = ctVerifica[0].trim();
-					if("*".equals(part1)) {
-						bf.append("(.+)");
-					}
-					else {
-						// escape special char
-						part1 = part1.replace("+", "\\+");
-						bf.append(part1);
-					}
-					bf.append("/");
-					String part2 = ctVerifica[1].trim();
-					if("*".equals(part2)) {
-						bf.append("(.+)");
-					}
-					else if(part2.startsWith("*")) {
-						bf.append("(.+)");
-						String sub = part2.substring(1);
-						// escape special char
-						sub = sub.replace("+", "\\+");
-						bf.append(sub);
-					}
-					else {
-						// escape special char
-						part2 = part2.replace("+", "\\+");
-						bf.append(part2);
-					}
-					contentTypeEscaped = bf.toString();
-				}
+				String contentTypeEscaped = buildContentTypeMatchEscaped(checkContentType);
 				boolean isMatchEscaped = false; // gestisce le espressioni type/* e */*+xml
 				boolean isMatchRegExp = false; // gestisce le espressioni regexpType/regexpSubType
 				if(contentTypeEscaped!=null) {
@@ -614,15 +654,17 @@ public class ContentTypeUtilities {
 			Conferma lo stesso comportamento.
 			
 			Conclusione: Gli spazi attorno al ; sono esplicitamente permessi e devono essere ignorati durante il parsing secondo RFC 2045, RFC 7231 e RFC 9110.
-		 */
-		/**
+
+         =====
+
 		 * Non gestisce RFC 2045 - Section 5.1: The type, subtype, and parameter names are not case sensitive.
 		 * I parameter name differenti li rileva diversi 
 		 *"
 		 * org.springframework.http.MediaType mtHdrFound = org.springframework.http.MediaType.parseMediaType(hdrFound);
-		org.springframework.http.MediaType mtHdrExpected = org.springframework.http.MediaType.parseMediaType(hdrExpected);*/
-		
-		/**
+		org.springframework.http.MediaType mtHdrExpected = org.springframework.http.MediaType.parseMediaType(hdrExpected);
+
+        =====
+
 		 * RFC 2045 specifica:
 		  "Parameter values might or might not be case-sensitive, depending on the semantics of the parameter name."
 		 Per il parametro charset: Case-Insensitive

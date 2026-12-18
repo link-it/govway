@@ -2313,8 +2313,6 @@ components:
       type: object      
       required:
         - protocollo
-        - richiesta
-        - risposta
       properties:
         protocollo:
            $ref: '#/components/schemas/TipoConfigurazioneFruizioneEnum'
@@ -2413,8 +2411,6 @@ components:
       type: object      
       required:
         - protocollo
-        - richiesta
-        - risposta
       properties:
         protocollo:
            $ref: '#/components/schemas/TipoConfigurazioneFruizioneEnum'

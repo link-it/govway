@@ -137,7 +137,8 @@ public class ModiErogazioniApiHelper {
 	private static final String OPERAZIONE_UTILIZZABILE_SOLO_CON_MODI = "Operazione utilizzabile solamente con Profilo 'ModI'";
 	private static final String SPECIFICARE_CONFIGURAZIONE_MODI = "Specificare la configurazione 'ModI'";
 	private static final String IMPOSSIBILE_ABILITARE_SICUREZZA = "Impossibile abilitare la sicurezza messaggio, deve essere abilitata nella API implementata";
-	private static final String SICUREZZA_MESSAGGIO_NON_PRESENTE = "Per la seguente configurazione risultano necessari inseriri gli elementi di richiesta e risposta per la sicurezza messaggio";
+	private static final String SICUREZZA_MESSAGGIO_RICHIESTA_NON_PRESENTE = "La sicurezza messaggio dell'API risulta applicabile alla richiesta: è necessario specificare l'elemento 'richiesta'";
+	private static final String SICUREZZA_MESSAGGIO_RISPOSTA_NON_PRESENTE = "La sicurezza messaggio dell'API risulta applicabile alla risposta: è necessario specificare l'elemento 'risposta'";
 	private static final String SICUREZZA_MESSAGGIO_NON_NECESSARIA = "Per la seguente configurazione la sicurezza messaggio non risulta abilitata gli elementi di richiesta e risposta non devono essere presenti";
 	private static final String TIPO_TRUSTSTORE_PKCS11_NON_INDICATO = "Tipo truststore pks11 non indicato";
 	private static final String TIPO_TRUSTSTORE_PDND_NON_INDICATO = "Tipo truststore pdnd non indicato";
@@ -164,11 +165,15 @@ public class ModiErogazioniApiHelper {
 				fruizionemodi.setModi(oauth);
 			}
 			else {
+				// vengono restituite solamente le sezioni a cui è applicabile la sicurezza messaggio dell'API: 
+				// le proprietà delle altre sezioni non vengono salvate né dalla console né dalle API di configurazione
+				boolean richiestaApplicabile = ModISecurityUtils.isProfiloSicurezzaMessaggioApplicabileRichiesta(aspc, asps.getPortType(), true);
+				boolean rispostaApplicabile = ModISecurityUtils.isProfiloSicurezzaMessaggioApplicabileRisposta(aspc, asps.getPortType(), true);
 				if(protocollo.equals(TipoApiEnum.SOAP)) {
-					fruizionemodi.setModi(ModiErogazioniApiHelper.getFruizioneModISoap(p, schemaAudit));
+					fruizionemodi.setModi(ModiErogazioniApiHelper.getFruizioneModISoap(p, schemaAudit, richiestaApplicabile, rispostaApplicabile));
 				} else {
 					boolean x509Required = ModISecurityUtils.isSicurezzaMessaggioRiferimentoX509Required(aspc, asps.getPortType());
-					fruizionemodi.setModi(ModiErogazioniApiHelper.getFruizioneModIRest(p, schemaAudit, x509Required));
+					fruizionemodi.setModi(ModiErogazioniApiHelper.getFruizioneModIRest(p, schemaAudit, x509Required, richiestaApplicabile, rispostaApplicabile));
 				}
 			}
 
@@ -212,6 +217,9 @@ public class ModiErogazioniApiHelper {
 		boolean sicurezzaMessaggioAPIAbilitata;
 		boolean sicurezzaMessaggioHeaderDuplicatiAbilitato;
 		boolean sicurezzaMessaggioKidMode;
+		// sezioni a cui è applicabile la sicurezza messaggio dell'API: solamente queste vengono configurate
+		boolean richiestaApplicabile;
+		boolean rispostaApplicabile;
 	}
 	
 	class FruizioneConf extends ErogazioneConf {
@@ -328,6 +336,8 @@ public class ModiErogazioniApiHelper {
 		c.sicurezzaMessaggioAPIAbilitata = ModiErogazioniApiHelper.isSicurezzaMessaggioAbilitata(aspc, asps.getPortType());
 		c.sicurezzaMessaggioHeaderDuplicatiAbilitato = ModiErogazioniApiHelper.isSicurezzaMessaggioHeaderDuplicati(aspc, asps.getPortType());
 		c.sicurezzaMessaggioKidMode = ModISecurityUtils.isSicurezzaMessaggioKidModeSupported(aspc, asps.getPortType());
+		c.richiestaApplicabile = ModISecurityUtils.isProfiloSicurezzaMessaggioApplicabileRichiesta(aspc, asps.getPortType(), true);
+		c.rispostaApplicabile = ModISecurityUtils.isProfiloSicurezzaMessaggioApplicabileRisposta(aspc, asps.getPortType(), true);
 
 		c.protocollo = ModiErogazioniApiHelper.getTipoApi(aspc);
 
@@ -342,6 +352,8 @@ public class ModiErogazioniApiHelper {
 		c.sicurezzaMessaggioAPIAbilitata = ModiErogazioniApiHelper.isSicurezzaMessaggioAbilitata(aspc, asps.getPortType());
 		c.sicurezzaMessaggioHeaderDuplicatiAbilitato = ModiErogazioniApiHelper.isSicurezzaMessaggioHeaderDuplicati(aspc, asps.getPortType());
 		c.informazioniUtenteAbilitato= ModiErogazioniApiHelper.isInfoUtenteAbilitato(aspc, asps.getPortType());
+		c.richiestaApplicabile = ModISecurityUtils.isProfiloSicurezzaMessaggioApplicabileRichiesta(aspc, asps.getPortType(), true);
+		c.rispostaApplicabile = ModISecurityUtils.isProfiloSicurezzaMessaggioApplicabileRisposta(aspc, asps.getPortType(), true);
 		
 		c.protocollo = ModiErogazioniApiHelper.getTipoApi(aspc);
 		c.schemaAudit = ModiErogazioniApiHelper.getSchemaAudit(aspc, c.protocollo);
@@ -569,11 +581,18 @@ public class ModiErogazioniApiHelper {
 		modi.setProtocollo(TipoApiEnum.SOAP);
 		
 		if (ModISecurityUtils.isSicurezzaMessaggioRequired(aspc, asps.getPortType())) {
+			
+			// vengono restituite solamente le sezioni a cui è applicabile la sicurezza messaggio dell'API
+			
 			// *** richiesta ***
-			modi.setRichiesta(ModiErogazioniApiHelper.getErogazioneSOAPRichiesta(p));
+			if(ModISecurityUtils.isProfiloSicurezzaMessaggioApplicabileRichiesta(aspc, asps.getPortType(), true)) {
+				modi.setRichiesta(ModiErogazioniApiHelper.getErogazioneSOAPRichiesta(p));
+			}
 			
 			// *** risposta ***
-			modi.setRisposta(ModiErogazioniApiHelper.getErogazioneSOAPRisposta(p));
+			if(ModISecurityUtils.isProfiloSicurezzaMessaggioApplicabileRisposta(aspc, asps.getPortType(), true)) {
+				modi.setRisposta(ModiErogazioniApiHelper.getErogazioneSOAPRisposta(p));
+			}
 		}
 		modi.setInformazioniGenerali(ModiErogazioniApiHelper.getErogazioneModIInfoGenerali(p));
 		
@@ -1008,11 +1027,17 @@ public class ModiErogazioniApiHelper {
 		if (ModISecurityUtils.isSicurezzaMessaggioRequired(aspc, asps.getPortType())) {		
 			boolean x509Required = ModISecurityUtils.isSicurezzaMessaggioRiferimentoX509Required(aspc, asps.getPortType());
 			
+			// vengono restituite solamente le sezioni a cui è applicabile la sicurezza messaggio dell'API
+			
 			// *** richiesta ***
-			modi.setRichiesta(ModiErogazioniApiHelper.getErogazioneRestRichiesta(p, x509Required));
+			if(ModISecurityUtils.isProfiloSicurezzaMessaggioApplicabileRichiesta(aspc, asps.getPortType(), true)) {
+				modi.setRichiesta(ModiErogazioniApiHelper.getErogazioneRestRichiesta(p, x509Required));
+			}
 			
 			// *** risposta ***
-			modi.setRisposta(ModiErogazioniApiHelper.getErogazioneRestRisposta(p, x509Required));
+			if(ModISecurityUtils.isProfiloSicurezzaMessaggioApplicabileRisposta(aspc, asps.getPortType(), true)) {
+				modi.setRisposta(ModiErogazioniApiHelper.getErogazioneRestRisposta(p, x509Required));
+			}
 		}
 		
 		modi.setInformazioniGenerali(ModiErogazioniApiHelper.getErogazioneModIInfoGenerali(p));
@@ -1159,12 +1184,45 @@ public class ModiErogazioniApiHelper {
 		return ks;
 	}
 
-	private static FruizioneModISoap getFruizioneModISoap(Map<String, AbstractProperty<?>> p, String schemaAudit) throws CoreException {
+	private static FruizioneModISoap getFruizioneModISoap(Map<String, AbstractProperty<?>> p, String schemaAudit,
+			boolean richiestaApplicabile, boolean rispostaApplicabile) throws CoreException {
 
 		FruizioneModISoap modi = new FruizioneModISoap();
 		modi.setProtocollo(TipoConfigurazioneFruizioneEnum.SOAP);
 		
 		// *** richiesta ***
+		if(richiestaApplicabile) {
+			modi.setRichiesta(ModiErogazioniApiHelper.getFruizioneModISoapRichiesta(p, schemaAudit));
+		}
+		
+		// *** risposta ***
+		if(rispostaApplicabile) {
+			modi.setRisposta(ModiErogazioniApiHelper.getFruizioneModISoapRisposta(p));
+		}
+		
+		return modi;
+	}
+
+	private static FruizioneModIRest getFruizioneModIRest(Map<String, AbstractProperty<?>> p, String schemaAudit, boolean x509Required,
+			boolean richiestaApplicabile, boolean rispostaApplicabile) throws CoreException {
+
+		FruizioneModIRest modi = new FruizioneModIRest();
+		modi.setProtocollo(TipoConfigurazioneFruizioneEnum.REST);
+		
+		// *** richiesta ***
+		if(richiestaApplicabile) {
+			modi.setRichiesta(ModiErogazioniApiHelper.getFruizioneModIRestRichiesta(p, schemaAudit, x509Required));
+		}
+		
+		// *** risposta ***
+		if(rispostaApplicabile) {
+			modi.setRisposta(ModiErogazioniApiHelper.getFruizioneModIRestRisposta(p, x509Required));
+		}
+		
+		return modi;
+	}
+
+	private static FruizioneModISoapRichiesta getFruizioneModISoapRichiesta(Map<String, AbstractProperty<?>> p, String schemaAudit) throws CoreException {
 		
 		FruizioneModISoapRichiesta richiesta = new FruizioneModISoapRichiesta();
 		
@@ -1288,10 +1346,10 @@ public class ModiErogazioniApiHelper {
 			richiesta.setOauth(oauth);
 		}
 
-		modi.setRichiesta(richiesta);
-		
-		
-		// *** risposta ***
+		return richiesta;
+	}
+
+	private static FruizioneModISoapRisposta getFruizioneModISoapRisposta(Map<String, AbstractProperty<?>> p) throws CoreException {
 		
 		FruizioneModISoapRispostaSicurezzaMessaggio sicurezzaMessaggioRisposta = new FruizioneModISoapRispostaSicurezzaMessaggio();
 		FruizioneModISoapRisposta risposta = new FruizioneModISoapRisposta();
@@ -1342,18 +1400,10 @@ public class ModiErogazioniApiHelper {
 		
 		risposta.setSicurezzaMessaggio(sicurezzaMessaggioRisposta);
 		
-		modi.setRisposta(risposta);
-		
-		
-		return modi;
+		return risposta;
 	}
 
-	private static FruizioneModIRest getFruizioneModIRest(Map<String, AbstractProperty<?>> p, String schemaAudit, boolean x509Required) throws CoreException {
-
-		FruizioneModIRest modi = new FruizioneModIRest();
-		modi.setProtocollo(TipoConfigurazioneFruizioneEnum.REST);
-		
-		// *** richiesta ***
+	private static FruizioneModIRestRichiesta getFruizioneModIRestRichiesta(Map<String, AbstractProperty<?>> p, String schemaAudit, boolean x509Required) throws CoreException {
 		
 		FruizioneModIRestRichiesta richiesta = new FruizioneModIRestRichiesta();
 		FruizioneModIRestRichiestaSicurezzaMessaggio sicurezzaMessaggioRichiesta = new FruizioneModIRestRichiestaSicurezzaMessaggio();
@@ -1532,10 +1582,10 @@ public class ModiErogazioniApiHelper {
 			richiesta.setOauth(oauth);
 		}		
 		
-		modi.setRichiesta(richiesta);
-		
-		
-		// *** risposta ***
+		return richiesta;
+	}
+
+	private static FruizioneModIRestRisposta getFruizioneModIRestRisposta(Map<String, AbstractProperty<?>> p, boolean x509Required) throws CoreException {
 		
 		FruizioneModIRestRisposta risposta = new FruizioneModIRestRisposta();
 		FruizioneModIRestRispostaSicurezzaMessaggio sicurezzaMessaggioRisposta = new FruizioneModIRestRispostaSicurezzaMessaggio();
@@ -1666,10 +1716,7 @@ public class ModiErogazioniApiHelper {
 		
 		risposta.setSicurezzaMessaggio(sicurezzaMessaggioRisposta);
 		
-		modi.setRisposta(risposta);
-		
-		
-		return modi;
+		return risposta;
 	}
 	
 	private static boolean isModITrustStoreSafe(String truststoreTipoString) {
@@ -2233,6 +2280,23 @@ public class ModiErogazioniApiHelper {
 		}
 	}
 	
+	/**
+	 * Riferimento X509 rispetto al quale verificare l'URL X5U della risposta: quello della richiesta se la sicurezza messaggio 
+	 * è applicabile alla richiesta; altrimenti, come nella console, quello ridefinito per la risposta (nessuno se non ridefinito)
+	 */
+	private static List<ModISicurezzaMessaggioRestRiferimentoX509> getRiferimentoX509RichiestaPerRisposta(ErogazioneModIRest modi, 
+			ErogazioneModIRestRispostaSicurezzaMessaggio sicurezzaMessaggioRisposta, ErogazioneConf erogazioneConf) {
+		if(erogazioneConf.richiestaApplicabile && modi.getRichiesta()!=null && modi.getRichiesta().getSicurezzaMessaggio()!=null &&
+				modi.getRichiesta().getSicurezzaMessaggio().getRiferimentoX509()!=null) {
+			return modi.getRichiesta().getSicurezzaMessaggio().getRiferimentoX509();
+		}
+		if(ModISicurezzaMessaggioRestRiferimentoX509Risposta.RIDEFINITO.equals(sicurezzaMessaggioRisposta.getRiferimentoX509()) &&
+				sicurezzaMessaggioRisposta.getRiferimentoX509Risposta()!=null) {
+			return sicurezzaMessaggioRisposta.getRiferimentoX509Risposta();
+		}
+		return new ArrayList<>();
+	}
+	
 	private static void fillErogazioneRESTRispostaProperties(ErogazioneModIRest modi, ProtocolProperties p, ErogazioneConf erogazioneConf, boolean x509Required) {
 
 		ErogazioneModIRestRispostaSicurezzaMessaggio sicurezzaMessaggioRisposta = modi.getRisposta().getSicurezzaMessaggio();
@@ -2286,15 +2350,16 @@ public class ModiErogazioniApiHelper {
 		
 			p.addProperty(ProtocolPropertiesFactory.newProperty(ModICostanti.MODIPA_PROFILO_SICUREZZA_MESSAGGIO_REST_RISPOSTA_RIFERIMENTO_X509_X5C_USE_CERTIFICATE_CHAIN, sicurezzaMessaggioRisposta.isCertificateChain() != null && sicurezzaMessaggioRisposta.isCertificateChain().booleanValue()));
 		
+			List<ModISicurezzaMessaggioRestRiferimentoX509> riferimentoX509 = getRiferimentoX509RichiestaPerRisposta(modi, sicurezzaMessaggioRisposta, erogazioneConf);
 			if(sicurezzaMessaggioRisposta.getUrl()!=null) {
 				
-				if(!modi.getRichiesta().getSicurezzaMessaggio().getRiferimentoX509().contains(ModISicurezzaMessaggioRestRiferimentoX509.X5U)) {
-					throw FaultCode.RICHIESTA_NON_VALIDA.toException("Impossibile settare URL X5U con riferimento x509 "+modi.getRichiesta().getSicurezzaMessaggio().getRiferimentoX509());
+				if(!riferimentoX509.contains(ModISicurezzaMessaggioRestRiferimentoX509.X5U)) {
+					throw FaultCode.RICHIESTA_NON_VALIDA.toException("Impossibile settare URL X5U con riferimento x509 "+riferimentoX509);
 				}
 				p.addProperty(ModICostanti.MODIPA_PROFILO_SICUREZZA_MESSAGGIO_REST_RISPOSTA_X509_VALUE_X5URL, sicurezzaMessaggioRisposta.getUrl());
 			} else {
-				if(modi.getRichiesta().getSicurezzaMessaggio().getRiferimentoX509().contains(ModISicurezzaMessaggioRestRiferimentoX509.X5U)) {
-					throw FaultCode.RICHIESTA_NON_VALIDA.toException("Specificare URL X5U con riferimento x509 "+modi.getRichiesta().getSicurezzaMessaggio().getRiferimentoX509());
+				if(riferimentoX509.contains(ModISicurezzaMessaggioRestRiferimentoX509.X5U)) {
+					throw FaultCode.RICHIESTA_NON_VALIDA.toException("Specificare URL X5U con riferimento x509 "+riferimentoX509);
 				}
 			}
 		}
@@ -2462,16 +2527,19 @@ public class ModiErogazioniApiHelper {
 
 		if (ModISecurityUtils.isSicurezzaMessaggioRequired(aspc, asps.getPortType())) {
 			
-			if (modi == null || modi.getRichiesta() == null || modi.getRisposta() == null)
-				throw FaultCode.RICHIESTA_NON_VALIDA.toException(ModiErogazioniApiHelper.SICUREZZA_MESSAGGIO_NON_PRESENTE);
+			ModiErogazioniApiHelper.checkSezioniApplicabili(modi!=null ? modi.getRichiesta() : null, modi!=null ? modi.getRisposta() : null, erogazioneConf);
 			
 			boolean x509Required = ModISecurityUtils.isSicurezzaMessaggioRiferimentoX509Required(aspc, asps.getPortType());
 			
 			// **** richiesta ****
-			ModiErogazioniApiHelper.fillErogazioneRESTRichiestaProperties(modi, p, erogazioneConf, x509Required);
+			if(erogazioneConf.richiestaApplicabile) {
+				ModiErogazioniApiHelper.fillErogazioneRESTRichiestaProperties(modi, p, erogazioneConf, x509Required);
+			}
 			
 			// **** risposta ****
-			ModiErogazioniApiHelper.fillErogazioneRESTRispostaProperties(modi, p, erogazioneConf, x509Required);
+			if(erogazioneConf.rispostaApplicabile) {
+				ModiErogazioniApiHelper.fillErogazioneRESTRispostaProperties(modi, p, erogazioneConf, x509Required);
+			}
 		} else {
 			if (modi != null && (modi.getRichiesta() != null || modi.getRisposta() != null))
 				throw FaultCode.RICHIESTA_NON_VALIDA.toException(ModiErogazioniApiHelper.SICUREZZA_MESSAGGIO_NON_NECESSARIA);
@@ -2488,7 +2556,20 @@ public class ModiErogazioniApiHelper {
 			throw FaultCode.RICHIESTA_NON_VALIDA.toException(ModiErogazioniApiHelper.IMPOSSIBILE_ABILITARE_SICUREZZA);
 		}
 
+		ModiErogazioniApiHelper.checkSezioniApplicabili(modi.getRichiesta(), modi.getRisposta(), fruizioneConf);
+		
 		// **** richiesta ****
+		if(fruizioneConf.richiestaApplicabile) {
+			ModiErogazioniApiHelper.fillFruizioneRESTRichiestaProperties(modi, p, fruizioneConf, x509Required);
+		}
+		
+		// **** risposta ****
+		if(fruizioneConf.rispostaApplicabile) {
+			ModiErogazioniApiHelper.fillFruizioneRESTRispostaProperties(modi, p, fruizioneConf, x509Required);
+		}
+	}
+
+	private static void fillFruizioneRESTRichiestaProperties(FruizioneModIRest modi, ProtocolProperties p, FruizioneConf fruizioneConf, boolean x509Required) {
 		
 		FruizioneModIRestRichiestaSicurezzaMessaggio sicurezzaMessaggioRichiesta = modi.getRichiesta().getSicurezzaMessaggio();
 		
@@ -2707,8 +2788,9 @@ public class ModiErogazioniApiHelper {
 				p.addProperty(ModICostanti.MODIPA_PROFILO_SICUREZZA_OAUTH_KID, modi.getRichiesta().getOauth().getKid());
 			}
 		}
-		
-		// **** risposta ****
+	}
+
+	private static void fillFruizioneRESTRispostaProperties(FruizioneModIRest modi, ProtocolProperties p, FruizioneConf fruizioneConf, boolean x509Required) {
 		
 		FruizioneModIRestRispostaSicurezzaMessaggio sicurezzaMessaggioRisposta = modi.getRisposta().getSicurezzaMessaggio();
 		
@@ -2876,7 +2958,6 @@ public class ModiErogazioniApiHelper {
 				}
 			}
 		}
-		
 	}
 
 	private static void addInformazioniUtente(FruizioneModIRichiestaInformazioneUtente informazioniUtenteField, ProtocolProperties p, FruizioneConf fruizioneConf, String modalitaString, String valueString) {
@@ -3145,15 +3226,17 @@ public class ModiErogazioniApiHelper {
 		}
 		
 		if (ModISecurityUtils.isSicurezzaMessaggioRequired(aspc, asps.getPortType())) { 
-			if (modi == null || modi.getRichiesta() == null || modi.getRisposta() == null)
-				throw FaultCode.RICHIESTA_NON_VALIDA.toException(ModiErogazioniApiHelper.SICUREZZA_MESSAGGIO_NON_PRESENTE);
+			ModiErogazioniApiHelper.checkSezioniApplicabili(modi!=null ? modi.getRichiesta() : null, modi!=null ? modi.getRisposta() : null, erogazioneConf);
 			
+			// **** richiesta ****
+			if(erogazioneConf.richiestaApplicabile) {
+				ModiErogazioniApiHelper.fillErogazioneSOAPRichiestaProperties(modi, p, erogazioneConf);
+			}
 			
 			// **** risposta ****
-			ModiErogazioniApiHelper.fillErogazioneSOAPRichiestaProperties(modi, p, erogazioneConf);
-			
-			// **** risposta ****
-			ModiErogazioniApiHelper.fillErogazioneSOAPRispostaProperties(modi, p, erogazioneConf);
+			if(erogazioneConf.rispostaApplicabile) {
+				ModiErogazioniApiHelper.fillErogazioneSOAPRispostaProperties(modi, p, erogazioneConf);
+			}
 
 		} else {
 			if (modi != null && (modi.getRichiesta() != null || modi.getRisposta() != null))
@@ -3163,6 +3246,19 @@ public class ModiErogazioniApiHelper {
 		
 		if(modi!=null) {
 			ModiErogazioniApiHelper.fillErogazioneModIInfoGenerali(p, modi.getInformazioniGenerali());
+		}
+	}
+	
+	/**
+	 * Le sezioni a cui è applicabile la sicurezza messaggio dell'API devono essere presenti; 
+	 * una sezione non applicabile eventualmente indicata viene ignorata (non viene salvata, come avviene nella console)
+	 */
+	private static void checkSezioniApplicabili(Object richiesta, Object risposta, ErogazioneConf conf) {
+		if(conf.richiestaApplicabile && richiesta==null) {
+			throw FaultCode.RICHIESTA_NON_VALIDA.toException(ModiErogazioniApiHelper.SICUREZZA_MESSAGGIO_RICHIESTA_NON_PRESENTE);
+		}
+		if(conf.rispostaApplicabile && risposta==null) {
+			throw FaultCode.RICHIESTA_NON_VALIDA.toException(ModiErogazioniApiHelper.SICUREZZA_MESSAGGIO_RISPOSTA_NON_PRESENTE);
 		}
 	}
 	
@@ -3361,7 +3457,20 @@ public class ModiErogazioniApiHelper {
 			throw FaultCode.RICHIESTA_NON_VALIDA.toException(ModiErogazioniApiHelper.IMPOSSIBILE_ABILITARE_SICUREZZA);
 		}
 
+		ModiErogazioniApiHelper.checkSezioniApplicabili(modi.getRichiesta(), modi.getRisposta(), fruizioneConf);
+		
 		// **** richiesta ****
+		if(fruizioneConf.richiestaApplicabile) {
+			ModiErogazioniApiHelper.fillFruizioneSOAPRichiestaProperties(modi, p, fruizioneConf);
+		}
+		
+		// **** risposta ****
+		if(fruizioneConf.rispostaApplicabile) {
+			ModiErogazioniApiHelper.fillFruizioneSOAPRispostaProperties(modi, p);
+		}
+	}
+
+	private static void fillFruizioneSOAPRichiestaProperties(FruizioneModISoap modi, ProtocolProperties p, FruizioneConf fruizioneConf) {
 
 		FruizioneModISoapRichiestaSicurezzaMessaggio sicurezzaMessaggioRichiesta = modi.getRichiesta().getSicurezzaMessaggio();
 		
@@ -3531,9 +3640,9 @@ public class ModiErogazioniApiHelper {
 				p.addProperty(ModICostanti.MODIPA_PROFILO_SICUREZZA_OAUTH_KID, modi.getRichiesta().getOauth().getKid());
 			}
 		}
-		
-		
-		// **** risposta ****
+	}
+
+	private static void fillFruizioneSOAPRispostaProperties(FruizioneModISoap modi, ProtocolProperties p) {
 		
 		FruizioneModISoapRispostaSicurezzaMessaggio sicurezzaMessaggioRisposta = modi.getRisposta().getSicurezzaMessaggio();
 		
