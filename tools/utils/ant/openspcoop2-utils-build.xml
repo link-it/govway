@@ -52,6 +52,7 @@
 				<var name="skipJavaIncompatibleClassSecuritySignatureTest" value=""/>
 				<var name="skipJavaIncompatibleClassSecurityVerifyGoogleJWTTest" value=""/>
 				<var name="skipJavaIncompatibleClassSecurityEncryptTest" value=""/>
+				<var name="skipJavaIncompatibleClassSecurityJoseInteroperabilitaNimbusTest" value=""/>
 				<var name="skipJavaIncompatibleClassSecurityJsonVerifySignature" value=""/>
 				<var name="skipJavaIncompatibleClassSecurityAws" value=""/>
 				<var name="skipJavaIncompatibleClassSecurityAuth" value=""/>
@@ -82,6 +83,7 @@
 						<var name="skipJavaIncompatibleClassSecuritySignatureTest" value="**/SignatureTest.java"/>
 						<var name="skipJavaIncompatibleClassSecurityVerifyGoogleJWTTest" value="**/VerifyGoogleJWTTest.java"/>
 						<var name="skipJavaIncompatibleClassSecurityEncryptTest" value="**/EncryptTest.java"/>
+						<var name="skipJavaIncompatibleClassSecurityJoseInteroperabilitaNimbusTest" value="**/JoseInteroperabilitaNimbusTest.java"/>
 						<var name="skipJavaIncompatibleClassSecurityJsonVerifySignature" value="**/JsonVerifySignature.java"/>
 						<var name="skipJavaIncompatibleClassSecurityAws" value="**/aws/**/*.java"/>
 						<var name="skipJavaIncompatibleClassSecurityAuth" value="**/auth/**/*.java"/>
@@ -700,6 +702,7 @@
 					<param name="compile_src_openspcoop2.BUILD_EXCLUDES_4" value="${skipJavaIncompatibleClassSecurityEncryptTest}"/>
 					<param name="compile_src_openspcoop2.BUILD_EXCLUDES_5" value="${skipJavaIncompatibleClassSecurityAws}"/>
 					<param name="compile_src_openspcoop2.BUILD_EXCLUDES_6" value="${skipJavaIncompatibleClassSecurityAuth}"/>
+					<param name="compile_src_openspcoop2.BUILD_EXCLUDES_7" value="${skipJavaIncompatibleClassSecurityJoseInteroperabilitaNimbusTest}"/>
 					<param name="compile_src_openspcoop2.SRC_PREFIX" value="org/openspcoop2/utils/security"/>
 					<param name="compile_src_openspcoop2.PACKAGE" value="org.openspcoop2.utils.security"/>
 					<param name="compile_src_openspcoop2.DIST_DIR_NAME" value="utils"/>
