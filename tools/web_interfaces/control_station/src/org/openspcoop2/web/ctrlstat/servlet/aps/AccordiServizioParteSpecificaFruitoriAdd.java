@@ -834,7 +834,7 @@ public final class AccordiServizioParteSpecificaFruitoriAdd extends Action {
 			}
 
 			// Controlli sui campi immessi
-			boolean isOk = apsHelper.serviziFruitoriCheckData(TipoOperazione.ADD, soggettiList,
+			boolean isOk = apsHelper.serviziFruitoriCheckData(TipoOperazione.ADD,
 					strutsBean.id, "", "", null, "", "", strutsBean.idSoggettoFruitore,
 					strutsBean.endpointtype, strutsBean.url, strutsBean.nome, strutsBean.tipo,
 					strutsBean.user, strutsBean.password, strutsBean.initcont, strutsBean.urlpgk,

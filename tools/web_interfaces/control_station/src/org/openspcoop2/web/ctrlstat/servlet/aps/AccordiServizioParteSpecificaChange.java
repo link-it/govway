@@ -69,10 +69,12 @@ import org.openspcoop2.core.registry.beans.OperationSintetica;
 import org.openspcoop2.core.registry.beans.PortTypeSintetico;
 import org.openspcoop2.core.registry.constants.StatiAccordo;
 import org.openspcoop2.core.registry.constants.TipologiaServizio;
+import org.openspcoop2.core.registry.driver.DriverRegistroServiziNotFound;
 import org.openspcoop2.core.registry.driver.IDAccordoFactory;
 import org.openspcoop2.core.registry.driver.IDServizioFactory;
 import org.openspcoop2.core.registry.driver.ValidazioneStatoPackageException;
 import org.openspcoop2.core.registry.driver.db.IDAccordoDB;
+import org.openspcoop2.core.registry.driver.db.IDSoggettoDB;
 import org.openspcoop2.message.constants.ServiceBinding;
 import org.openspcoop2.protocol.engine.ProtocolFactoryManager;
 import org.openspcoop2.protocol.sdk.ProtocolException;
@@ -511,7 +513,20 @@ public final class AccordiServizioParteSpecificaChange extends Action {
 						attuale = listaIdAPI.remove(remove);
 					}
 				}
-				
+				if(attuale==null) {
+					// L'API attuale potrebbe non essere presente nella lista (soggetta al limite 'showAllResult' e quindi potenzialmente troncata):
+					// la si cerca con gli stessi filtri restringendo la ricerca al suo nome. Senza di essa la maschera non mostrerebbe la selezione della nuova API.
+					List<IDAccordoDB> listaApiAttuale = AccordiServizioParteSpecificaUtilities.getListaIdAPI(tipoProtocollo, userLogin, apsCore, apsHelper, oldIDAccodo, oldIDAccodo.getNome());
+					if(listaApiAttuale!=null) {
+						for (IDAccordoDB idAccordoCheck : listaApiAttuale) {
+							if(idAccordoCheck.equals(oldIDAccodo)) {
+								attuale = idAccordoCheck;
+								break;
+							}
+						}
+					}
+				}
+
 				if(attuale!=null) {
 					accordiList = new String[listaIdAPI.size()+1];
 					accordiListLabel = new String[listaIdAPI.size()+1];
@@ -676,7 +691,8 @@ public final class AccordiServizioParteSpecificaChange extends Action {
 			}
 			
 			// calcolo soggetti compatibili con accordi
-			List<Soggetto> list = null;
+			List<IDSoggettoDB> list = null; // per la select vengono letti solamente id, tipo e nome dei soggetti (senza connettore)
+			SoggettiErogatoriCompatibili soggettiErogatoriCompatibili = null; // utilizzato nel controllo dei dati solamente in caso di cambio erogatore
 			String nuovoTipoSoggettoErogatore = null;
 			String nuovoNomeSoggettoErogatore = null;
 			if(cambiaErogatore) {
@@ -711,14 +727,25 @@ public final class AccordiServizioParteSpecificaChange extends Action {
 				}
 				
 				if(apsCore.isVisioneOggettiGlobale(userLogin)){
-					list = soggettiCore.soggettiRegistroList(null, searchSoggetti);
+					list = soggettiCore.idSoggettiRegistroListConId(null, searchSoggetti);
 				}else{
-					list = soggettiCore.soggettiRegistroList(userLogin, searchSoggetti);
+					list = soggettiCore.idSoggettiRegistroListConId(userLogin, searchSoggetti);
 				}
+				
+				// Criterio con cui viene calcolata la lista dei nuovi soggetti erogatori (stessi filtri, visibilita' ed esclusioni),
+				// utilizzato nel controllo dei dati per verificare il soggetto erogatore indicato tramite query puntuale
+				// invece che cercandolo nella lista, soggetta al limite 'showAllResult' e quindi potenzialmente troncata.
+				soggettiErogatoriCompatibili = new SoggettiErogatoriCompatibili(
+						apsCore.isVisioneOggettiGlobale(userLogin) ? null : userLogin, 
+						searchSoggetti);
+				if(gestioneFruitoriSoggettiErogatoriEscludiSoggettoFruitore) {
+					soggettiErogatoriCompatibili.escludiSoggetto(new IDSoggetto(tipoSoggettoFruitore, nomeSoggettoFruitore));
+				}
+				soggettiErogatoriCompatibili.escludiSoggetto(new IDSoggetto(asps.getTipoSoggettoErogatore(), asps.getNomeSoggettoErogatore())); // erogatore attuale
 				
 				if(gestioneFruitoriSoggettiErogatoriEscludiSoggettoFruitore && list!=null && !list.isEmpty()) {
 					for (int i = 0; i < list.size(); i++) {
-						Soggetto soggettoCheck = list.get(i);
+						IDSoggettoDB soggettoCheck = list.get(i);
 						if(soggettoCheck.getTipo().equals(tipoSoggettoFruitore) && soggettoCheck.getNome().equals(nomeSoggettoFruitore)) {
 							list.remove(i);
 							break;
@@ -728,7 +755,7 @@ public final class AccordiServizioParteSpecificaChange extends Action {
 				if(list!=null && !list.isEmpty()) {
 					long idErogatore = asps.getIdSoggetto();
 					for (int i = 0; i < list.size(); i++) {
-						Soggetto soggettoCheck = list.get(i);
+						IDSoggettoDB soggettoCheck = list.get(i);
 						if(idErogatore == soggettoCheck.getId().longValue()) {
 							list.remove(i);
 							break;
@@ -757,13 +784,10 @@ public final class AccordiServizioParteSpecificaChange extends Action {
 							ForwardParams.CHANGE());
 				}
 			}
-			else {
-				if(apsCore.isVisioneOggettiGlobale(userLogin)){
-					list = soggettiCore.soggettiRegistroList(null, new ConsoleSearch(true));
-				}else{
-					list = soggettiCore.soggettiRegistroList(userLogin, new ConsoleSearch(true));
-				}
-			}
+			// else: senza cambio erogatore la lista dei soggetti non viene calcolata. In modifica (TipoOperazione.CHANGE)
+			// addServiziToDati la utilizza solamente nel cambio erogatore, addServiziToDatiAsHidden non la utilizza
+			// e il controllo dei dati non la richiede. In precedenza si caricavano tutti i soggetti senza filtri
+			// (fino al limite 'showAllResult', con lettura del connettore per ogni soggetto).
 			
 			if (list!=null && !list.isEmpty()) {
 				List<String> soggettiListTmp = new ArrayList<>();
@@ -772,7 +796,7 @@ public final class AccordiServizioParteSpecificaChange extends Action {
 					soggettiListTmp.add("");
 					soggettiListLabelTmp.add("-");
 				}
-				for (Soggetto soggetto : list) {
+				for (IDSoggettoDB soggetto : list) {
 					if(tipiSoggettiCompatibiliAccordo.contains(soggetto.getTipo())){
 						String idS = soggetto.getId().toString(); 
 						soggettiListTmp.add(idS);
@@ -785,6 +809,28 @@ public final class AccordiServizioParteSpecificaChange extends Action {
 				}
 				soggettiList = soggettiListTmp.toArray(new String[1]);
 				soggettiListLabel = soggettiListLabelTmp.toArray(new String[1]);
+			}
+			if(cambiaErogatore && nuovoNomeSoggettoErogatore==null && provider!=null && !"".equals(provider)) {
+				// Il nuovo soggetto erogatore indicato non e' presente nella lista (soggetta al limite 'showAllResult' e quindi potenzialmente troncata):
+				// lo si legge puntualmente. La sua compatibilita' viene comunque verificata nel controllo dei dati.
+				try {
+					Soggetto soggettoProvider = soggettiCore.getSoggettoRegistro(Long.parseLong(provider));
+					nuovoTipoSoggettoErogatore = soggettoProvider.getTipo();
+					nuovoNomeSoggettoErogatore = soggettoProvider.getNome();
+					// lo si aggiunge alla lista, in modo che la maschera di conferma ne visualizzi la label
+					List<String> soggettiListTmp = new ArrayList<>();
+					List<String> soggettiListLabelTmp = new ArrayList<>();
+					if(soggettiList!=null) {
+						soggettiListTmp.addAll(java.util.Arrays.asList(soggettiList));
+						soggettiListLabelTmp.addAll(java.util.Arrays.asList(soggettiListLabel));
+					}
+					soggettiListTmp.add(provider);
+					soggettiListLabelTmp.add(apsHelper.getLabelNomeSoggetto(tipoProtocollo, nuovoTipoSoggettoErogatore, nuovoNomeSoggettoErogatore));
+					soggettiList = soggettiListTmp.toArray(new String[1]);
+					soggettiListLabel = soggettiListLabelTmp.toArray(new String[1]);
+				}catch(NumberFormatException | DriverRegistroServiziNotFound e) {
+					// ignore: il controllo dei dati segnalera' il soggetto come non autorizzato ad erogare
+				}
 			}
 
 			nomeSoggettoErogatore = asps.getNomeSoggettoErogatore();
@@ -1498,8 +1544,10 @@ public final class AccordiServizioParteSpecificaChange extends Action {
 			}
 			
 			// Controlli sui campi immessi
-			boolean isOk = apsHelper.serviziCheckData(tipoOp, soggettiList,
-					accordiList, asps.getNome(), asps.getTipo(), asps.getVersione(),
+			boolean isOk = apsHelper.serviziCheckData(tipoOp, soggettiErogatoriCompatibili,
+					AccordiServizioParteSpecificaUtilities.getAccordiCompatibili(accordiList, tipoProtocollo, userLogin, apsCore, apsHelper, 
+							idAccordoFactory.getIDAccordoFromUri(asps.getAccordoServizioParteComune())), // l'API attuale resta valida anche se incompleta
+					asps.getNome(), asps.getTipo(), asps.getVersione(),
 					nomeservizio, tiposervizio, provider,
 					nomeSoggettoErogatore, tipoSoggettoErogatore, accordo, serviceBinding, 
 					servcorr, endpointtype, url, nome, tipo, user, password,

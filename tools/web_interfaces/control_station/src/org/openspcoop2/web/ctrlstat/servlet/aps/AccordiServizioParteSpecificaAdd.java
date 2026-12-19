@@ -752,7 +752,7 @@ public final class AccordiServizioParteSpecificaAdd extends Action {
 			boolean erogazioneIsSupportatoAutenticazioneSoggetti = soggettiCore.isSupportatoAutenticazioneSoggetti(strutsBean.tipoProtocollo);
 
 			// calcolo soggetti compatibili con accordi
-			List<Soggetto> listSoggetti = null;
+			List<IDSoggettoDB> listSoggetti = null; // per le select vengono letti solamente id, tipo e nome dei soggetti (senza connettore)
 			ConsoleSearch searchSoggetti = new ConsoleSearch(true);
 			searchSoggetti.addFilter(Liste.SOGGETTI, Filtri.FILTRO_PROTOCOLLO, strutsBean.tipoProtocollo);
 			boolean gestioneFruitoriSoggettiErogatoriEscludiSoggettoFruitore = false;
@@ -782,7 +782,7 @@ public final class AccordiServizioParteSpecificaAdd extends Action {
 					IDSoggetto idSoggettoSelezionato = soggettiCore.convertSoggettoSelezionatoToID(apsHelper.getSoggettoMultitenantSelezionato());
 					listSoggetti = new ArrayList<>();
 					try {
-						listSoggetti.add(soggettiCore.getSoggettoRegistro(idSoggettoSelezionato));
+						listSoggetti.add(soggettiCore.convertToIDSoggettoDB(soggettiCore.getSoggettoRegistro(idSoggettoSelezionato)));
 					}catch(DriverRegistroServiziNotFound notFound) {
 						// ignore
 					}
@@ -790,9 +790,9 @@ public final class AccordiServizioParteSpecificaAdd extends Action {
 			}
 			if(listSoggetti==null) {
 				if(apsCore.isVisioneOggettiGlobale(userLogin)){
-					listSoggetti = soggettiCore.soggettiRegistroList(null, searchSoggetti);
+					listSoggetti = soggettiCore.idSoggettiRegistroListConId(null, searchSoggetti);
 				}else{
-					listSoggetti = soggettiCore.soggettiRegistroList(userLogin, searchSoggetti);
+					listSoggetti = soggettiCore.idSoggettiRegistroListConId(userLogin, searchSoggetti);
 				}
 			}
 			
@@ -822,7 +822,7 @@ public final class AccordiServizioParteSpecificaAdd extends Action {
 			if (!listSoggetti.isEmpty()) {
 				List<String> soggettiListTmp = new ArrayList<>();
 				List<String> soggettiListLabelTmp = new ArrayList<>();
-				for (Soggetto soggetto : listSoggetti) {
+				for (IDSoggettoDB soggetto : listSoggetti) {
 					soggettiListTmp.add(soggetto.getId().toString());
 					soggettiListLabelTmp.add(apsHelper.getLabelNomeSoggetto(strutsBean.tipoProtocollo, soggetto.getTipo() , soggetto.getNome()));
 				}
@@ -858,12 +858,12 @@ public final class AccordiServizioParteSpecificaAdd extends Action {
 					searchSoggetti = new ConsoleSearch(true);
 					searchSoggetti.addFilter(Liste.SOGGETTI, Filtri.FILTRO_PROTOCOLLO, strutsBean.tipoProtocollo);
 					if(apsCore.isVisioneOggettiGlobale(userLogin)){
-						listSoggetti = soggettiCore.soggettiRegistroList(null, searchSoggetti);
+						listSoggetti = soggettiCore.idSoggettiRegistroListConId(null, searchSoggetti);
 					}else{
-						listSoggetti = soggettiCore.soggettiRegistroList(userLogin, searchSoggetti);
+						listSoggetti = soggettiCore.idSoggettiRegistroListConId(userLogin, searchSoggetti);
 					}
 					
-					for (Soggetto soggetto : listSoggetti) {
+					for (IDSoggettoDB soggetto : listSoggetti) {
 						soggettiListTmp.add(soggetto.getId().toString());
 						soggettiListLabelTmp.add(apsHelper.getLabelNomeSoggetto(strutsBean.tipoProtocollo, soggetto.getTipo() , soggetto.getNome()));
 					}
@@ -878,14 +878,14 @@ public final class AccordiServizioParteSpecificaAdd extends Action {
 			
 
 			// calcolo soggetti fruitori
-			List<Soggetto> listFruitori = null;
+			List<IDSoggettoDB> listFruitori = null;
 			if(gestioneFruitori) {
 				
 				if(apsHelper.isSoggettoMultitenantSelezionato()) {
 					IDSoggetto idSoggettoSelezionato = soggettiCore.convertSoggettoSelezionatoToID(apsHelper.getSoggettoMultitenantSelezionato());
 					listFruitori = new ArrayList<>();
 					try {
-						listFruitori.add(soggettiCore.getSoggettoRegistro(idSoggettoSelezionato));
+						listFruitori.add(soggettiCore.convertToIDSoggettoDB(soggettiCore.getSoggettoRegistro(idSoggettoSelezionato)));
 					}catch(DriverRegistroServiziNotFound notFound) {
 						// ignore
 					}
@@ -895,16 +895,16 @@ public final class AccordiServizioParteSpecificaAdd extends Action {
 					searchSoggettiFruitori.addFilter(Liste.SOGGETTI, Filtri.FILTRO_PROTOCOLLO, strutsBean.tipoProtocollo);
 					searchSoggettiFruitori.addFilter(Liste.SOGGETTI, Filtri.FILTRO_DOMINIO, SoggettiCostanti.SOGGETTO_DOMINIO_OPERATIVO_VALUE);
 					if(apsCore.isVisioneOggettiGlobale(userLogin)){
-						listFruitori = soggettiCore.soggettiRegistroList(null, searchSoggettiFruitori);
+						listFruitori = soggettiCore.idSoggettiRegistroListConId(null, searchSoggettiFruitori);
 					}else{
-						listFruitori = soggettiCore.soggettiRegistroList(userLogin, searchSoggettiFruitori);
+						listFruitori = soggettiCore.idSoggettiRegistroListConId(userLogin, searchSoggettiFruitori);
 					}
 				}
 				
 				if (!listFruitori.isEmpty()) {
 					List<String> soggettiListTmp = new ArrayList<>();
 					List<String> soggettiListLabelTmp = new ArrayList<>();
-					for (Soggetto soggetto : listFruitori) {
+					for (IDSoggettoDB soggetto : listFruitori) {
 						soggettiListTmp.add(soggetto.getId().toString());
 						soggettiListLabelTmp.add(apsHelper.getLabelNomeSoggetto(strutsBean.tipoProtocollo, soggetto.getTipo() , soggetto.getNome()));
 					}
@@ -939,7 +939,7 @@ public final class AccordiServizioParteSpecificaAdd extends Action {
 					strutsBean.tipoSoggettoFruitore = soggetto.getTipo();
 				}
 				else {
-					Soggetto soggetto = listFruitori.get(0);
+					IDSoggettoDB soggetto = listFruitori.get(0);
 					strutsBean.providerSoggettoFruitore = soggetto.getId()+"";
 					strutsBean.nomeSoggettoFruitore = soggetto.getNome();
 					strutsBean.tipoSoggettoFruitore = soggetto.getTipo();
@@ -949,7 +949,7 @@ public final class AccordiServizioParteSpecificaAdd extends Action {
 			if(gestioneFruitoriSoggettiErogatoriEscludiSoggettoFruitore) {
 				boolean found = false;
 				for (int i = 0; i < listSoggetti.size(); i++) {
-					Soggetto soggettoCheck = listSoggetti.get(i);
+					IDSoggettoDB soggettoCheck = listSoggetti.get(i);
 					if(soggettoCheck.getTipo().equals(strutsBean.tipoSoggettoFruitore) && soggettoCheck.getNome().equals(strutsBean.nomeSoggettoFruitore)) {
 						listSoggetti.remove(i);
 						found = true;
@@ -982,7 +982,7 @@ public final class AccordiServizioParteSpecificaAdd extends Action {
 					// aggiorno soggetti
 					List<String> soggettiListTmp = new ArrayList<>();
 					List<String> soggettiListLabelTmp = new ArrayList<>();
-					for (Soggetto soggetto : listSoggetti) {
+					for (IDSoggettoDB soggetto : listSoggetti) {
 						soggettiListTmp.add(soggetto.getId().toString());
 						soggettiListLabelTmp.add(apsHelper.getLabelNomeSoggetto(strutsBean.tipoProtocollo, soggetto.getTipo() , soggetto.getNome()));
 					}
@@ -992,7 +992,18 @@ public final class AccordiServizioParteSpecificaAdd extends Action {
 				}
 			}
 			
-			
+			// Criterio con cui e' stata calcolata la lista dei soggetti erogatori (stessi filtri, visibilita' ed esclusioni),
+			// utilizzato nel controllo dei dati per verificare il soggetto erogatore indicato tramite query puntuale
+			// invece che cercandolo nella lista, soggetta al limite 'showAllResult' e quindi potenzialmente troncata.
+			SoggettiErogatoriCompatibili soggettiErogatoriCompatibili = new SoggettiErogatoriCompatibili(
+					apsCore.isVisioneOggettiGlobale(userLogin) ? null : userLogin, 
+					searchSoggetti);
+			if(gestioneErogatori && apsHelper.isSoggettoMultitenantSelezionato()) {
+				soggettiErogatoriCompatibili.setSoggettoUnicoAmmesso(soggettiCore.convertSoggettoSelezionatoToID(apsHelper.getSoggettoMultitenantSelezionato()));
+			}
+			if(gestioneFruitoriSoggettiErogatoriEscludiSoggettoFruitore) {
+				soggettiErogatoriCompatibili.escludiSoggetto(new IDSoggetto(strutsBean.tipoSoggettoFruitore, strutsBean.nomeSoggettoFruitore));
+			}
 			
 
 			if ((strutsBean.provider != null) && !strutsBean.provider.equals("")) {
@@ -1002,7 +1013,7 @@ public final class AccordiServizioParteSpecificaAdd extends Action {
 				strutsBean.tipoSoggettoErogatore = soggetto.getTipo();
 			} else {
 				if(soggettoReferente != null ){
-					for (Soggetto soggettoCheck : listSoggetti) {
+					for (IDSoggettoDB soggettoCheck : listSoggetti) {
 						if(soggettoCheck.getTipo().equals(soggettoReferente.getTipo()) && soggettoCheck.getNome().equals(soggettoReferente.getNome())) {
 							strutsBean.provider = idReferente + "";
 							strutsBean.nomeSoggettoErogatore = soggettoReferente.getNome();
@@ -1017,7 +1028,7 @@ public final class AccordiServizioParteSpecificaAdd extends Action {
 						&&
 						( (gestioneErogatori || gestioneFruitori) && listSoggetti!=null && !listSoggetti.isEmpty()) 
 					){
-					Soggetto soggetto = listSoggetti.get(0);
+					IDSoggettoDB soggetto = listSoggetti.get(0);
 					strutsBean.provider = soggetto.getId() + "";
 					strutsBean.nomeSoggettoErogatore = soggetto.getNome();
 					strutsBean.tipoSoggettoErogatore = soggetto.getTipo();
@@ -1632,8 +1643,9 @@ public final class AccordiServizioParteSpecificaAdd extends Action {
 			}
 
 			// Controlli sui campi immessi
-			boolean isOk = apsHelper.serviziCheckData(tipoOp, soggettiList,
-					accordiList, strutsBean.nomeservizio, strutsBean.tiposervizio, 
+			boolean isOk = apsHelper.serviziCheckData(tipoOp, soggettiErogatoriCompatibili,
+					AccordiServizioParteSpecificaUtilities.getAccordiCompatibili(accordiList, strutsBean.tipoProtocollo, userLogin, apsCore, apsHelper, null),
+					strutsBean.nomeservizio, strutsBean.tiposervizio, 
 					(strutsBean.versione!=null && !"".equals(strutsBean.versione)) ? Integer.parseInt(strutsBean.versione) : 1,
 					strutsBean.nomeservizio, strutsBean.tiposervizio, strutsBean.provider,
 					strutsBean.nomeSoggettoErogatore, strutsBean.tipoSoggettoErogatore,

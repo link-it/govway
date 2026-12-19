@@ -32,11 +32,13 @@ import org.govway.struts.action.Action;
 import org.govway.struts.action.ActionForm;
 import org.govway.struts.action.ActionForward;
 import org.govway.struts.action.ActionMapping;
+import org.openspcoop2.core.commons.Filtri;
+import org.openspcoop2.core.commons.Liste;
 import org.openspcoop2.core.id.IDSoggetto;
 import org.openspcoop2.core.registry.AccordoCooperazione;
 import org.openspcoop2.core.registry.AccordoCooperazionePartecipanti;
 import org.openspcoop2.core.registry.IdSoggetto;
-import org.openspcoop2.core.registry.Soggetto;
+import org.openspcoop2.core.registry.driver.db.IDSoggettoDB;
 import org.openspcoop2.web.ctrlstat.core.ControlStationCore;
 import org.openspcoop2.web.ctrlstat.core.ConsoleSearch;
 import org.openspcoop2.web.ctrlstat.servlet.GeneralHelper;
@@ -118,13 +120,16 @@ public final class AccordiCooperazionePartecipantiAdd extends Action {
 			partecipantiNonInseriti.add("-");
 			partecipantiNonInseritiLabels.add("-");
 
-			List<Soggetto> soggetti = null;
+			List<IDSoggettoDB> soggetti = null; // per la select vengono letti solamente id, tipo e nome dei soggetti (senza connettore)
+			ConsoleSearch searchSoggetti = new ConsoleSearch(true);
+			// filtro sul protocollo applicato nella query: altrimenti, filtrando solamente in seguito sul tipo, i soggetti del protocollo potrebbero non rientrare nel numero massimo di elementi letti ('showAllResult')
+			searchSoggetti.addFilter(Liste.SOGGETTI, Filtri.FILTRO_PROTOCOLLO, protocollo);
 			if(acCore.isVisioneOggettiGlobale(userLogin)){
-				soggetti = soggettiCore.soggettiRegistroList(null, new ConsoleSearch(true));
+				soggetti = soggettiCore.idSoggettiRegistroListConId(null, searchSoggetti);
 			}else{
-				soggetti = soggettiCore.soggettiRegistroList(userLogin, new ConsoleSearch(true));
+				soggetti = soggettiCore.idSoggettiRegistroListConId(userLogin, searchSoggetti);
 			}
-			for (Soggetto sogg : soggetti) {
+			for (IDSoggettoDB sogg : soggetti) {
 				String s = sogg.getTipo()+"/"+sogg.getNome();
 				if(!tmpInseriti.contains(s) &&
 					tipiSoggettiCompatibiliAccordo.contains(sogg.getTipo())) {

@@ -326,6 +326,10 @@ public class ApplicativiApiHelper {
 		// *** Invocazione Porta ***
 		InvocazionePorta invocazionePorta = new InvocazionePorta();
 		List<Credenziali> credenziali = credenzialiFromAuth(applicativo.getCredenziali(), keyInfo);
+		if(credenziali==null) {
+			// evita un NullPointerException (errore 500) quando le credenziali non vengono fornite
+			throw FaultCode.RICHIESTA_NON_VALIDA.toException("Credenziali dell'applicativo non indicate");
+		}
 
 		invocazionePorta.getCredenzialiList().addAll(credenziali);
 		

@@ -63,7 +63,6 @@ import org.openspcoop2.core.id.IDSoggetto;
 import org.openspcoop2.core.mapping.DBMappingUtils;
 import org.openspcoop2.core.mapping.MappingFruizionePortaDelegata;
 import org.openspcoop2.core.mvc.properties.utils.DBPropertiesUtils;
-import org.openspcoop2.core.registry.Fruitore;
 import org.openspcoop2.core.registry.constants.RuoloTipologia;
 import org.openspcoop2.core.registry.driver.IDServizioFactory;
 import org.openspcoop2.web.ctrlstat.core.AutorizzazioneUtilities;
@@ -71,7 +70,6 @@ import org.openspcoop2.web.ctrlstat.core.ControlStationCore;
 import org.openspcoop2.web.ctrlstat.core.ConsoleSearch;
 import org.openspcoop2.web.ctrlstat.driver.DriverControlStationDB;
 import org.openspcoop2.web.ctrlstat.driver.DriverControlStationException;
-import org.openspcoop2.web.ctrlstat.servlet.aps.AccordiServizioParteSpecificaCore;
 import org.openspcoop2.web.lib.mvc.BinaryParameter;
 import org.openspcoop2.web.lib.mvc.ServletUtils;
 
@@ -601,22 +599,13 @@ public class PorteDelegateCore extends ControlStationCore {
 			if(list!=null && !list.isEmpty()) {
 				for (IDServizio idServizio : list) {
 					
-					AccordiServizioParteSpecificaCore aspsCore = new AccordiServizioParteSpecificaCore(this);
-					Long idS = aspsCore.getIdAccordoServizioParteSpecifica(con, idServizio);
-					ConsoleSearch s = new ConsoleSearch(true);
-					List<Fruitore> listFruitori = aspsCore.serviziFruitoriList(con, idS, s);
-					if(listFruitori!=null && !listFruitori.isEmpty()) {
-					
-						for (Fruitore fruitore : listFruitori) {
-							IDSoggetto idSoggettoFruitore = new IDSoggetto(fruitore.getTipo(), fruitore.getNome());
-							List<MappingFruizionePortaDelegata> lPD = DBMappingUtils.mappingFruizionePortaDelegataList(con, this.tipoDB, idSoggettoFruitore, idServizio, false);
-							if(lPD!=null && !lPD.isEmpty()) {
-								for (MappingFruizionePortaDelegata mapping : lPD) {
-									fill(nomeAzione, mapping, listInUtilizzo);
-								}
-							}
+					// mapping di tutte le fruizioni del servizio con un'unica query e senza limite
+					// (in precedenza si leggeva l'elenco dei fruitori, soggetto al limite 'showAllResult', e poi i mapping di ognuno)
+					List<MappingFruizionePortaDelegata> lPD = DBMappingUtils.mappingFruizionePortaDelegataListByServizio(con, this.tipoDB, idServizio);
+					if(lPD!=null && !lPD.isEmpty()) {
+						for (MappingFruizionePortaDelegata mapping : lPD) {
+							fill(nomeAzione, mapping, listInUtilizzo);
 						}
-						
 					}
 				}
 			}
@@ -655,31 +644,22 @@ public class PorteDelegateCore extends ControlStationCore {
 			if(list!=null && !list.isEmpty()) {
 				for (IDServizio idServizio : list) {
 					
-					AccordiServizioParteSpecificaCore aspsCore = new AccordiServizioParteSpecificaCore(this);
-					Long idS = aspsCore.getIdAccordoServizioParteSpecifica(con, idServizio);
-					ConsoleSearch s = new ConsoleSearch(true);
-					List<Fruitore> listFruitori = aspsCore.serviziFruitoriList(con, idS, s);
-					if(listFruitori!=null && !listFruitori.isEmpty()) {
-					
-						for (Fruitore fruitore : listFruitori) {
-							IDSoggetto idSoggettoFruitore = new IDSoggetto(fruitore.getTipo(), fruitore.getNome());
-							List<MappingFruizionePortaDelegata> lPD = DBMappingUtils.mappingFruizionePortaDelegataList(con, this.tipoDB, idSoggettoFruitore, idServizio, false);
-							if(lPD!=null && !lPD.isEmpty()) {
-								for (MappingFruizionePortaDelegata mapping : lPD) {
-									if(mapping.isDefault()) {
-										if(addDefault) {
-											listMappingDefault.add(mapping);
-										}
-									}
-									else {
-										if(addNotDefault) {
-											listMappingDefault.add(mapping);
-										}
-									}
+					// mapping di tutte le fruizioni del servizio con un'unica query e senza limite
+					// (in precedenza si leggeva l'elenco dei fruitori, soggetto al limite 'showAllResult', e poi i mapping di ognuno)
+					List<MappingFruizionePortaDelegata> lPD = DBMappingUtils.mappingFruizionePortaDelegataListByServizio(con, this.tipoDB, idServizio);
+					if(lPD!=null && !lPD.isEmpty()) {
+						for (MappingFruizionePortaDelegata mapping : lPD) {
+							if(mapping.isDefault()) {
+								if(addDefault) {
+									listMappingDefault.add(mapping);
+								}
+							}
+							else {
+								if(addNotDefault) {
+									listMappingDefault.add(mapping);
 								}
 							}
 						}
-						
 					}
 				}
 			}

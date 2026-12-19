@@ -1697,6 +1697,12 @@ implements IDriverConfigurazioneGet, IDriverConfigurazioneCRUD, IDriverWS, IMoni
 		return this.serviziApplicativiDriver.soggettiServizioApplicativoList(idSoggetto, superuser, credenziale, appId, tipoSA, 
 				bothSslAndToken, tokenPolicy, tokenPolicyOR);
 	}
+	public List<IDServizioApplicativoDB> serviziApplicativiListByTipiSoggetto(List<String> tipiSoggetto, Map<String, Long> idSoggettiOutput,
+			String superuser,CredenzialeTipo credenziale, Boolean appId, String tipoSA, 
+			boolean bothSslAndToken, String tokenPolicy, boolean tokenPolicyOR) throws DriverConfigurazioneException {
+		return this.serviziApplicativiDriver.serviziApplicativiListByTipiSoggetto(tipiSoggetto, idSoggettiOutput, superuser, credenziale, appId, tipoSA, 
+				bothSslAndToken, tokenPolicy, tokenPolicyOR);
+	}
 	
 	public List<ServizioApplicativo> soggettiServizioApplicativoList(String superuser, ISearch ricerca) throws DriverConfigurazioneException {
 		return this.serviziApplicativiSearchDriver.soggettiServizioApplicativoList(superuser, ricerca);

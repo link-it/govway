@@ -192,9 +192,11 @@ import org.openspcoop2.web.ctrlstat.plugins.servlet.ServletExtendedConnettoreUti
 import org.openspcoop2.web.ctrlstat.servlet.ConsoleHelper;
 import org.openspcoop2.web.ctrlstat.servlet.apc.AccordiServizioParteComuneCostanti;
 import org.openspcoop2.web.ctrlstat.servlet.apc.AccordiServizioParteComuneUtilities;
+import org.openspcoop2.web.ctrlstat.servlet.aps.AccordiCompatibili;
 import org.openspcoop2.web.ctrlstat.servlet.aps.AccordiServizioParteSpecificaCore;
 import org.openspcoop2.web.ctrlstat.servlet.aps.AccordiServizioParteSpecificaCostanti;
 import org.openspcoop2.web.ctrlstat.servlet.aps.AccordiServizioParteSpecificaUtilities;
+import org.openspcoop2.web.ctrlstat.servlet.aps.SoggettiErogatoriCompatibili;
 import org.openspcoop2.web.ctrlstat.servlet.aps.erogazioni.ErogazioniCostanti;
 import org.openspcoop2.web.ctrlstat.servlet.config.ConfigurazioneCore;
 import org.openspcoop2.web.ctrlstat.servlet.config.ConfigurazioneCostanti;
@@ -548,24 +550,23 @@ public class ErogazioniApiHelper {
 	
 	public static final void serviziUpdateCheckData(AccordoServizioParteComuneSintetico as, AccordoServizioParteSpecifica asps, boolean isErogazione, ErogazioniEnv env) throws Exception {
 		
-		 // Determino i soggetti compatibili
-        ConsoleSearch searchSoggetti = new ConsoleSearch(true);
-		searchSoggetti.addFilter(Liste.SOGGETTI, Filtri.FILTRO_PROTOCOLLO, env.tipo_protocollo);
-		String[] soggettiCompatibili = env.soggettiCore.soggettiRegistroList(null, searchSoggetti).stream()
-				.map( s -> s.getId().toString())
-				.toArray(String[]::new);
+		// I soggetti erogatori compatibili non vengono calcolati: in aggiornamento il soggetto erogatore non cambia
+		// e il controllo dei dati non ne verifica la compatibilita' (verifica effettuata solamente in creazione o cambio erogatore).
 		
 		// Determino la lista Api
 		// l'API attuale dell'erogazione/fruizione resta valida anche se nel frattempo risulta incompleta (es. fasi degli scambi asincroni PDND)
+		IDAccordo apiAttuale = env.idAccordoFactory.getIDAccordoFromUri(asps.getAccordoServizioParteComune());
 		String[] accordiList = AccordiServizioParteSpecificaUtilities.getListaIdAPI(
 				env.tipo_protocollo,
 				env.userLogin,
 				env.apsCore, 
 				env.apsHelper,
-				env.idAccordoFactory.getIDAccordoFromUri(asps.getAccordoServizioParteComune())
+				apiAttuale
 			).stream()
     		.map( a -> a.getId().toString() )
     		.toArray(String[]::new);
+		AccordiCompatibili accordiCompatibili = AccordiServizioParteSpecificaUtilities.getAccordiCompatibili(accordiList, 
+				env.tipo_protocollo, env.userLogin, env.apsCore, env.apsHelper, apiAttuale);
 		
 
 		// Determino l'erogatore
@@ -714,8 +715,8 @@ public class ErogazioniApiHelper {
 				
         if (! env.apsHelper.serviziCheckData(            		
         		TipoOperazione.CHANGE,
-        		soggettiCompatibili,		
-        		accordiList, 		 		
+        		null, // soggettiErogatoriCompatibili: non utilizzato in aggiornamento		
+        		accordiCompatibili, 		 		
         		oldId.getNome(),		//asps.getNome(),				// oldnome
         		oldId.getTipo(),		//asps.getTipo(),				// oldtipo
         		oldId.getVersione(),	//asps.getVersione(),			// oldversione
@@ -1270,16 +1271,12 @@ public class ErogazioniApiHelper {
 			searchSoggetti.addFilter(Liste.SOGGETTI, Filtri.FILTRO_DOMINIO, SoggettiCostanti.SOGGETTO_DOMINIO_OPERATIVO_VALUE);
 		}
 		
-		List<Soggetto> listSoggetti = env.soggettiCore.soggettiRegistroList(null, searchSoggetti);
-		
-		final boolean escludiFruitore = fruizioniEscludiSoggettoFruitore;
-		String[] soggettiCompatibili = listSoggetti.stream()
-				.filter( s -> generaPortaApplicativa || ( !escludiFruitore || (s.getId().longValue() != fruitore.get().getId().longValue()) ) )
-				.map( s -> s.getId().toString())
-				.toArray(String[]::new);
-		
-		if (soggettiCompatibili.length == 0) {
-			throw FaultCode.RICHIESTA_NON_VALIDA.toException("Non ci sono soggetti compatibili per erogare il servizio");
+		// Criterio con cui vengono determinati i soggetti erogatori compatibili: la verifica del soggetto erogatore indicato
+		// viene effettuata nel controllo dei dati tramite query puntuale, invece che cercandolo nella lista dei soggetti
+		// soggetta al limite 'showAllResult' e quindi potenzialmente troncata.
+		SoggettiErogatoriCompatibili soggettiErogatoriCompatibili = new SoggettiErogatoriCompatibili(null, searchSoggetti);
+		if(!generaPortaApplicativa && fruizioniEscludiSoggettoFruitore) {
+			soggettiErogatoriCompatibili.escludiSoggetto(new IDSoggetto(fruitore.get().getTipo(), fruitore.get().getNome()));
 		}
 		
 		
@@ -1515,8 +1512,8 @@ public class ErogazioniApiHelper {
 		
         if (! env.apsHelper.serviziCheckData(            		
         		tipoOp,
-        		soggettiCompatibili,		
-        		accordiList, 		 		
+        		soggettiErogatoriCompatibili,		
+        		AccordiServizioParteSpecificaUtilities.getAccordiCompatibili(accordiList, env.tipo_protocollo, env.userLogin, env.apsCore, env.apsHelper, null), 		 		
         		asps.getNome(),				// oldnome
         		asps.getTipo(),				// oldtipo
         		asps.getVersione(),			// oldversione

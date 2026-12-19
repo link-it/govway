@@ -111,6 +111,7 @@ import org.openspcoop2.web.lib.mvc.PageData;
 import org.openspcoop2.web.lib.mvc.Parameter;
 import org.openspcoop2.web.lib.mvc.ServletUtils;
 import org.openspcoop2.web.lib.mvc.TipoOperazione;
+import org.openspcoop2.web.ctrlstat.servlet.aps.SoggettiErogatoriCompatibili;
 
 /**
  * ServiziApplicativiHelper
@@ -1535,6 +1536,18 @@ public class ServiziApplicativiHelper extends ConnettoriHelper {
 			String ruoloFruitoreParam, String ruoloErogatore, List<ExtendedConnettore> listExtendedConnettore,
 			ServizioApplicativo saOld, StringBuilder sbWarningChange)
 			throws Exception {
+		return servizioApplicativoCheckData(tipoOperazione, soggettiList, null, idProvOld,
+				ruoloFruitoreParam, ruoloErogatore, listExtendedConnettore,
+				saOld, sbWarningChange);
+	}
+	/**
+	 * @param soggettiCompatibili criterio con cui e' stata calcolata la lista dei soggetti (potenzialmente troncata): 
+	 * se fornito, un soggetto non presente nella lista viene verificato puntualmente
+	 */
+	public boolean servizioApplicativoCheckData(TipoOperazione tipoOperazione, String[] soggettiList, SoggettiErogatoriCompatibili soggettiCompatibili, long idProvOld,
+			String ruoloFruitoreParam, String ruoloErogatore, List<ExtendedConnettore> listExtendedConnettore,
+			ServizioApplicativo saOld, StringBuilder sbWarningChange)
+			throws Exception {
 		try {
 			
 			if(ruoloFruitoreParam!=null) {
@@ -1654,6 +1667,15 @@ public class ServiziApplicativiHelper extends ConnettoriHelper {
 						if (tmpSogg.equals(provider)) {
 							trovatoProv = true;
 						}
+					}
+				}
+				if (!trovatoProv && soggettiCompatibili!=null && provider!=null && !"".equals(provider)) {
+					// la lista potrebbe essere stata troncata: verifica puntuale con il criterio con cui e' stata calcolata
+					try {
+						org.openspcoop2.core.registry.Soggetto soggettoProvider = this.soggettiCore.getSoggettoRegistro(Long.parseLong(provider));
+						trovatoProv = soggettiCompatibili.isCompatibile(new IDSoggetto(soggettoProvider.getTipo(), soggettoProvider.getNome()), this.soggettiCore);
+					}catch(NumberFormatException | DriverRegistroServiziNotFound e) {
+						// soggetto non valido
 					}
 				}
 				if (!trovatoProv) {

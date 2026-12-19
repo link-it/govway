@@ -37,6 +37,8 @@ import org.govway.struts.action.ActionForm;
 import org.govway.struts.action.ActionForward;
 import org.govway.struts.action.ActionMapping;
 import org.openspcoop2.core.commons.ScopedListeRegistry;
+import org.openspcoop2.core.commons.Filtri;
+import org.openspcoop2.core.commons.Liste;
 import org.openspcoop2.core.id.IDAccordo;
 import org.openspcoop2.core.id.IDAccordoCooperazione;
 import org.openspcoop2.core.id.IDSoggetto;
@@ -51,6 +53,7 @@ import org.openspcoop2.core.registry.driver.DriverRegistroServiziNotFound;
 import org.openspcoop2.core.registry.driver.FiltroRicercaAccordi;
 import org.openspcoop2.core.registry.driver.IDAccordoCooperazioneFactory;
 import org.openspcoop2.core.registry.driver.ValidazioneStatoPackageException;
+import org.openspcoop2.core.registry.driver.db.IDSoggettoDB;
 import org.openspcoop2.protocol.engine.ProtocolFactoryManager;
 import org.openspcoop2.protocol.sdk.ProtocolException;
 import org.openspcoop2.protocol.sdk.constants.ConsoleOperationType;
@@ -243,11 +246,14 @@ public final class AccordiCooperazioneChange extends Action {
 					providersListLabel[0]="-";
 				}
 			 */
-			List<Soggetto> lista = null;
+			List<IDSoggettoDB> lista = null; // per la select vengono letti solamente id, tipo e nome dei soggetti (senza connettore)
+			ConsoleSearch searchSoggetti = new ConsoleSearch(true);
+			// filtro sul protocollo applicato nella query: altrimenti, filtrando solamente in seguito sul tipo, i soggetti del protocollo potrebbero non rientrare nel numero massimo di elementi letti ('showAllResult')
+			searchSoggetti.addFilter(Liste.SOGGETTI, Filtri.FILTRO_PROTOCOLLO, tipoProtocollo);
 			if(acCore.isVisioneOggettiGlobale(userLogin)){
-				lista = soggettiCore.soggettiRegistroList(null, new ConsoleSearch(true));
+				lista = soggettiCore.idSoggettiRegistroListConId(null, searchSoggetti);
 			}else{
-				lista = soggettiCore.soggettiRegistroList(userLogin, new ConsoleSearch(true));
+				lista = soggettiCore.idSoggettiRegistroListConId(userLogin, searchSoggetti);
 			}
 			
 			List<String> soggettiListTmp = new ArrayList<>();
@@ -256,11 +262,20 @@ public final class AccordiCooperazioneChange extends Action {
 			soggettiListLabelTmp.add("-");
 			
 			if (!lista.isEmpty()) {
-				for (Soggetto soggetto : lista) {
+				for (IDSoggettoDB soggetto : lista) {
 					if(tipiSoggettiGestitiProtocollo.contains(soggetto.getTipo())){
 						soggettiListTmp.add(soggetto.getId().toString());
 						soggettiListLabelTmp.add(acHelper.getLabelNomeSoggetto(tipoProtocollo, soggetto.getTipo() , soggetto.getNome()));
 					}
+				}
+			}
+			// il referente attuale dell'accordo potrebbe non rientrare nel numero massimo di elementi letti ('showAllResult'): viene aggiunto alla lista
+			if(ac.getSoggettoReferente()!=null && tipiSoggettiGestitiProtocollo.contains(ac.getSoggettoReferente().getTipo())) {
+				IDSoggetto idReferenteAttuale = new IDSoggetto(ac.getSoggettoReferente().getTipo(), ac.getSoggettoReferente().getNome());
+				String idReferenteAttualeDB = soggettiCore.getSoggettoRegistro(idReferenteAttuale).getId().toString();
+				if(!soggettiListTmp.contains(idReferenteAttualeDB)) {
+					soggettiListTmp.add(idReferenteAttualeDB);
+					soggettiListLabelTmp.add(acHelper.getLabelNomeSoggetto(tipoProtocollo, idReferenteAttuale.getTipo(), idReferenteAttuale.getNome()));
 				}
 			}
 			providersList = soggettiListTmp.toArray(new String[1]);

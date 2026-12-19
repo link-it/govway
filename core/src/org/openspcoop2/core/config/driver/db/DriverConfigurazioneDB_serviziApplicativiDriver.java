@@ -2197,7 +2197,24 @@ public class DriverConfigurazioneDB_serviziApplicativiDriver {
 	}
 	protected List<IDServizioApplicativoDB> soggettiServizioApplicativoList(IDSoggetto idSoggetto,String superuser,CredenzialeTipo credenziale, Boolean appId, String tipoSA, 
 			boolean bothSslAndToken, String tokenPolicy, boolean tokenPolicyOR) throws DriverConfigurazioneException {
-		String nomeMetodo = "soggettiServizioApplicativoList";
+		if(idSoggetto==null) {
+			throw new DriverConfigurazioneException("[DriverConfigurazioneDB::soggettiServizioApplicativoList] Soggetto non indicato");
+		}
+		return soggettiServizioApplicativoListEngine(idSoggetto, null, null, superuser, credenziale, appId, tipoSA, bothSslAndToken, tokenPolicy, tokenPolicyOR, "soggettiServizioApplicativoList");
+	}
+	/**
+	 * Come {@link #soggettiServizioApplicativoList(IDSoggetto, String, CredenzialeTipo, Boolean, String, boolean, String, boolean)} ma con un'unica query
+	 * per tutti i soggetti dei tipi indicati (es. i tipi di un protocollo), invece che per un singolo soggetto.
+	 * In idSoggettiOutput, se fornita, viene registrato per ogni soggetto proprietario (chiave 'tipo/nome') il suo identificativo.
+	 */
+	protected List<IDServizioApplicativoDB> serviziApplicativiListByTipiSoggetto(List<String> tipiSoggetto, Map<String, Long> idSoggettiOutput,
+			String superuser,CredenzialeTipo credenziale, Boolean appId, String tipoSA, 
+			boolean bothSslAndToken, String tokenPolicy, boolean tokenPolicyOR) throws DriverConfigurazioneException {
+		return soggettiServizioApplicativoListEngine(null, tipiSoggetto, idSoggettiOutput, superuser, credenziale, appId, tipoSA, bothSslAndToken, tokenPolicy, tokenPolicyOR, "serviziApplicativiListByTipiSoggetto");
+	}
+	private List<IDServizioApplicativoDB> soggettiServizioApplicativoListEngine(IDSoggetto idSoggetto, List<String> tipiSoggetto, Map<String, Long> idSoggettiOutput,
+			String superuser,CredenzialeTipo credenziale, Boolean appId, String tipoSA, 
+			boolean bothSslAndToken, String tokenPolicy, boolean tokenPolicyOR, String nomeMetodo) throws DriverConfigurazioneException {
 		Connection con = null;
 		PreparedStatement stmt=null;
 		ResultSet risultato=null;
@@ -2227,8 +2244,13 @@ public class DriverConfigurazioneDB_serviziApplicativiDriver {
 			sqlQueryObject.addSelectField(CostantiDB.SOGGETTI, "nome_soggetto");
 			sqlQueryObject.addSelectField("id_soggetto");
 			sqlQueryObject.addWhereCondition("id_soggetto = "+CostantiDB.SOGGETTI+".id");
-			sqlQueryObject.addWhereCondition(CostantiDB.SOGGETTI+".tipo_soggetto = ?");
-			sqlQueryObject.addWhereCondition(CostantiDB.SOGGETTI+".nome_soggetto = ?");
+			if(idSoggetto!=null) {
+				sqlQueryObject.addWhereCondition(CostantiDB.SOGGETTI+".tipo_soggetto = ?");
+				sqlQueryObject.addWhereCondition(CostantiDB.SOGGETTI+".nome_soggetto = ?");
+			}
+			else if(tipiSoggetto!=null && !tipiSoggetto.isEmpty()) {
+				sqlQueryObject.addWhereINCondition(CostantiDB.SOGGETTI+".tipo_soggetto", true, tipiSoggetto.toArray(new String[1]));
+			}
 			if(this.driver.useSuperUser && superuser!=null && (!"".equals(superuser)))
 				sqlQueryObject.addWhereCondition(CostantiDB.SOGGETTI+".superuser = ?");
 			if(tipoSA!=null) {
@@ -2299,8 +2321,10 @@ public class DriverConfigurazioneDB_serviziApplicativiDriver {
 			String queryString = sqlQueryObject.createSQLQuery();
 			stmt = con.prepareStatement(queryString);
 			int index = 1;
-			stmt.setString(index++, idSoggetto.getTipo());
-			stmt.setString(index++, idSoggetto.getNome());
+			if(idSoggetto!=null) {
+				stmt.setString(index++, idSoggetto.getTipo());
+				stmt.setString(index++, idSoggetto.getNome());
+			}
 			if(this.driver.useSuperUser && superuser!=null && (!"".equals(superuser)))
 				stmt.setString(index++, superuser);
 			if(tipoSA!=null) {
@@ -2355,6 +2379,9 @@ public class DriverConfigurazioneDB_serviziApplicativiDriver {
 				idSA.setNome(risultato.getString("nomeServAppl"));
 				idSA.setId(risultato.getLong("idServAppl"));
 				silList.add(idSA);
+				if(idSoggettiOutput!=null) {
+					idSoggettiOutput.put(idSA.getIdSoggettoProprietario().toString(), risultato.getLong("id_soggetto"));
+				}
 			}
 
 			return silList;

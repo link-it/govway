@@ -741,6 +741,7 @@ public class AccordiServizioParteSpecificaHelper extends ConnettoriHelper {
 		if(idSoggErogatore!=null && !"".equals(idSoggErogatore)) {
 			long idSoggettoErogatoreLong = Long.parseLong(idSoggErogatore);
 			Soggetto soggettoErogatoreSelezionato = this.soggettiCore.getSoggettoRegistro(idSoggettoErogatoreLong);
+			IDSoggetto idSoggettoErogatoreSelezionato = new IDSoggetto(soggettoErogatoreSelezionato.getTipo(), soggettoErogatoreSelezionato.getNome());
 			
 			// verifico che se esiste una erogazione, il soggetto selezionato nella fruizione sia compatibile
 			// se e' stato selezionato dall'erogazione lo sarà sicuramente
@@ -751,16 +752,8 @@ public class AccordiServizioParteSpecificaHelper extends ConnettoriHelper {
 				searchSoggetti.addFilter(Liste.SOGGETTI, Filtri.FILTRO_PROTOCOLLO, protocollo);
 				searchSoggetti.addFilter(Liste.SOGGETTI, Filtri.FILTRO_DOMINIO, SoggettiCostanti.SOGGETTO_DOMINIO_OPERATIVO_VALUE);
 				
-				List<Soggetto> list = this.soggettiCore.soggettiRegistroList(null, searchSoggetti);
-				boolean find = false;
-				if(list!=null && !list.isEmpty()) {
-					for (Soggetto soggetto : list) {
-						if(soggettoErogatoreSelezionato.getTipo().equals(soggetto.getTipo()) &&
-								soggettoErogatoreSelezionato.getNome().equals(soggetto.getNome())) {
-							find = true;
-						}
-					}
-				}
+				// verifica tramite query puntuale (la lista completa sarebbe soggetta al limite 'showAllResult')
+				boolean find = new SoggettiErogatoriCompatibili(null, searchSoggetti).isCompatibile(idSoggettoErogatoreSelezionato, this.soggettiCore);
 				if(!find) {
 					this.pd.setMessage(MessageFormat.format(AccordiServizioParteSpecificaCostanti.MESSAGGIO_ERRORE_CAMBIO_EROGATORE_NON_COMPATIBILE_CON_EROGAZIONE,
 							getLabelIdServizioSenzaErogatore(idService)));
@@ -803,25 +796,12 @@ public class AccordiServizioParteSpecificaHelper extends ConnettoriHelper {
 						if(filtraSoloEsterni) {
 							searchSoggetti.addFilter(Liste.SOGGETTI, Filtri.FILTRO_DOMINIO, SoggettiCostanti.SOGGETTO_DOMINIO_ESTERNO_VALUE);
 						}
-						List<Soggetto> list = this.soggettiCore.soggettiRegistroList(null, searchSoggetti);									
-						if(gestioneFruitori_soggettiErogatori_escludiSoggettoFruitore && list!=null && !list.isEmpty()) {
-							for (int i = 0; i < list.size(); i++) {
-								Soggetto soggettoCheck = list.get(i);
-								if(soggettoCheck.getTipo().equals(fruitore.getTipo()) && soggettoCheck.getNome().equals(fruitore.getNome())) {
-									list.remove(i);
-									break;
-								}
-							}
+						// verifica tramite query puntuale (la lista completa sarebbe soggetta al limite 'showAllResult')
+						SoggettiErogatoriCompatibili soggettiErogatoriCompatibili = new SoggettiErogatoriCompatibili(null, searchSoggetti);
+						if(gestioneFruitori_soggettiErogatori_escludiSoggettoFruitore) {
+							soggettiErogatoriCompatibili.escludiSoggetto(idFruitore);
 						}
-						boolean find = false;
-						if(list!=null && !list.isEmpty()) {
-							for (Soggetto soggetto : list) {
-								if(soggettoErogatoreSelezionato.getTipo().equals(soggetto.getTipo()) &&
-										soggettoErogatoreSelezionato.getNome().equals(soggetto.getNome())) {
-									find = true;
-								}
-							}
-						}
+						boolean find = soggettiErogatoriCompatibili.isCompatibile(idSoggettoErogatoreSelezionato, this.soggettiCore);
 						if(!find) {
 							String labelFruizione = null;
 							String labelFruitore = this.getLabelNomeSoggetto(protocollo, idFruitore);
@@ -847,9 +827,29 @@ public class AccordiServizioParteSpecificaHelper extends ConnettoriHelper {
 		return null;
 	}
 	
+	private boolean isSoggettoErogatoreCompatibile(SoggettiErogatoriCompatibili soggettiErogatoriCompatibili, String idSoggErogatore) throws DriverRegistroServiziException {
+		if(soggettiErogatoriCompatibili==null) {
+			// criterio non fornito: non e' possibile stabilire la compatibilita'
+			return false;
+		}
+		long idSoggettoErogatoreLong = -1;
+		try {
+			idSoggettoErogatoreLong = Long.parseLong(idSoggErogatore);
+		}catch(NumberFormatException e) {
+			return false;
+		}
+		Soggetto soggettoErogatore = null;
+		try {
+			soggettoErogatore = this.soggettiCore.getSoggettoRegistro(idSoggettoErogatoreLong);
+		}catch(DriverRegistroServiziNotFound notFound) {
+			return false;
+		}
+		return soggettiErogatoriCompatibili.isCompatibile(new IDSoggetto(soggettoErogatore.getTipo(), soggettoErogatore.getNome()), this.soggettiCore);
+	}
+	
 	// Controlla i dati dei Servizi
-	public boolean serviziCheckData(TipoOperazione tipoOp, String[] soggettiList,
-			String[] accordiList, String oldNomeservizio,
+	public boolean serviziCheckData(TipoOperazione tipoOp, SoggettiErogatoriCompatibili soggettiErogatoriCompatibili,
+			AccordiCompatibili accordiCompatibili, String oldNomeservizio,
 			String oldTiposervizio, int oldVersioneServizio,
 			String nomeservizio,
 			String tiposervizio, String idSoggErogatore,
@@ -1161,30 +1161,28 @@ public class AccordiServizioParteSpecificaHelper extends ConnettoriHelper {
 				return false;
 			}
 
-			// Controllo che il provider appartenga alla lista di
-			// providers disponibili
-			boolean trovatoProv = false;
-			for (int i = 0; i < soggettiList.length; i++) {
-				String tmpSogg = soggettiList[i];
-				if (tmpSogg.equals(idSoggErogatore)) {
-					trovatoProv = true;
-				}
-			}
-			if (!trovatoProv) {
+			// Controllo che il provider appartenga ai soggetti erogatori compatibili.
+			// La verifica viene effettuata tramite query puntuale e non cercando il soggetto nella lista mostrata nella select,
+			// la quale e' soggetta al limite 'showAllResult' e quindi potenzialmente troncata.
+			// Il controllo ha senso solamente quando il soggetto erogatore viene scelto dall'utente (creazione o cambio erogatore);
+			// negli altri casi di modifica, l'id del soggetto erogatore e' stato riletto dalla base dati.
+			if( (tipoOp.equals(TipoOperazione.ADD) || cambiaErogatore) &&
+				!isSoggettoErogatoreCompatibile(soggettiErogatoriCompatibili, idSoggErogatore)) {
 				this.pd.setMessage(AccordiServizioParteSpecificaCostanti.MESSAGGIO_ERRORE_IL_SOGGETTO_INDICATO_NON_AUTORIZZATO_A_EROGARE);
 				return false;
 			}
 
-			// Controllo che l'accordo appartenga alla lista di
-			// accordi disponibili
-			boolean trovatoAcc = false;
-			for (int i = 0; i < accordiList.length; i++) {
-				String tmpAcc = accordiList[i];
-				if (tmpAcc.equals(idAccordo)) {
-					trovatoAcc = true;
-				}
+			// Controllo che l'accordo appartenga agli accordi disponibili.
+			// In modifica il controllo viene effettuato solamente se l'API e' diversa da quella attualmente associata (cambio API).
+			// La verifica non si basa solamente sulla lista mostrata nella select (soggetta al limite 'showAllResult' e quindi potenzialmente troncata):
+			// un'API non presente nella lista viene verificata ricalcolando la lista, con gli stessi filtri, ristretta al suo nome.
+			boolean verificaAccordo = true;
+			if (tipoOp.equals(TipoOperazione.CHANGE)) {
+				AccordoServizioParteSpecifica servizioAttuale = this.apsCore.getAccordoServizioParteSpecifica(idInt);
+				verificaAccordo = servizioAttuale.getIdAccordo()==null || !servizioAttuale.getIdAccordo().toString().equals(idAccordo);
 			}
-			if (!trovatoAcc) {
+			if (verificaAccordo && 
+					(accordiCompatibili==null || !accordiCompatibili.isCompatibile(idAccordo, this.apcCore))) {
 				this.pd.setMessage(AccordiServizioParteSpecificaCostanti.MESSAGGIO_ERRORE_ACCORDO_SERVIZIO_DEV_ESSERE_SCELTO_TRA_QUELLI_DEFINITI_NEL_PANNELLO_ACCORDI_SERVIZIO);
 				return false;
 			}
@@ -1504,7 +1502,7 @@ public class AccordiServizioParteSpecificaHelper extends ConnettoriHelper {
 
 
 	// Controlla i dati del fruitore del servizio
-	public boolean serviziFruitoriCheckData(TipoOperazione tipoOp, String[] soggettiList,
+	public boolean serviziFruitoriCheckData(TipoOperazione tipoOp,
 			String id, String nomeservizio, String tiposervizio, Integer versioneservizio,
 			String nomeprov, String tipoprov, String idSoggettoFruitore,
 			String endpointtype, String url, String nome, String tipo,

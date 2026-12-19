@@ -40,6 +40,7 @@ import org.govway.struts.action.Action;
 import org.govway.struts.action.ActionForm;
 import org.govway.struts.action.ActionForward;
 import org.govway.struts.action.ActionMapping;
+import org.openspcoop2.core.commons.Filtri;
 import org.openspcoop2.core.commons.Liste;
 import org.openspcoop2.core.commons.ScopedListeRegistry;
 import org.openspcoop2.core.config.CanaleConfigurazione;
@@ -356,10 +357,13 @@ public final class AccordiServizioParteComuneChange extends Action {
 			List<String> tipiSoggettiGestitiProtocollo = soggettiCore.getTipiSoggettiGestitiProtocollo(strutsBean.tipoProtocollo);
 			List<Soggetto> listaSoggetti=null;
 
+			ConsoleSearch searchSoggetti = new ConsoleSearch(true);
+			// filtro sul protocollo applicato nella query: altrimenti, filtrando solamente in seguito sul tipo, i soggetti del protocollo potrebbero non rientrare nel numero massimo di elementi letti ('showAllResult')
+			searchSoggetti.addFilter(Liste.SOGGETTI, Filtri.FILTRO_PROTOCOLLO, strutsBean.tipoProtocollo);
 			if(apcCore.isVisioneOggettiGlobale(userLogin)){
-				listaSoggetti = soggettiCore.soggettiList(null, new ConsoleSearch(true));
+				listaSoggetti = soggettiCore.soggettiList(null, searchSoggetti);
 			}else{
-				listaSoggetti = soggettiCore.soggettiList(userLogin, new ConsoleSearch(true));
+				listaSoggetti = soggettiCore.soggettiList(userLogin, searchSoggetti);
 			}
 
 			List<String> soggettiListTmp = new ArrayList<>();
@@ -374,6 +378,15 @@ public final class AccordiServizioParteComuneChange extends Action {
 						/** soggettiListLabelTmp.add(soggetto.getTipo() + "/" + soggetto.getNome()); */
 						soggettiListLabelTmp.add(apcHelper.getLabelNomeSoggetto(strutsBean.tipoProtocollo, soggetto.getTipo() , soggetto.getNome() ));
 					}
+				}
+			}
+			// il referente attuale dell'API potrebbe non rientrare nel numero massimo di elementi letti ('showAllResult'): viene aggiunto alla lista
+			if(as!=null && as.getSoggettoReferente()!=null && tipiSoggettiGestitiProtocollo.contains(as.getSoggettoReferente().getTipo())) {
+				IDSoggetto idReferenteAttuale = new IDSoggetto(as.getSoggettoReferente().getTipo(), as.getSoggettoReferente().getNome());
+				String idReferenteAttualeDB = soggettiCore.getSoggettoRegistro(idReferenteAttuale).getId().toString();
+				if(!soggettiListTmp.contains(idReferenteAttualeDB)) {
+					soggettiListTmp.add(idReferenteAttualeDB);
+					soggettiListLabelTmp.add(apcHelper.getLabelNomeSoggetto(strutsBean.tipoProtocollo, idReferenteAttuale.getTipo(), idReferenteAttuale.getNome()));
 				}
 			}
 			providersList = soggettiListTmp.toArray(new String[1]);

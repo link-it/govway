@@ -13245,11 +13245,12 @@ public class ConsoleHelper implements IConsoleHelper {
 			if(soloSoggettiOperativi) {
 				searchSoggetti.addFilter(Liste.SOGGETTI, Filtri.FILTRO_DOMINIO, SoggettiCostanti.SOGGETTO_DOMINIO_OPERATIVO_VALUE);
 			}
-			List<org.openspcoop2.core.registry.Soggetto> listSoggetti = null;
+			// per il filtro sono sufficienti tipo e nome dei soggetti: si utilizza la lettura leggera (senza connettore)
+			List<IDSoggetto> listSoggetti = null;
 			if(this.apsCore.isVisioneOggettiGlobale(userLogin)){
-				listSoggetti = this.soggettiCore.soggettiRegistroList(null, searchSoggetti);
+				listSoggetti = this.soggettiCore.idSoggettiRegistroList(null, searchSoggetti);
 			}else{
-				listSoggetti = this.soggettiCore.soggettiRegistroList(userLogin, searchSoggetti);
+				listSoggetti = this.soggettiCore.idSoggettiRegistroList(userLogin, searchSoggetti);
 			}
 			
 			int length = 1;

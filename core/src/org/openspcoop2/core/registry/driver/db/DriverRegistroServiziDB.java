@@ -1786,6 +1786,10 @@ IDriverWS ,IMonitoraggioRisorsa, IDriverBYOKConfig{
 		return this.soggettiSearchDriver.idSoggettiRegistroList(superuser, ricerca);
 	}
 	
+	public List<IDSoggettoDB> idSoggettiRegistroListConId(String superuser, ISearch ricerca) throws DriverRegistroServiziException {
+		return this.soggettiSearchDriver.idSoggettiRegistroListConId(superuser, ricerca);
+	}
+	
 	public IDSoggetto getIdSoggetto(long idSoggetto) throws DriverRegistroServiziException,DriverRegistroServiziNotFound {
 		return this.soggettiDriver.getIdSoggetto(idSoggetto);
 	}

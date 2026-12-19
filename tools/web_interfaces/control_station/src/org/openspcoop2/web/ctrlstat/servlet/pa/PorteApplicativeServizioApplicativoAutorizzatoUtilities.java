@@ -22,10 +22,15 @@ package org.openspcoop2.web.ctrlstat.servlet.pa;
 
 import java.lang.reflect.Method;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
+import org.openspcoop2.core.commons.Filtri;
+import org.openspcoop2.core.commons.Liste;
 import org.openspcoop2.core.config.PortaApplicativa;
 import org.openspcoop2.core.config.PortaApplicativaAutorizzazioneServiziApplicativi;
 import org.openspcoop2.core.config.PortaApplicativaAutorizzazioneServizioApplicativo;
@@ -43,20 +48,20 @@ import org.openspcoop2.core.id.IDServizioApplicativo;
 import org.openspcoop2.core.id.IDSoggetto;
 import org.openspcoop2.core.registry.AccordoServizioParteComune;
 import org.openspcoop2.core.registry.AccordoServizioParteSpecifica;
-import org.openspcoop2.core.registry.Soggetto;
+import org.openspcoop2.core.registry.constants.PddTipologia;
 import org.openspcoop2.core.registry.driver.DriverRegistroServiziException;
 import org.openspcoop2.core.registry.driver.DriverRegistroServiziNotFound;
 import org.openspcoop2.core.registry.driver.IDAccordoFactory;
 import org.openspcoop2.core.registry.driver.IDServizioFactory;
 import org.openspcoop2.core.registry.driver.db.IDSoggettoDB;
 import org.openspcoop2.protocol.sdk.registry.ProtocolFiltroRicercaServiziApplicativi;
+import org.openspcoop2.web.ctrlstat.core.ConsoleSearch;
 import org.openspcoop2.web.ctrlstat.driver.DriverControlStationException;
 import org.openspcoop2.web.ctrlstat.driver.DriverControlStationNotFound;
 import org.openspcoop2.web.ctrlstat.servlet.ApiKeyState;
 import org.openspcoop2.web.ctrlstat.servlet.ConsoleHelper;
 import org.openspcoop2.web.ctrlstat.servlet.apc.AccordiServizioParteComuneCore;
 import org.openspcoop2.web.ctrlstat.servlet.aps.AccordiServizioParteSpecificaCore;
-import org.openspcoop2.web.ctrlstat.servlet.pdd.PddCore;
 import org.openspcoop2.web.ctrlstat.servlet.sa.ServiziApplicativiCore;
 import org.openspcoop2.web.ctrlstat.servlet.sa.ServiziApplicativiCostanti;
 import org.openspcoop2.web.ctrlstat.servlet.soggetti.SoggettiCore;
@@ -209,23 +214,70 @@ public class PorteApplicativeServizioApplicativoAutorizzatoUtilities {
 		}
 		
 		SoggettiCore soggettiCore = new SoggettiCore(paCore);
-		PddCore pddCore = new PddCore(paCore);
 		ServiziApplicativiCore saCore = new ServiziApplicativiCore(paCore);
 		
 		String userLogin = ServletUtils.getUserLoginFromSession(porteApplicativeHelper.getSession());	
 		
 		boolean autenticazioneToken = pa!=null && pa.getGestioneToken()!=null && pa.getGestioneToken().getPolicy()!=null && !"".equals(pa.getGestioneToken().getPolicy());
 		
-		List<org.openspcoop2.core.registry.Soggetto> listSoggetti = null; 
-		if(isSupportatoAutenticazioneApplicativiEsterni || isAutorizzazioneToken || (regola!=null && autenticazioneToken)) {
-			listSoggetti = soggettiCore.getSoggetti(protocollo);
+		String filtroTipoSA = escludiSAServer ? ServiziApplicativiCostanti.VALUE_SERVIZI_APPLICATIVI_TIPO_CLIENT : null;
+		boolean bothSslAndToken = modipa && isModiSicurezzaMessaggioRichiedeX509 && isAutorizzazioneToken;
+		
+		// Calcolo dei soggetti candidati.
+		// In precedenza venivano letti tutti i soggetti del protocollo (lista soggetta al limite 'showAllResult', con lettura del connettore per ogni soggetto)
+		// e per ognuno venivano letti la PdD e gli applicativi (2 query per soggetto).
+		// Ora:
+		// - i soggetti operativi (pochi) vengono letti con la lista leggera; con ModI (e senza regola di trasformazione) vengono gestiti nel ramo dedicato ai soggetti interni;
+		// - se sono ammessi tutti i soggetti del protocollo, gli applicativi compatibili degli altri soggetti vengono letti con un'unica query
+		//   e i soggetti candidati sono quelli che possiedono almeno un applicativo compatibile (gli altri verrebbero comunque scartati).
+		boolean tuttiISoggettiDelProtocollo = isSupportatoAutenticazioneApplicativiEsterni || isAutorizzazioneToken || (regola!=null && autenticazioneToken);
+		boolean gestioneSoggettiInterniModI = regola==null && modipa;
+		
+		Map<String, IDSoggettoDB> mapSoggettiCandidati = new HashMap<>(); // chiave: tipo/nome
+		Set<String> soggettiInterniModI = new HashSet<>();
+		Map<String, List<IDServizioApplicativoDB>> mapServiziApplicativiPreCaricati = new HashMap<>();
+		
+		ConsoleSearch searchSoggettiOperativi = new ConsoleSearch(true);
+		searchSoggettiOperativi.addFilter(Liste.SOGGETTI, Filtri.FILTRO_PROTOCOLLO, protocollo);
+		searchSoggettiOperativi.addFilter(Liste.SOGGETTI, Filtri.FILTRO_DOMINIO, PddTipologia.OPERATIVO.toString());
+		List<IDSoggettoDB> listSoggettiOperativi = soggettiCore.idSoggettiRegistroListConId(null, searchSoggettiOperativi);
+		if(listSoggettiOperativi!=null) {
+			for (IDSoggettoDB soggettoOperativo : listSoggettiOperativi) {
+				String key = new IDSoggetto(soggettoOperativo.getTipo(), soggettoOperativo.getNome()).toString();
+				mapSoggettiCandidati.put(key, soggettoOperativo);
+				if(gestioneSoggettiInterniModI) {
+					soggettiInterniModI.add(key);
+				}
+			}
 		}
-		else {
-			listSoggetti = soggettiCore.getSoggettiOperativi(protocollo);
+		
+		if(tuttiISoggettiDelProtocollo) {
+			Map<String, Long> idSoggetti = new HashMap<>();
+			List<IDServizioApplicativoDB> listServiziApplicativiProtocollo = saCore.serviziApplicativiListByTipiSoggetto(soggettiCore.getTipiSoggettiGestitiProtocollo(protocollo), idSoggetti,
+					userLogin, tipoAutenticazione, appId, filtroTipoSA, bothSslAndToken, tokenPolicy, tokenPolicyOR);
+			if(listServiziApplicativiProtocollo!=null) {
+				for (IDServizioApplicativoDB sa : listServiziApplicativiProtocollo) {
+					String key = sa.getIdSoggettoProprietario().toString();
+					if(soggettiInterniModI.contains(key)) {
+						continue; // gestiti nel ramo dedicato ai soggetti interni
+					}
+					mapServiziApplicativiPreCaricati.computeIfAbsent(key, k -> new ArrayList<>()).add(sa);
+					if(!mapSoggettiCandidati.containsKey(key)) {
+						IDSoggettoDB idSoggettoDB = new IDSoggettoDB(sa.getIdSoggettoProprietario().getTipo(), sa.getIdSoggettoProprietario().getNome());
+						idSoggettoDB.setId(idSoggetti.get(key));
+						mapSoggettiCandidati.put(key, idSoggettoDB);
+					}
+				}
+			}
 		}
-		if(listSoggetti!=null && !listSoggetti.isEmpty() && escludiSoggettoErogatore) {
+		
+		// stesso ordinamento della lista dei soggetti (nome, tipo)
+		List<IDSoggettoDB> listSoggetti = new ArrayList<>(mapSoggettiCandidati.values());
+		listSoggetti.sort(Comparator.comparing(IDSoggettoDB::getNome).thenComparing(IDSoggettoDB::getTipo));
+		
+		if(!listSoggetti.isEmpty() && escludiSoggettoErogatore) {
 			for (int i = 0; i < listSoggetti.size(); i++) {
-				Soggetto soggettoCheck = listSoggetti.get(i);
+				IDSoggettoDB soggettoCheck = listSoggetti.get(i);
 				if(soggettoCheck.getTipo().equals(pa.getTipoSoggettoProprietario()) && soggettoCheck.getNome().equals(pa.getNomeSoggettoProprietario())) {
 					listSoggetti.remove(i);
 					break;
@@ -251,21 +303,23 @@ public class PorteApplicativeServizioApplicativoAutorizzatoUtilities {
 
 		this.listServiziApplicativi = new HashMap<>();
 		
-		String filtroTipoSA = escludiSAServer ? ServiziApplicativiCostanti.VALUE_SERVIZI_APPLICATIVI_TIPO_CLIENT : null;
-		if(listSoggetti!=null && !listSoggetti.isEmpty()) {
+		if(!listSoggetti.isEmpty()) {
 			List<String> soggettiListBuild = new ArrayList<>();
 			List<String> soggettiLabelListBuild = new ArrayList<>();
 			
-			for (org.openspcoop2.core.registry.Soggetto soggetto : listSoggetti) {
+			for (IDSoggettoDB soggetto : listSoggetti) {
 				IDSoggetto idSoggetto = new IDSoggetto(soggetto.getTipo(), soggetto.getNome());
 				List<IDServizioApplicativoDB> listServiziApplicativiTmp = null;
-				if(regola!=null || !modipa || pddCore.isPddEsterna(soggetto.getPortaDominio())) {
+				if(!soggettiInterniModI.contains(idSoggetto.toString())) {
 					
-					boolean bothSslAndToken = false;
-					if(modipa && isModiSicurezzaMessaggioRichiedeX509 && isAutorizzazioneToken) {
-						bothSslAndToken = true;
+					if(tuttiISoggettiDelProtocollo) {
+						// applicativi gia' letti con un'unica query
+						listServiziApplicativiTmp = mapServiziApplicativiPreCaricati.get(idSoggetto.toString());
 					}
-					listServiziApplicativiTmp = saCore.soggettiServizioApplicativoList(idSoggetto,userLogin,tipoAutenticazione, appId, filtroTipoSA, bothSslAndToken, tokenPolicy, tokenPolicyOR);
+					else {
+						// soli soggetti operativi (pochi)
+						listServiziApplicativiTmp = saCore.soggettiServizioApplicativoList(idSoggetto,userLogin,tipoAutenticazione, appId, filtroTipoSA, bothSslAndToken, tokenPolicy, tokenPolicyOR);
+					}
 					
 					if(tokenWithHttpsEnabled) {
 						// nop: il metodo sopra già recupera tutti gli applicativi che hanno definito un token o un ssl che contiene a sua volta un token se gli si passa tipoAutenticazione=TOKEN

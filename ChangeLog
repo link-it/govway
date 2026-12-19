@@ -1,3 +1,17 @@
+2026-12-19  Andrea Poli <apoli@link.it>
+
+	* [GovWayConsole, ApiRsConfigurazione]
+	Risolto Bug #1880
+	Con molti soggetti, API o applicativi registrati, le liste usate dalla console e dalle API di configurazione per le select e per i controlli
+	erano troncate a 1000 elementi e filtrate per dominio e profilo solo dopo la troncatura: ad esempio in 'Applicativi > Aggiungi' con dominio
+	'Interno' non comparivano soggetti, e venivano rifiutati erogatori, API, fruitori o referenti esistenti oltre il limite.
+	Il limite è adesso configurabile con la proprietà 'console.search.showAllResult.limit' (console.properties e rs-api-config.properties,
+	default 10000), i filtri per dominio e profilo sono applicati nelle query e i controlli sui valori indicati vengono effettuati con query
+	puntuali; nelle maschere di modifica l'API e il referente attuali sono sempre mostrati e il menu di selezione del soggetto della testata
+	elenca tutti i soggetti operativi.
+	Inoltre le API di configurazione rispondono con errore 400, invece di 500, alla creazione di un applicativo senza credenziali o di un
+	gruppo senza configurazione, e nella console l'eliminazione di un'azione di un'API SOAP diversa dalla prima viene adesso effettuata.
+
 2026-12-18  Andrea Poli <apoli@link.it>
 
 	* [ApiRsConfigurazione, ProtocolloModIPA, GovWayConsole]

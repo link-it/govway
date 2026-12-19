@@ -416,6 +416,24 @@ public class ServerProperties  {
 	public boolean isFindall404() throws UtilsException {
 		return Boolean.parseBoolean(this.readProperty(true, "findall_404"));
 	}
+
+	public Integer getSearchShowAllResultLimit() throws UtilsException {
+		String pName = "console.search.showAllResult.limit";
+		String v = this.readProperty(false, pName);
+		if(v==null || "".equals(v.trim())) {
+			return null;
+		}
+		int limit = -1;
+		try {
+			limit = Integer.parseInt(v.trim());
+		}catch(Exception e) {
+			throw new UtilsException("Proprieta' '"+pName+"' con un valore non corretto '"+v+"' (int value expected): "+e.getMessage(),e);
+		}
+		if(limit<=0) {
+			throw new UtilsException("Proprieta' '"+pName+"' con un valore non corretto '"+v+"' (int value > 0 expected)");
+		}
+		return limit;
+	}
 	
 	public boolean isConfigurazioneAllarmiEnabled() throws UtilsException{
 		Boolean b = Boolean.parseBoolean(this.readProperty(true, "allarmi.enabled"));

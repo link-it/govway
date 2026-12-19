@@ -168,6 +168,7 @@ public class ApplicativiApiServiceImpl extends BaseImpl implements ApplicativiAp
 			if (! env.saHelper.servizioApplicativoCheckData(
 					TipoOperazione.ADD,
 					generalInfo.getSoggettiList(),
+					generalInfo.getSoggettiCompatibili(),
 					-1,
 					sa.getTipologiaFruizione(),
 					sa.getTipologiaErogazione(),

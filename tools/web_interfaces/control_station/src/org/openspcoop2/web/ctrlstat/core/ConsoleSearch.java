@@ -25,6 +25,8 @@ import java.io.Serializable;
 import java.util.HashMap;
 import java.util.Map;
 
+import org.openspcoop2.utils.sql.ISQLQueryObject;
+
 /**
  * Oggetto che si occupa di memorizzare i valori di ricerca per le liste
  *
@@ -40,6 +42,21 @@ public class ConsoleSearch extends org.openspcoop2.core.commons.Search implement
 
 	private static final long serialVersionUID = 1L;
 
+	/**
+	 * Numero massimo di elementi restituiti dalle ricerche che richiedono tutti i risultati (showAllResult),
+	 * ad es. le liste usate per popolare le select list della console (soggetti, applicativi, API ...).
+	 * Il valore e' configurabile tramite la proprieta' 'console.search.showAllResult.limit' del file console.properties.
+	 */
+	private static int showAllResultLimit = ISQLQueryObject.LIMIT_DEFAULT_VALUE;
+	public static int getShowAllResultLimit() {
+		return showAllResultLimit;
+	}
+	public static void setShowAllResultLimit(int limit) {
+		if(limit>0) {
+			showAllResultLimit = limit;
+		}
+	}
+
 	private Map<String, String> currentParentScope = null;
 
 	public ConsoleSearch() {
@@ -49,7 +66,7 @@ public class ConsoleSearch extends org.openspcoop2.core.commons.Search implement
 		super(showAllResult, initialLimit);
 	}
 	public ConsoleSearch(boolean showAllResult) {
-		super(showAllResult);
+		super(showAllResult, showAllResultLimit);
 	}
 
 	public String getCurrentParentScope(String scopeName) {

@@ -541,6 +541,34 @@ public class ServiziApplicativiCore extends ControlStationCore {
 		}
 	}
 
+	/**
+	 * Applicativi compatibili di tutti i soggetti dei tipi indicati (un'unica query invece di una per soggetto).
+	 * In idSoggettiOutput, se fornita, viene registrato per ogni soggetto proprietario (chiave 'tipo/nome') il suo identificativo.
+	 */
+	public List<IDServizioApplicativoDB> serviziApplicativiListByTipiSoggetto(List<String> tipiSoggetto, Map<String, Long> idSoggettiOutput,
+			String superuser,CredenzialeTipo credenziale, Boolean appId, String tipo, 
+			boolean bothSslAndToken, String tokenPolicy, boolean tokenPolicyOR) throws DriverConfigurazioneException {
+		Connection con = null;
+		String nomeMetodo = "serviziApplicativiListByTipiSoggetto";
+		DriverControlStationDB driver = null;
+
+		try {
+			// prendo una connessione
+			con = ControlStationCore.dbM.getConnection();
+			// istanzio il driver
+			driver = new DriverControlStationDB(con, null, this.tipoDB);
+
+			return driver.getDriverConfigurazioneDB().serviziApplicativiListByTipiSoggetto(tipiSoggetto, idSoggettiOutput, superuser, credenziale, appId, tipo, 
+					bothSslAndToken, tokenPolicy, tokenPolicyOR);
+
+		} catch (Exception e) {
+			ControlStationCore.logError(getPrefixError(nomeMetodo,  e), e);
+			throw new DriverConfigurazioneException(getPrefixError(nomeMetodo,  e),e);
+		} finally {
+			ControlStationCore.dbM.releaseConnection(con);
+		}
+	}
+
 	public List<ServizioApplicativo> soggettiServizioApplicativoList(String superuser, ISearch ricerca) throws DriverConfigurazioneException {
 		Connection con = null;
 		String nomeMetodo = "soggettiServizioApplicativoList";

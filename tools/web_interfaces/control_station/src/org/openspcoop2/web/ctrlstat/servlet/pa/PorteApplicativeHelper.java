@@ -300,18 +300,11 @@ public class PorteApplicativeHelper extends ServiziApplicativiHelper {
 			}
 
 			if(this.core.isRegistroServiziLocale()){
-				// Controllo che il soggvirt appartenga alla lista di soggetti
-				// disponibili
-				boolean trovatoSogg = false;
-				List<Soggetto> lista = this.soggettiCore.soggettiRegistroList("", new ConsoleSearch(true));
-				for (int i = 0; i < lista.size(); i++) {
-					Soggetto singleSogg = lista.get(i);
-					if (soggInt != singleSogg.getId()) {
-						trovatoSogg = true;
-						break;
-					}
-				}
-				if (!trovatoSogg && !soggvirt.equals("-")) {
+				// Controllo che il soggvirt, se indicato, sia un soggetto esistente.
+				// La verifica viene effettuata tramite query puntuale: in precedenza si caricava la lista dei soggetti,
+				// soggetta al limite 'showAllResult' (e con lettura del connettore per ogni soggetto), confrontando
+				// inoltre l'id di ogni soggetto con quello del proprietario invece che il soggetto virtuale indicato.
+				if (!soggvirt.equals("-") && !this.soggettiCore.existsSoggettoRegistro(null, null, idSoggettoVirtuale)) {
 					this.pd.setMessage(PorteApplicativeCostanti.MESSAGGIO_ERRORE_IL_SOGGETTO_VIRTUALE_DEVE_ESSERE_SCELTO_TRA_QUELLI_DEFINITI_NEL_PANNELLO_SOGGETTI);
 					return false;
 				}

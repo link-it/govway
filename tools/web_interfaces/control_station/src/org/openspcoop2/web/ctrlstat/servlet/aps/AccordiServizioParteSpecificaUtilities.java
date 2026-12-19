@@ -205,6 +205,13 @@ public class AccordiServizioParteSpecificaUtilities {
 	 */
 	public static List<IDAccordoDB> getListaIdAPI(String tipoProtocollo, String userLogin, AccordiServizioParteSpecificaCore apsCore, AccordiServizioParteSpecificaHelper apsHelper,
 			IDAccordo apiAttuale) throws DriverControlStationException, DriverRegistroServiziException {
+		return getListaIdAPI(tipoProtocollo, userLogin, apsCore, apsHelper, apiAttuale, null);
+	}
+	/**
+	 * @param filtroNomeAccordo se indicato, la lista viene ristretta alle API il cui nome contiene il valore fornito (stessi filtri della lista completa)
+	 */
+	public static List<IDAccordoDB> getListaIdAPI(String tipoProtocollo, String userLogin, AccordiServizioParteSpecificaCore apsCore, AccordiServizioParteSpecificaHelper apsHelper,
+			IDAccordo apiAttuale, String filtroNomeAccordo) throws DriverControlStationException, DriverRegistroServiziException {
 		
 		AccordiServizioParteComuneCore apcCore = new AccordiServizioParteComuneCore(apsCore);
 		
@@ -218,6 +225,9 @@ public class AccordiServizioParteSpecificaUtilities {
 		
 		ConsoleSearch searchAccordi = new ConsoleSearch(true);
 		searchAccordi.addFilter(Liste.ACCORDI, Filtri.FILTRO_PROTOCOLLO, tipoProtocollo);
+		if(filtroNomeAccordo!=null && !"".equals(filtroNomeAccordo)) {
+			searchAccordi.setSearchString(Liste.ACCORDI, filtroNomeAccordo);
+		}
 		List<IDAccordoDB> lista = AccordiServizioParteComuneUtilities.idAccordiListFromPermessiUtente(apcCore, userLogin, searchAccordi, 
 						getPermessiUtente(apsHelper), soloAccordiConsistentiRest, soloAccordiConsistentiSoap);
 		
@@ -240,6 +250,16 @@ public class AccordiServizioParteSpecificaUtilities {
 		}
 		return lista;
 		
+	}
+	
+	/**
+	 * API compatibili con una erogazione/fruizione: la lista fornita (mostrata nella select, potenzialmente troncata)
+	 * e la verifica puntuale di un'API non presente, effettuata con gli stessi filtri di {@link #getListaIdAPI(String, String, AccordiServizioParteSpecificaCore, AccordiServizioParteSpecificaHelper, IDAccordo)}.
+	 */
+	public static AccordiCompatibili getAccordiCompatibili(String[] accordiList, String tipoProtocollo, String userLogin, 
+			AccordiServizioParteSpecificaCore apsCore, AccordiServizioParteSpecificaHelper apsHelper, IDAccordo apiAttuale) {
+		return new AccordiCompatibili(accordiList, 
+				nomeAccordo -> getListaIdAPI(tipoProtocollo, userLogin, apsCore, apsHelper, apiAttuale, nomeAccordo));
 	}
 	
 	public static List<PortTypeSintetico> getListaPortTypes(AccordoServizioParteComuneSintetico as, AccordiServizioParteSpecificaHelper apsHelper,

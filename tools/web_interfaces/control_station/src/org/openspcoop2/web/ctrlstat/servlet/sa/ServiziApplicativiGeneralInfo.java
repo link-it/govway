@@ -21,6 +21,7 @@
 package org.openspcoop2.web.ctrlstat.servlet.sa;
 
 import org.openspcoop2.core.id.IDSoggetto;
+import org.openspcoop2.web.ctrlstat.servlet.aps.SoggettiErogatoriCompatibili;
 
 /**
  * ServiziApplicativiGeneralInfo
@@ -38,6 +39,15 @@ public class ServiziApplicativiGeneralInfo {
 	private String tipoENomeSoggetto = "";
 	private String provider = null;
 	private IDSoggetto idSoggetto = null;
+	// criterio con cui e' stata calcolata la lista dei soggetti (utilizzato per verificare puntualmente un soggetto non presente nella lista, potenzialmente troncata)
+	private SoggettiErogatoriCompatibili soggettiCompatibili = null;
+	
+	public SoggettiErogatoriCompatibili getSoggettiCompatibili() {
+		return this.soggettiCompatibili;
+	}
+	public void setSoggettiCompatibili(SoggettiErogatoriCompatibili soggettiCompatibili) {
+		this.soggettiCompatibili = soggettiCompatibili;
+	}
 	
 	public IDSoggetto getIdSoggetto() {
 		return this.idSoggetto;

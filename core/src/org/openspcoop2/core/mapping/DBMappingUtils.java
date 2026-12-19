@@ -1177,6 +1177,80 @@ public class DBMappingUtils {
 				orderByDescrizione); 
 	}
 	
+	/**
+	 * Mapping delle fruizioni del servizio indicato per qualsiasi soggetto fruitore, letti con un'unica query e senza limite sul numero di elementi
+	 * (evita di leggere prima l'elenco dei fruitori e poi i mapping di ognuno).
+	 */
+	public static List<MappingFruizionePortaDelegata> mappingFruizionePortaDelegataListByServizio(Connection con, String tipoDB, 
+			IDServizio idServizio) throws CoreException {
+		PreparedStatement stmt = null;
+		ResultSet risultato = null;
+		List<MappingFruizionePortaDelegata> lista = new ArrayList<>();
+		try {
+			long idServizioDB = DBUtils.getIdAccordoServizioParteSpecifica(idServizio, con, tipoDB);
+			
+			ISQLQueryObject sqlQueryObject = SQLObjectFactory.createSQLQueryObject(tipoDB);
+			sqlQueryObject.addFromTable(CostantiDB.MAPPING_FRUIZIONE_PD);
+			sqlQueryObject.addFromTable(CostantiDB.SERVIZI_FRUITORI);
+			sqlQueryObject.addFromTable(CostantiDB.SOGGETTI);
+			sqlQueryObject.addFromTable(CostantiDB.PORTE_DELEGATE);
+			sqlQueryObject.addSelectField(CostantiDB.MAPPING_FRUIZIONE_PD+".id");
+			sqlQueryObject.addSelectField(CostantiDB.MAPPING_FRUIZIONE_PD+".is_default");
+			sqlQueryObject.addSelectAliasField(CostantiDB.MAPPING_FRUIZIONE_PD,"nome","nomeMapping");
+			sqlQueryObject.addSelectAliasField(CostantiDB.MAPPING_FRUIZIONE_PD,"descrizione","descrizioneMapping");
+			sqlQueryObject.addSelectField(CostantiDB.PORTE_DELEGATE+".nome_porta");
+			sqlQueryObject.addSelectAliasField(CostantiDB.SOGGETTI,"tipo_soggetto","tipoFruitore");
+			sqlQueryObject.addSelectAliasField(CostantiDB.SOGGETTI,"nome_soggetto","nomeFruitore");
+			sqlQueryObject.addWhereCondition(CostantiDB.SERVIZI_FRUITORI+".id_servizio = ?");
+			sqlQueryObject.addWhereCondition(CostantiDB.MAPPING_FRUIZIONE_PD+".id_fruizione="+CostantiDB.SERVIZI_FRUITORI+".id");
+			sqlQueryObject.addWhereCondition(CostantiDB.SERVIZI_FRUITORI+".id_soggetto="+CostantiDB.SOGGETTI+".id");
+			sqlQueryObject.addWhereCondition(CostantiDB.PORTE_DELEGATE+".id="+CostantiDB.MAPPING_FRUIZIONE_PD+".id_porta");
+			sqlQueryObject.setANDLogicOperator(true);
+			sqlQueryObject.addOrderBy(CostantiDB.MAPPING_FRUIZIONE_PD+".is_default",true);
+			sqlQueryObject.addOrderBy("nomeMapping");
+			sqlQueryObject.setSortType(true);
+			String queryString = sqlQueryObject.createSQLQuery();
+			
+			stmt = con.prepareStatement(queryString);
+			stmt.setLong(1, idServizioDB);
+			risultato = stmt.executeQuery();
+			while (risultato.next()) {
+				MappingFruizionePortaDelegata mapping = new MappingFruizionePortaDelegata();
+				mapping.setNome(risultato.getString("nomeMapping"));
+				mapping.setDescrizione(risultato.getString("descrizioneMapping"));
+				mapping.setTableId(risultato.getLong("id"));
+				mapping.setDefault(risultato.getInt("is_default") > 0);
+				mapping.setIdServizio(idServizio);
+				IDSoggetto idSoggettoFruitore = new IDSoggetto(risultato.getString("tipoFruitore"), risultato.getString("nomeFruitore"));
+				mapping.setIdFruitore(idSoggettoFruitore);
+				
+				IDPortaDelegata idPortaDelegata = new IDPortaDelegata();
+				idPortaDelegata.setNome(risultato.getString("nome_porta"));
+				IdentificativiFruizione identificativiFruizione = new IdentificativiFruizione();
+				identificativiFruizione.setSoggettoFruitore(idSoggettoFruitore);
+				identificativiFruizione.setIdServizio(idServizio);
+				idPortaDelegata.setIdentificativiFruizione(identificativiFruizione);
+				mapping.setIdPortaDelegata(idPortaDelegata);
+				
+				lista.add(mapping);
+			}
+			return lista;
+		}catch(Exception e){
+			throw new CoreException("mappingFruizionePortaDelegataListByServizio error",e);
+		} finally {
+			try{
+				if(risultato!=null) risultato.close();
+			}catch (Exception e) {
+				//ignore
+			}
+			try{
+				if(stmt!=null) stmt.close();
+			}catch (Exception e) {
+				//ignore
+			}
+		}
+	}
+	
 	private static List<MappingFruizionePortaDelegata> _mappingFruizionePortaDelegataList(Connection con, String tipoDB, 
 			long idFruizione,
 			IDSoggetto idSoggettoFruitore, 

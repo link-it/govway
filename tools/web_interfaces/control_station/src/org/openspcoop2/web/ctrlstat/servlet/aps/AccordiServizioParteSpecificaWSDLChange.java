@@ -351,18 +351,10 @@ public final class AccordiServizioParteSpecificaWSDLChange extends Action {
 			String[] accordiList = null;
 			String[] accordiListLabel = null;
 			// soggetti
-			List<Soggetto> list = soggettiCore.soggettiRegistroList("", new ConsoleSearch(true));
+			// La lista dei soggetti non viene calcolata: in questa maschera (TipoOperazione.CHANGE, senza cambio erogatore)
+			// addServiziToDati non la utilizza (viene usata solamente in creazione o nel cambio erogatore).
+			// In precedenza si caricavano tutti i soggetti (fino al limite 'showAllResult', con lettura del connettore per ogni soggetto).
 			List<String> tipiServizi = apsCore.getTipiServiziGestitiProtocollo(protocollo,serviceBinding);
-			if (!list.isEmpty()) {
-				soggettiList = new String[list.size()];
-				soggettiListLabel = new String[list.size()];
-				int i = 0;
-				for (Soggetto soggetto : list) {
-					soggettiList[i] = soggetto.getId().toString();
-					soggettiListLabel[i] = soggetto.getTipo() + "/" + soggetto.getNome();
-					i++;
-				}
-			}
 
 			// accordi
 			PermessiUtente pu = ServletUtils.getUserFromSession(request, session).getPermessi();

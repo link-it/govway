@@ -26,6 +26,7 @@ import java.util.List;
 import java.util.Map;
 
 import org.openspcoop2.core.commons.ErrorsHandlerCostant;
+import org.openspcoop2.core.commons.Filtri;
 import org.openspcoop2.core.commons.Liste;
 import org.openspcoop2.core.config.Connettore;
 import org.openspcoop2.core.config.InvocazioneServizio;
@@ -38,12 +39,15 @@ import org.openspcoop2.core.constants.TipiConnettore;
 import org.openspcoop2.core.id.IDServizioApplicativo;
 import org.openspcoop2.core.id.IDSoggetto;
 import org.openspcoop2.core.registry.Soggetto;
+import org.openspcoop2.core.registry.constants.PddTipologia;
 import org.openspcoop2.core.registry.driver.DriverRegistroServiziNotFound;
+import org.openspcoop2.core.registry.driver.db.IDSoggettoDB;
 import org.openspcoop2.protocol.engine.utils.DBOggettiInUsoUtils;
 import org.openspcoop2.web.ctrlstat.core.ConsoleSearch;
 import org.openspcoop2.web.ctrlstat.servlet.pdd.PddCore;
 import org.openspcoop2.web.ctrlstat.servlet.soggetti.SoggettiCore;
 import org.openspcoop2.web.ctrlstat.servlet.soggetti.SoggettiCostanti;
+import org.openspcoop2.web.ctrlstat.servlet.aps.SoggettiErogatoriCompatibili;
 
 /**
  * ServiziApplicativiUtilities
@@ -111,6 +115,7 @@ public class ServiziApplicativiUtilities {
 		PddCore pddCore = new PddCore(saCore);
 		
 		String[] soggettiList = null;
+		SoggettiErogatoriCompatibili soggettiCompatibili = null;
 		String[] soggettiListLabel = null;
 		
 		String tipoProtocollo = null;
@@ -156,51 +161,59 @@ public class ServiziApplicativiUtilities {
 			
 			ConsoleSearch searchSoggetti = new ConsoleSearch(true);
 			saHelper.setFilterSelectedProtocol(searchSoggetti, Liste.SOGGETTI);
-			
+			if(tipoProtocollo!=null) {
+				// Il filtro sul protocollo della maschera viene applicato direttamente sulla query (ha precedenza sui protocolli
+				// impostati da setFilterSelectedProtocol), in modo che il limite massimo di elementi letti non venga consumato
+				// da soggetti di altri profili, poi scartati dal filtro java sui tipi compatibili.
+				searchSoggetti.addFilter(Liste.SOGGETTI, Filtri.FILTRO_PROTOCOLLO, tipoProtocollo);
+			}
+			if(singlePdD) {
+				// Il filtro sul dominio viene applicato direttamente sulla query, in modo che il limite massimo di elementi letti
+				// non escluda i soggetti del dominio richiesto (es. i soggetti interni preceduti in ordine alfabetico da molti soggetti esterni).
+				searchSoggetti.addFilter(Liste.SOGGETTI, Filtri.FILTRO_DOMINIO,
+						filtraSoggettiEsterni ? PddTipologia.ESTERNO.toString() : PddTipologia.OPERATIVO.toString());
+			}
+
 			if(saCore.isRegistroServiziLocale()){
-				List<Soggetto> list = null;
+				// Criterio con cui viene calcolata la lista (stessi filtri e visibilita'), utilizzato nel controllo dei dati
+				// per verificare puntualmente un soggetto non presente nella lista (soggetta al limite 'showAllResult')
+				soggettiCompatibili = new SoggettiErogatoriCompatibili(saCore.isVisioneOggettiGlobale(superUser) ? null : superUser, searchSoggetti);
+				
+				// Per la select vengono letti solamente id, tipo e nome dei soggetti (variante leggera, senza lettura per ogni soggetto del connettore)
+				List<IDSoggettoDB> list = null;
 				if(!filtraSoggettiEsterni && soggettoMultitenantSelezionato!=null && !"".equals(soggettoMultitenantSelezionato)) {
 					IDSoggetto idSoggettoSelezionato = soggettiCore.convertSoggettoSelezionatoToID(soggettoMultitenantSelezionato);
+					soggettiCompatibili.setSoggettoUnicoAmmesso(idSoggettoSelezionato);
 					list = new ArrayList<>();
 					try {
-						list.add(soggettiCore.getSoggettoRegistro(idSoggettoSelezionato));
-					}catch(DriverRegistroServiziNotFound notFound) {}
+						Soggetto soggettoSelezionato = soggettiCore.getSoggettoRegistro(idSoggettoSelezionato);
+						// il filtro sul dominio, applicato nella query negli altri casi, viene verificato sul singolo soggetto
+						if(!singlePdD || !pddCore.isPddEsterna(soggettoSelezionato.getPortaDominio())) {
+							list.add(soggettiCore.convertToIDSoggettoDB(soggettoSelezionato));
+						}
+					}catch(DriverRegistroServiziNotFound notFound) {
+						// ignore
+					}
 				}
 				else {
+					// il filtro sul dominio (singlePdD) e' applicato nella query
 					if(saCore.isVisioneOggettiGlobale(superUser)){
-						list = soggettiCore.soggettiRegistroList(null,searchSoggetti);
+						list = soggettiCore.idSoggettiRegistroListConId(null,searchSoggetti);
 					}else{
-						list = soggettiCore.soggettiRegistroList(superUser,searchSoggetti); 
+						list = soggettiCore.idSoggettiRegistroListConId(superUser,searchSoggetti); 
 					}
 				}
 				
-				// Filtro per pdd esterne
 				if(singlePdD){
-					List<Soggetto> listFiltrata = new ArrayList<Soggetto>();
-					for (Soggetto soggetto : list) {
-						boolean pddEsterna = pddCore.isPddEsterna(soggetto.getPortaDominio());
-						if(filtraSoggettiEsterni) {
-							if(pddEsterna){
-								listFiltrata.add(soggetto);
-								if(soggetto.getId().longValue()==idProvider) {
-									providerTmp = idProvider;
-								}
-							}
-						}
-						else {
-							if(!pddEsterna){
-								listFiltrata.add(soggetto);
-								if(soggetto.getId().longValue()==idProvider) {
-									providerTmp = idProvider;
-								}
-							}
+					for (IDSoggettoDB soggetto : list) {
+						if(soggetto.getId().longValue()==idProvider) {
+							providerTmp = idProvider;
 						}
 					}
-					list = listFiltrata;
 				}
-				if (list.size() > 0) {
-					List<Soggetto> listFiltrataCompatibileProtocollo =  new ArrayList<Soggetto>();
-					for (Soggetto soggetto : list) {
+				if (!list.isEmpty()) {
+					List<IDSoggettoDB> listFiltrataCompatibileProtocollo =  new ArrayList<>();
+					for (IDSoggettoDB soggetto : list) {
 						if(tipiSoggettiCompatibiliGestitiProtocollo.contains(soggetto.getTipo())){
 							listFiltrataCompatibileProtocollo.add(soggetto);
 							if(providerTmp < 0 || providerTmp == soggetto.getId().longValue()) {
@@ -209,11 +222,11 @@ public class ServiziApplicativiUtilities {
 							}
 						}
 					}
-					if (listFiltrataCompatibileProtocollo.size() > 0) {
+					if (!listFiltrataCompatibileProtocollo.isEmpty()) {
 						soggettiList = new String[listFiltrataCompatibileProtocollo.size()];
 						soggettiListLabel = new String[listFiltrataCompatibileProtocollo.size()];
 						int i = 0;
-						for (Soggetto soggetto : listFiltrataCompatibileProtocollo) {
+						for (IDSoggettoDB soggetto : listFiltrataCompatibileProtocollo) {
 							soggettiList[i] = soggetto.getId().toString();
 							soggettiListLabel[i] =saHelper.getLabelNomeSoggetto(tipoProtocollo, soggetto.getTipo() , soggetto.getNome());
 							i++;
@@ -249,7 +262,7 @@ public class ServiziApplicativiUtilities {
 					}
 				}
 				
-				if (listFiltrataCompatibileProtocollo.size() > 0) {
+				if (!listFiltrataCompatibileProtocollo.isEmpty()) {
 					soggettiList = new String[listFiltrataCompatibileProtocollo.size()];
 					soggettiListLabel = new String[listFiltrataCompatibileProtocollo.size()];
 					int i = 0;
@@ -273,6 +286,7 @@ public class ServiziApplicativiUtilities {
 		saGeneralInfo.setTipoProtocollo(tipoProtocollo);
 		saGeneralInfo.setProvider(provider);
 		saGeneralInfo.setIdSoggetto(idSoggetto);
+		saGeneralInfo.setSoggettiCompatibili(soggettiCompatibili);
 		return saGeneralInfo;
 	}
 	
@@ -281,16 +295,14 @@ public class ServiziApplicativiUtilities {
 		StatoFunzionalita getMessage = invServizio != null ? invServizio.getGetMessage() : null;
 		if (TipiConnettore.DISABILITATO.getNome().equals(connis.getTipo()) && CostantiConfigurazione.DISABILITATO.equals(getMessage)) {
 			Map<ErrorsHandlerCostant, String> whereIsInUso = new HashMap<ErrorsHandlerCostant, String>();
-			if (saCore.isServizioApplicativoInUsoComeErogatore(sa, whereIsInUso)) {
+			if (saCore.isServizioApplicativoInUsoComeErogatore(sa, whereIsInUso) &&
 
 				// se in uso in porte applicative allora impossibile
 				// disabilitare connettore o getmessage
-				if (whereIsInUso.containsKey(ErrorsHandlerCostant.IN_USO_IN_PORTE_APPLICATIVE)) {
+				whereIsInUso.containsKey(ErrorsHandlerCostant.IN_USO_IN_PORTE_APPLICATIVE)) {
 					inUsoMessage.append("Impossibile disabilitare il GetMessage o il Connettore in quanto il Servizio Applicativo [" + 
 							sa.getNome() + "]"+ newLine + " è in uso in Porta Applicative " + whereIsInUso.get(ErrorsHandlerCostant.IN_USO_IN_PORTE_APPLICATIVE));
-					return;
-				}
-
+				
 			}
 		}
 	}

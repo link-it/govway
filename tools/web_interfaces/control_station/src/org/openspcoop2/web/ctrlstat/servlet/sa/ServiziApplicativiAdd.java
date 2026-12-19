@@ -976,7 +976,7 @@ public final class ServiziApplicativiAdd extends Action {
 			}
 
 			// Controlli sui campi immessi
-			boolean isOk = saHelper.servizioApplicativoCheckData(TipoOperazione.ADD, soggettiList, -1, ruoloFruitore, ruoloErogatore,
+			boolean isOk = saHelper.servizioApplicativoCheckData(TipoOperazione.ADD, soggettiList, generalInfo.getSoggettiCompatibili(), -1, ruoloFruitore, ruoloErogatore,
 					listExtendedConnettore, null, new StringBuilder());
 			
 			// updateDynamic

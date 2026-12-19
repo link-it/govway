@@ -160,6 +160,10 @@ public class ErogazioniGruppiApiServiceImpl extends BaseImpl implements Erogazio
 			context.getLogger().debug("Autorizzazione completata con successo");     
 			
 			BaseHelper.throwIfNull(body);
+			if(body.getConfigurazione()==null || body.getConfigurazione().getModalita()==null) {
+				// evita un NullPointerException (errore 500) quando la configurazione del gruppo non viene fornita
+				throw FaultCode.RICHIESTA_NON_VALIDA.toException("Configurazione del gruppo non indicata");
+			}
 
 			
 			final ErogazioniEnv env = new ErogazioniEnv(context.getServletRequest(), profilo, soggetto, context);

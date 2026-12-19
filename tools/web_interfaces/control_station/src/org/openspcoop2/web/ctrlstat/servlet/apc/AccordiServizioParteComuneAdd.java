@@ -37,6 +37,7 @@ import org.govway.struts.action.Action;
 import org.govway.struts.action.ActionForm;
 import org.govway.struts.action.ActionForward;
 import org.govway.struts.action.ActionMapping;
+import org.openspcoop2.core.commons.Filtri;
 import org.openspcoop2.core.commons.Liste;
 import org.openspcoop2.core.config.CanaleConfigurazione;
 import org.openspcoop2.core.config.CanaliConfigurazione;
@@ -413,10 +414,13 @@ public final class AccordiServizioParteComuneAdd extends Action {
 			}
 			
 			List<Soggetto> listaSoggetti=null;
+			ConsoleSearch searchSoggetti = new ConsoleSearch(true);
+			// filtro sul protocollo applicato nella query: altrimenti, filtrando solamente in seguito sul tipo, i soggetti del protocollo potrebbero non rientrare nel numero massimo di elementi letti ('showAllResult')
+			searchSoggetti.addFilter(Liste.SOGGETTI, Filtri.FILTRO_PROTOCOLLO, strutsBean.tipoProtocollo);
 			if(apcCore.isVisioneOggettiGlobale(userLogin)){
-				listaSoggetti = soggettiCore.soggettiList(null, new ConsoleSearch(true));
+				listaSoggetti = soggettiCore.soggettiList(null, searchSoggetti);
 			}else{
-				listaSoggetti = soggettiCore.soggettiList(userLogin, new ConsoleSearch(true));
+				listaSoggetti = soggettiCore.soggettiList(userLogin, searchSoggetti);
 			}
 			String[] providersList = null;
 			String[] providersListLabel = null;

@@ -1126,7 +1126,7 @@ public final class AccordiServizioParteSpecificaFruitoriChange extends Action {
 
 			// Controlli sui campi immessi
 			boolean isOk = apsHelper.serviziFruitoriCheckData(tipoOp,
-					soggettiList, idServizio, "", "", null, "", "", idSoggettoFruitore,
+					idServizio, "", "", null, "", "", idSoggettoFruitore,
 					endpointtype, url, nome, tipo, user, password, initcont,
 					urlpgk, provurl, connfact, sendas, strutsBean.wsdlimpler, strutsBean.wsdlimplfru,
 					idServizioFruitore, httpsurl,

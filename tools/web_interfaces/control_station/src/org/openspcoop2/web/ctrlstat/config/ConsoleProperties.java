@@ -1946,6 +1946,15 @@ public class ConsoleProperties {
 	public Integer getLunghezzaMassimaInformazioneView() throws UtilsException{
 		return this.readIntegerProperty(true, "console.view.lunghezzaMassimaInformazione");
 	}
+
+	public Integer getSearchShowAllResultLimit() throws UtilsException{
+		String pName = "console.search.showAllResult.limit";
+		Integer v = this.readIntegerProperty(false, pName);
+		if(v!=null && v.intValue()<=0) {
+			throw new UtilsException(getPropertyPrefix(pName)+getMessageUncorrectValue(v.toString())+" (int value > 0 expected)");
+		}
+		return v;
+	}
 	
 	public boolean isSetSearchAfterAdd() throws UtilsException{
 		return this.readBooleanRequiredProperty("console.setSearchAfterAdd");

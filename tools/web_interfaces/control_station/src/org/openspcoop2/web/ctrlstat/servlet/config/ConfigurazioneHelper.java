@@ -33,6 +33,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Properties;
 import java.util.Scanner;
+import java.util.HashSet;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -141,6 +142,9 @@ import org.openspcoop2.core.registry.constants.CostantiRegistroServizi;
 import org.openspcoop2.core.registry.constants.CredenzialeTipo;
 import org.openspcoop2.core.registry.constants.PddTipologia;
 import org.openspcoop2.core.registry.constants.RuoloTipologia;
+import org.openspcoop2.core.registry.driver.FiltroRicerca;
+import org.openspcoop2.core.registry.driver.FiltroRicercaSoggetti;
+import org.openspcoop2.core.registry.driver.DriverRegistroServiziNotFound;
 import org.openspcoop2.core.registry.driver.DriverRegistroServiziException;
 import org.openspcoop2.core.registry.driver.FiltroRicercaGruppi;
 import org.openspcoop2.core.registry.driver.FiltroRicercaRuoli;
@@ -250,6 +254,38 @@ public class ConfigurazioneHelper extends ConsoleHelper{
 	public ConfigurazioneHelper(ControlStationCore core, HttpServletRequest request, PageData pd, 
 			HttpSession session) throws Exception {
 		super(core, request, pd,  session);
+	}
+	
+	// Soggetti associati ad una PdD non esterna (stessa semantica di pddCore.isPddEsterna: soggetti senza PdD o con PdD esterna sono esterni).
+	// Calcolato una sola volta per richiesta con una query per ogni PdD, invece di leggere soggetto e PdD per ogni soggetto della lista.
+	private Set<IDSoggetto> soggettiConPddInternaCache = null;
+	private boolean isSoggettoConPddEsterna(IDSoggetto idSoggetto) throws DriverRegistroServiziException, DriverControlStationException, DriverControlStationNotFound {
+		if(this.soggettiConPddInternaCache==null) {
+			Set<IDSoggetto> set = new HashSet<>();
+			List<String> nomiPdd = null;
+			try {
+				nomiPdd = this.pddCore.getAllIdPorteDominio(new FiltroRicerca());
+			}catch(DriverRegistroServiziNotFound notFound) {
+				// nessuna PdD: tutti i soggetti sono esterni
+			}
+			if(nomiPdd!=null) {
+				for (String nomePdd : nomiPdd) {
+					if(!this.pddCore.isPddEsterna(nomePdd)) {
+						FiltroRicercaSoggetti filtro = new FiltroRicercaSoggetti();
+						filtro.setNomePdd(nomePdd);
+						List<IDSoggetto> l = this.soggettiCore.getAllIdSoggettiRegistro(filtro);
+						if(l!=null) {
+							for (IDSoggetto id : l) {
+								set.add(new IDSoggetto(id.getTipo(), id.getNome()));
+							}
+						}
+					}
+				}
+			}
+			this.soggettiConPddInternaCache = set;
+		}
+		// IDSoggetto.equals verifica anche la classe concreta: si confrontano solamente tipo e nome
+		return !this.soggettiConPddInternaCache.contains(new IDSoggetto(idSoggetto.getTipo(), idSoggetto.getNome()));
 	}
 
 	public List<DataElement>   addIdProprietaToDati(TipoOperazione tipoOp, String idprop, List<DataElement> dati) {
@@ -14477,8 +14513,7 @@ public class ConfigurazioneHelper extends ConsoleHelper{
 					List<IDSoggetto> listSoggettiPreFilterMultitenant = this.confCore.getSoggettiErogatori(protocolloSelezionatoValue, protocolliValue);
 					if(policy.getFiltro().getRuoloPorta()!=null && !RuoloPolicy.ENTRAMBI.equals(policy.getFiltro().getRuoloPorta())) {
 						for (IDSoggetto idSoggetto : listSoggettiPreFilterMultitenant) {
-							Soggetto s = this.soggettiCore.getSoggettoRegistro(idSoggetto);
-							boolean isPddEsterna = this.pddCore.isPddEsterna(s.getPortaDominio());
+							boolean isPddEsterna = this.isSoggettoConPddEsterna(idSoggetto); // senza leggere il soggetto e la sua PdD per ogni elemento della lista
 							if(RuoloPolicy.DELEGATA.equals(policy.getFiltro().getRuoloPorta())) {
 								if(isPddEsterna) {
 									listErogatori.add(idSoggetto);
@@ -14883,8 +14918,7 @@ public class ConfigurazioneHelper extends ConsoleHelper{
 						List<IDSoggetto> listSoggettiPreFilterMultitenant = this.confCore.getSoggetti(protocolloSelezionatoValue, protocolliValue);
 						if(policy.getFiltro().getRuoloPorta()!=null && !RuoloPolicy.ENTRAMBI.equals(policy.getFiltro().getRuoloPorta())) {
 							for (IDSoggetto idSoggetto : listSoggettiPreFilterMultitenant) {
-								Soggetto s = this.soggettiCore.getSoggettoRegistro(idSoggetto);
-								boolean isPddEsterna = this.pddCore.isPddEsterna(s.getPortaDominio());
+								boolean isPddEsterna = this.isSoggettoConPddEsterna(idSoggetto); // senza leggere il soggetto e la sua PdD per ogni elemento della lista
 								if(RuoloPolicy.APPLICATIVA.equals(policy.getFiltro().getRuoloPorta())) {
 									if(isPddEsterna) {
 										listSoggetti.add(idSoggetto);
@@ -14945,15 +14979,14 @@ public class ConfigurazioneHelper extends ConsoleHelper{
 						if(isSupportatoAutenticazioneApplicativiEsterni || multitenant) {
 							List<IDSoggetto> listSoggettiPreFilterMultitenant = this.confCore.getSoggetti(protocolloSelezionatoValue, protocolliValue);
 							for (IDSoggetto idSoggetto : listSoggettiPreFilterMultitenant) {
-								Soggetto s = this.soggettiCore.getSoggettoRegistro(idSoggetto);
-								boolean isPddEsterna = this.pddCore.isPddEsterna(s.getPortaDominio());
+								boolean isPddEsterna = this.isSoggettoConPddEsterna(idSoggetto); // senza leggere il soggetto e la sua PdD per ogni elemento della lista
 								
 								boolean found = false;
 								if( (multitenant && !isPddEsterna)
 										||
 									(isSupportatoAutenticazioneApplicativiEsterni && isPddEsterna)) {
 									for (IDSoggettoDB sogg : list) {
-										if(sogg.getTipo().equals(s.getTipo()) && sogg.getNome().equals(s.getNome())) {
+										if(sogg.getTipo().equals(idSoggetto.getTipo()) && sogg.getNome().equals(idSoggetto.getNome())) {
 											found = true;
 											break;
 										}
@@ -14967,6 +15000,7 @@ public class ConfigurazioneHelper extends ConsoleHelper{
 											CostantiConfigurazione.CLIENT,
 											bothSslAndToken, tokenPolicy, tokenPolicyOR);
 									if(listServiziApplicativiTmp!=null && !listServiziApplicativiTmp.isEmpty()) {
+										Soggetto s = this.soggettiCore.getSoggettoRegistro(idSoggetto);
 										IDSoggettoDB idSoggettoDB = new IDSoggettoDB();
 										idSoggettoDB.setTipo(s.getTipo());
 										idSoggettoDB.setNome(s.getNome());
@@ -14981,6 +15015,7 @@ public class ConfigurazioneHelper extends ConsoleHelper{
 											CostantiConfigurazione.CLIENT,
 											bothSslAndToken, tokenPolicy, tokenPolicyOR);
 									if(listServiziApplicativiTmp!=null && !listServiziApplicativiTmp.isEmpty()) {
+										Soggetto s = this.soggettiCore.getSoggettoRegistro(idSoggetto);
 										IDSoggettoDB idSoggettoDB = new IDSoggettoDB();
 										idSoggettoDB.setTipo(s.getTipo());
 										idSoggettoDB.setNome(s.getNome());
@@ -20124,6 +20159,11 @@ public class ConfigurazioneHelper extends ConsoleHelper{
 			// Controllo alias
 			boolean existsAlias = false;
 			ConsoleSearch search = new ConsoleSearch(true);
+			// La ricerca viene ristretta agli allarmi il cui alias contiene quello indicato (like, case insensitive): l'uguaglianza viene verificata sotto.
+			// Senza questo filtro venivano letti tutti gli allarmi, lista soggetta al limite 'showAllResult': un alias duplicato oltre il limite non veniva rilevato.
+			if(allarme.getAlias()!=null && !"".equals(allarme.getAlias())) {
+				search.setSearchString(Liste.CONFIGURAZIONE_ALLARMI, allarme.getAlias());
+			}
 			List<ConfigurazioneAllarmeBean> allarmiConAlias = this.confCore.allarmiList(search, porta ? allarme.getFiltro().getRuoloPorta(): null, 
 					porta ? allarme.getFiltro().getNomePorta() : null);
 			if(allarmiConAlias!=null && !allarmiConAlias.isEmpty()) {
@@ -21981,8 +22021,7 @@ public class ConfigurazioneHelper extends ConsoleHelper{
 					List<IDSoggetto> listSoggettiPreFilterMultitenant = this.confCore.getSoggettiErogatori(protocolloSelezionatoValue, protocolliValue);
 					if(ruoloPortaFiltro!=null && !RuoloPorta.ENTRAMBI.equals(ruoloPortaFiltro)) {
 						for (IDSoggetto idSoggetto : listSoggettiPreFilterMultitenant) {
-							Soggetto s = this.soggettiCore.getSoggettoRegistro(idSoggetto);
-							boolean isPddEsterna = this.pddCore.isPddEsterna(s.getPortaDominio());
+							boolean isPddEsterna = this.isSoggettoConPddEsterna(idSoggetto); // senza leggere il soggetto e la sua PdD per ogni elemento della lista
 							if(RuoloPorta.DELEGATA.equals(ruoloPortaFiltro)) {
 								if(isPddEsterna) {
 									listErogatori.add(idSoggetto);
@@ -22388,8 +22427,7 @@ public class ConfigurazioneHelper extends ConsoleHelper{
 						List<IDSoggetto> listSoggettiPreFilterMultitenant = this.confCore.getSoggetti(protocolloSelezionatoValue, protocolliValue);
 						if(ruoloPortaFiltro!=null && !RuoloPorta.ENTRAMBI.equals(ruoloPortaFiltro)) {
 							for (IDSoggetto idSoggetto : listSoggettiPreFilterMultitenant) {
-								Soggetto s = this.soggettiCore.getSoggettoRegistro(idSoggetto);
-								boolean isPddEsterna = this.pddCore.isPddEsterna(s.getPortaDominio());
+								boolean isPddEsterna = this.isSoggettoConPddEsterna(idSoggetto); // senza leggere il soggetto e la sua PdD per ogni elemento della lista
 								if(RuoloPorta.APPLICATIVA.equals(ruoloPortaFiltro)) {
 									if(isPddEsterna) {
 										listSoggetti.add(idSoggetto);
@@ -22451,15 +22489,14 @@ public class ConfigurazioneHelper extends ConsoleHelper{
 
 							List<IDSoggetto> listSoggettiPreFilterMultitenant = this.confCore.getSoggetti(protocolloSelezionatoValue, protocolliValue);
 							for (IDSoggetto idSoggetto : listSoggettiPreFilterMultitenant) {
-								Soggetto s = this.soggettiCore.getSoggettoRegistro(idSoggetto);
-								boolean isPddEsterna = this.pddCore.isPddEsterna(s.getPortaDominio());
+								boolean isPddEsterna = this.isSoggettoConPddEsterna(idSoggetto); // senza leggere il soggetto e la sua PdD per ogni elemento della lista
 								
 								boolean found = false;
 								if( (multitenant && !isPddEsterna)
 										||
 									(isSupportatoAutenticazioneApplicativiEsterni && isPddEsterna)) {
 									for (IDSoggettoDB sogg : list) {
-										if(sogg.getTipo().equals(s.getTipo()) && sogg.getNome().equals(s.getNome())) {
+										if(sogg.getTipo().equals(idSoggetto.getTipo()) && sogg.getNome().equals(idSoggetto.getNome())) {
 											found = true;
 											break;
 										}
@@ -22473,6 +22510,7 @@ public class ConfigurazioneHelper extends ConsoleHelper{
 											CostantiConfigurazione.CLIENT,
 											bothSslAndToken, tokenPolicy, tokenPolicyOR);
 									if(listServiziApplicativiTmp!=null && !listServiziApplicativiTmp.isEmpty()) {
+										Soggetto s = this.soggettiCore.getSoggettoRegistro(idSoggetto);
 										IDSoggettoDB idSoggettoDB = new IDSoggettoDB();
 										idSoggettoDB.setTipo(s.getTipo());
 										idSoggettoDB.setNome(s.getNome());
@@ -22487,6 +22525,7 @@ public class ConfigurazioneHelper extends ConsoleHelper{
 											CostantiConfigurazione.CLIENT,
 											bothSslAndToken, tokenPolicy, tokenPolicyOR);
 									if(listServiziApplicativiTmp!=null && !listServiziApplicativiTmp.isEmpty()) {
+										Soggetto s = this.soggettiCore.getSoggettoRegistro(idSoggetto);
 										IDSoggettoDB idSoggettoDB = new IDSoggettoDB();
 										idSoggettoDB.setTipo(s.getTipo());
 										idSoggettoDB.setNome(s.getNome());

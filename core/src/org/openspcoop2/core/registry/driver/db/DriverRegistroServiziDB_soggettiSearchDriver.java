@@ -1469,7 +1469,25 @@ public class DriverRegistroServiziDB_soggettiSearchDriver {
 	}
 	
 	private List<IDSoggetto> idSoggettiRegistroList(String superuser, String tipoSoggetto, ISearch ricerca) throws DriverRegistroServiziException {
-		String nomeMetodo = "idSoggettiRegistroList";
+		List<IDSoggettoDB> l = idSoggettiRegistroListEngine(superuser, tipoSoggetto, ricerca, "idSoggettiRegistroList");
+		// si restituiscono oggetti IDSoggetto (e non IDSoggettoDB) per non alterare il comportamento di equals verso i chiamanti esistenti
+		List<IDSoggetto> lista = new ArrayList<>();
+		for (IDSoggettoDB idSoggettoDB : l) {
+			lista.add(new IDSoggetto(idSoggettoDB.getTipo(), idSoggettoDB.getNome()));
+		}
+		return lista;
+	}
+	
+	/**
+	 * Variante leggera di {@link #soggettiRegistroList(String, ISearch)} pensata per costruire liste di selezione:
+	 * restituisce solamente tipo, nome e id dei soggetti con una sola query, senza leggere per ogni soggetto connettore o altre informazioni.
+	 * Supporta i filtri (per la lista {@link Liste#SOGGETTI}) protocollo, protocolli, dominio, soggetto puntuale e la stringa di ricerca.
+	 */
+	protected List<IDSoggettoDB> idSoggettiRegistroListConId(String superuser, ISearch ricerca) throws DriverRegistroServiziException {
+		return idSoggettiRegistroListEngine(superuser, null, ricerca, "idSoggettiRegistroListConId");
+	}
+	
+	private List<IDSoggettoDB> idSoggettiRegistroListEngine(String superuser, String tipoSoggetto, ISearch ricerca, String nomeMetodo) throws DriverRegistroServiziException {
 		int idLista = Liste.SOGGETTI;
 		int offset;
 		int limit;
@@ -1494,15 +1512,29 @@ public class DriverRegistroServiziDB_soggettiSearchDriver {
 		if(filterDominio!=null && !"".equals(filterDominio)) {
 			pddTipologia = PddTipologia.toPddTipologia(filterDominio);
 		}
-		
+
+		// Filtro puntuale su un soggetto (formato 'tipo/nome'): consente di verificare tramite una query mirata
+		// se un soggetto soddisfa gli altri filtri, senza essere soggetti al numero massimo di elementi letti.
+		IDSoggetto filterSoggetto = null;
+		String filterSoggettoTipoNome = SearchUtils.getFilter(ricerca, idLista,  Filtri.FILTRO_SOGGETTO);
+		if(filterSoggettoTipoNome!=null && !"".equals(filterSoggettoTipoNome)) {
+			int sep = filterSoggettoTipoNome.indexOf("/");
+			if(sep<=0 || sep==(filterSoggettoTipoNome.length()-1)) {
+				throw new DriverRegistroServiziException("[DriverRegistroServiziDB::" + nomeMetodo + "] Filtro '"+Filtri.FILTRO_SOGGETTO+"' con un valore non corretto: "+filterSoggettoTipoNome);
+			}
+			filterSoggetto = new IDSoggetto(filterSoggettoTipoNome.substring(0, sep), filterSoggettoTipoNome.substring(sep+1));
+		}
+
 		this.driver.logDebug("search : " + search);
 		this.driver.logDebug("filterProtocollo : " + filterProtocollo);
 		this.driver.logDebug("filterProtocolli : " + filterProtocolli);
-		
+		this.driver.logDebug("filterDominio : " + filterDominio);
+		this.driver.logDebug("filterSoggetto : " + filterSoggettoTipoNome);
+
 		Connection con = null;
 		PreparedStatement stmt = null;
 		ResultSet risultato = null;
-		ArrayList<IDSoggetto> lista = new ArrayList<>();
+		ArrayList<IDSoggettoDB> lista = new ArrayList<>();
 
 		if (this.driver.atomica) {
 			try {
@@ -1540,13 +1572,13 @@ public class DriverRegistroServiziDB_soggettiSearchDriver {
 			sqlQueryObject.addSelectCountField("*", "cont");
 			
 			// creazione sqlQueryObject
-			impostaFiltriRicercaSqlQueryObjectIdSoggettiList(superuser, tipoSoggetto, search, tipoSoggettiProtocollo, sqlQueryObject, pddTipologia, sqlQueryObjectPdd);
+			impostaFiltriRicercaSqlQueryObjectIdSoggettiList(superuser, tipoSoggetto, search, tipoSoggettiProtocollo, sqlQueryObject, pddTipologia, sqlQueryObjectPdd, filterSoggetto);
 			sqlQueryObject.setANDLogicOperator(true);
 			queryString = sqlQueryObject.createSQLQuery();
 			
 			stmt = con.prepareStatement(queryString);
 			// setParameters
-			setParametersIdSoggettiList(superuser, tipoSoggetto, search, pddTipologia, stmt);
+			setParametersIdSoggettiList(superuser, tipoSoggetto, search, pddTipologia, filterSoggetto, stmt);
 
 			risultato = stmt.executeQuery();
 			if (risultato.next())
@@ -1562,9 +1594,11 @@ public class DriverRegistroServiziDB_soggettiSearchDriver {
 			sqlQueryObject.addFromTable(CostantiDB.SOGGETTI);
 			sqlQueryObject.addSelectField("nome_soggetto");
 			sqlQueryObject.addSelectField("tipo_soggetto");
+			// colonna qualificata: anche la tabella pdd (in join per il filtro sul dominio operativo) possiede la colonna id
+			sqlQueryObject.addSelectAliasField(CostantiDB.SOGGETTI,"id","identificativoSoggetto");
 			
 			// creazione sqlQueryObject
-			impostaFiltriRicercaSqlQueryObjectIdSoggettiList(superuser, tipoSoggetto, search, tipoSoggettiProtocollo, sqlQueryObject, pddTipologia, sqlQueryObjectPdd);
+			impostaFiltriRicercaSqlQueryObjectIdSoggettiList(superuser, tipoSoggetto, search, tipoSoggettiProtocollo, sqlQueryObject, pddTipologia, sqlQueryObjectPdd, filterSoggetto);
 			sqlQueryObject.setANDLogicOperator(true);
 			sqlQueryObject.addOrderBy("nome_soggetto");
 			sqlQueryObject.addOrderBy("tipo_soggetto");
@@ -1575,15 +1609,16 @@ public class DriverRegistroServiziDB_soggettiSearchDriver {
 
 			stmt = con.prepareStatement(queryString);
 			// setParameters
-			setParametersIdSoggettiList(superuser, tipoSoggetto, search, pddTipologia, stmt);
+			setParametersIdSoggettiList(superuser, tipoSoggetto, search, pddTipologia, filterSoggetto, stmt);
 			risultato = stmt.executeQuery();
 
-			IDSoggetto sog;
+			IDSoggettoDB sog;
 			while (risultato.next()) {
 
-				sog = new IDSoggetto();
+				sog = new IDSoggettoDB();
 				sog.setNome(risultato.getString("nome_soggetto"));
 				sog.setTipo(risultato.getString("tipo_soggetto"));
+				sog.setId(risultato.getLong("identificativoSoggetto"));
 				lista.add(sog);
 
 			}
@@ -1601,18 +1636,25 @@ public class DriverRegistroServiziDB_soggettiSearchDriver {
 		}
 	}
 
-	private void setParametersIdSoggettiList(String superuser, String tipoSoggetto, String search, PddTipologia pddTipologia, PreparedStatement stmt) throws SQLException {
+	private void setParametersIdSoggettiList(String superuser, String tipoSoggetto, String search, PddTipologia pddTipologia, IDSoggetto filterSoggetto, PreparedStatement stmt) throws SQLException {
 		int index = 1;
-		
+
 		// superuser
 		if(this.driver.useSuperUser && superuser!=null && (!superuser.equals(""))){
 			stmt.setString(index++, superuser);
 		}
-		
+
+		// soggetto puntuale
+		if(filterSoggetto!=null) {
+			stmt.setString(index++, filterSoggetto.getTipo());
+			stmt.setString(index++, filterSoggetto.getNome());
+		}
+
 		// tipoSoggettiProtocollo in like
-		
+
 		// pddTipologia
-		if(pddTipologia!=null && !PddTipologia.ESTERNO.equals(pddTipologia)) {
+		// Il parametro (pdd.tipo=?) e' presente sia per il dominio esterno (nella condizione exists) sia per gli altri domini (join con la tabella pdd)
+		if(pddTipologia!=null) {
 			stmt.setString(index++, pddTipologia.toString());
 		}
 		
@@ -1628,11 +1670,18 @@ public class DriverRegistroServiziDB_soggettiSearchDriver {
 	}
 
 	private void impostaFiltriRicercaSqlQueryObjectIdSoggettiList(String superuser, String tipoSoggetto, String search, List<String> tipoSoggettiProtocollo,
-			ISQLQueryObject sqlQueryObject, PddTipologia pddTipologia, ISQLQueryObject sqlQueryObjectPdd) throws SQLQueryObjectException {
+			ISQLQueryObject sqlQueryObject, PddTipologia pddTipologia, ISQLQueryObject sqlQueryObjectPdd, IDSoggetto filterSoggetto) throws SQLQueryObjectException {
 		// superuser
+		// la colonna viene qualificata con il nome della tabella poiche' e' presente anche nella tabella pdd (in join per il filtro sul dominio operativo)
 		if(this.driver.useSuperUser && superuser!=null && (!superuser.equals("")))
-			sqlQueryObject.addWhereCondition("superuser = ?");
-		
+			sqlQueryObject.addWhereCondition(CostantiDB.SOGGETTI+".superuser = ?");
+
+		// soggetto puntuale (i parametri vengono impostati in setParametersIdSoggettiList nello stesso ordine)
+		if(filterSoggetto!=null) {
+			sqlQueryObject.addWhereCondition(CostantiDB.SOGGETTI+".tipo_soggetto=?");
+			sqlQueryObject.addWhereCondition(CostantiDB.SOGGETTI+".nome_soggetto=?");
+		}
+
 		// tipoSoggettiProtocollo
 		if(tipoSoggetto==null && tipoSoggettiProtocollo!=null && !tipoSoggettiProtocollo.isEmpty()) {
 			sqlQueryObject.addWhereINCondition("tipo_soggetto", true, tipoSoggettiProtocollo.toArray(new String[1]));

@@ -48,6 +48,7 @@ import org.openspcoop2.core.commons.Filtri;
 import org.openspcoop2.core.commons.StatoWrapper;
 import org.openspcoop2.core.commons.ISearch;
 import org.openspcoop2.core.commons.Liste;
+import org.openspcoop2.core.commons.SearchUtils;
 import org.openspcoop2.core.config.AccessoConfigurazione;
 import org.openspcoop2.core.config.AccessoDatiAutorizzazione;
 import org.openspcoop2.core.config.AccessoRegistro;
@@ -133,6 +134,7 @@ import org.openspcoop2.core.registry.driver.IDAccordoCooperazioneFactory;
 import org.openspcoop2.core.registry.driver.IDAccordoFactory;
 import org.openspcoop2.core.registry.driver.IDServizioFactory;
 import org.openspcoop2.core.registry.driver.db.DriverRegistroServiziDB;
+import org.openspcoop2.core.registry.driver.db.IDSoggettoDB;
 import org.openspcoop2.core.registry.driver.db.IDAccordoDB;
 import org.openspcoop2.message.config.ServiceBindingConfiguration;
 import org.openspcoop2.message.constants.MessageType;
@@ -3428,6 +3430,10 @@ public class ControlStationCore {
 			this.selectListSoggettiOperativiNumeroMassimoSoggetti = consoleProperties.getNumeroMassimoSoggettiOperativiMenuUtente();
 			this.selectListSoggettiOperativiDimensioneMassimaLabel = consoleProperties.getLunghezzaMassimaLabelSoggettiOperativiMenuUtente();
 			this.viewLunghezzaMassimaInformazione = consoleProperties.getLunghezzaMassimaInformazioneView();
+			Integer searchShowAllResultLimit = consoleProperties.getSearchShowAllResultLimit();
+			if(searchShowAllResultLimit!=null) {
+				ConsoleSearch.setShowAllResultLimit(searchShowAllResultLimit.intValue());
+			}
 			this.isSetSearchAfterAdd = consoleProperties.isSetSearchAfterAdd();
 			this.elenchiVisualizzaComandoResetCacheSingoloElemento = consoleProperties.isElenchiAbilitaResetCacheSingoloElemento();
 			this.validitaTokenCsrf = consoleProperties.getValiditaTokenCsrf();
@@ -6701,8 +6707,15 @@ public class ControlStationCore {
 	public List<IDSoggetto> getIdSoggettiOperativi() throws DriverRegistroServiziException{
 		return this.getIdSoggettiOperativi(null);
 	}
+	/**
+	 * Numero minimo di soggetti operativi letti da {@link #getIdSoggettiOperativi(String)}, indipendentemente dal limite 'console.search.showAllResult.limit'.
+	 * I soggetti operativi (interni) sono solitamente pochi e la query legge solamente tipo e nome (non ha quindi un costo significativo):
+	 * si evita cosi' che un limite configurato con un valore basso tronchi il menu di selezione del soggetto (e l'attivazione del relativo autocompletamento),
+	 * rendendo non selezionabili i soggetti oltre il limite.
+	 */
+	private static final int GET_ID_SOGGETTI_OPERATIVI_LIMITE_MINIMO = 100;
 	public List<IDSoggetto> getIdSoggettiOperativi(String protocollo) throws DriverRegistroServiziException{
-		ConsoleSearch s = new ConsoleSearch(true);
+		ConsoleSearch s = new ConsoleSearch(true, Math.max(ConsoleSearch.getShowAllResultLimit(), GET_ID_SOGGETTI_OPERATIVI_LIMITE_MINIMO));
 		if(protocollo!=null) {
 			s.addFilter(Liste.SOGGETTI, Filtri.FILTRO_PROTOCOLLO, protocollo); // imposto protocollo
 		}
@@ -6780,7 +6793,66 @@ public class ControlStationCore {
 			ControlStationCore.dbM.releaseConnection(con);
 		}
 	}
+
+	/**
+	 * Variante leggera di {@link #soggettiRegistroList(String, ISearch)} da utilizzare per costruire liste di selezione:
+	 * restituisce solamente tipo, nome e id dei soggetti con una sola query (senza leggere per ogni soggetto il connettore).
+	 * Supporta i filtri protocollo, protocolli, dominio, soggetto puntuale e la stringa di ricerca.
+	 */
+	public List<IDSoggettoDB> idSoggettiRegistroListConId(String superuser, ISearch ricerca) throws DriverRegistroServiziException {
+		Connection con = null;
+		String nomeMetodo = "idSoggettiRegistroListConId";
+		DriverControlStationDB driver = null;
+
+		try {
+			// prendo una connessione
+			con = ControlStationCore.dbM.getConnection();
+			// istanzio il driver
+			driver = new DriverControlStationDB(con, null, this.tipoDB);
+
+			return driver.getDriverRegistroServiziDB().idSoggettiRegistroListConId(superuser, ricerca);
+
+		} catch (Exception e) {
+			ControlStationCore.logError(getPrefixError(nomeMetodo,  e), e);
+			throw new DriverRegistroServiziException(getPrefixError(nomeMetodo,  e),e);
+		} finally {
+			ControlStationCore.dbM.releaseConnection(con);
+		}
+	}
 	
+	public IDSoggettoDB convertToIDSoggettoDB(org.openspcoop2.core.registry.Soggetto soggetto) {
+		IDSoggettoDB idSoggettoDB = new IDSoggettoDB(soggetto.getTipo(), soggetto.getNome());
+		idSoggettoDB.setId(soggetto.getId());
+		return idSoggettoDB;
+	}
+	
+	/**
+	 * Verifica tramite query puntuale se il soggetto indicato rientra tra quelli che verrebbero restituiti
+	 * da {@link #idSoggettiRegistroList(String, ISearch)} con i filtri forniti, senza caricare l'intera lista
+	 * (che sarebbe soggetta al limite 'showAllResult').
+	 * Dei filtri forniti vengono considerati, per la lista {@link Liste#SOGGETTI}, solamente protocollo, protocolli e dominio;
+	 * la stringa di ricerca e la paginazione non vengono considerate.
+	 */
+	public boolean existsSoggettoRegistro(String superuser, ISearch filtri, IDSoggetto idSoggetto) throws DriverRegistroServiziException {
+		if(idSoggetto==null || idSoggetto.getTipo()==null || idSoggetto.getNome()==null) {
+			return false;
+		}
+		ConsoleSearch s = new ConsoleSearch(true);
+		if(filtri!=null) {
+			String [] filtriDaCopiare = {Filtri.FILTRO_PROTOCOLLO, Filtri.FILTRO_PROTOCOLLI, Filtri.FILTRO_DOMINIO};
+			for (String filtro : filtriDaCopiare) {
+				String valore = SearchUtils.getFilter(filtri, Liste.SOGGETTI, filtro);
+				if(valore!=null && !"".equals(valore)) {
+					s.addFilter(Liste.SOGGETTI, filtro, valore);
+				}
+			}
+		}
+		s.addFilter(Liste.SOGGETTI, Filtri.FILTRO_SOGGETTO, idSoggetto.toString());
+		s.setPageSize(Liste.SOGGETTI, 1);
+		List<IDSoggetto> l = this.idSoggettiRegistroList(superuser, s);
+		return l!=null && !l.isEmpty();
+	}
+
 	public List<IDSoggetto> getSoggettiDefault() throws DriverRegistroServiziException {
 		Connection con = null;
 		String nomeMetodo = "getSoggettiDefault";

@@ -1224,8 +1224,20 @@ public class SoggettoUpdateUtilities {
 				// Tutte le porte applicativa di questo soggetto con nome "di default"
 				// devono essere cambiate
 				// Nome della Porta: 
-				List<PortaApplicativa> tmpList = this.porteApplicativeCore.porteAppList(this.sog.getId().intValue(), new ConsoleSearch(true));
-				for (PortaApplicativa portaApplicativa : tmpList) {
+				// Tutte le porte applicative del soggetto devono essere aggiornate: gli identificativi vengono letti senza limite
+				// (in precedenza la lista era soggetta al limite 'showAllResult' e le porte oltre il limite non venivano aggiornate)
+				// e ogni porta viene poi letta per intero.
+				FiltroRicercaPorteApplicative filtroPorteSoggetto = new FiltroRicercaPorteApplicative();
+				filtroPorteSoggetto.setTipoSoggetto(this.oldtipoprov);
+				filtroPorteSoggetto.setNomeSoggetto(this.oldnomeprov);
+				List<IDPortaApplicativa> listIdPorteSoggetto = this.porteApplicativeCore.getAllIdPorteApplicative(filtroPorteSoggetto);
+				for (IDPortaApplicativa idPortaSoggetto : listIdPorteSoggetto) {
+					PortaApplicativa portaApplicativa = null;
+					try {
+						portaApplicativa = this.porteApplicativeCore.getPortaApplicativa(idPortaSoggetto);
+					}catch(DriverConfigurazioneNotFound notFound) {
+						throw new DriverConfigurazioneException("Porta applicativa '"+idPortaSoggetto.getNome()+"' del soggetto non trovata: "+notFound.getMessage(), notFound);
+					}
 					
 					IDPortaApplicativa oldIDPortaApplicativaForUpdate = null;
 					String nomeAttuale = portaApplicativa.getNome();

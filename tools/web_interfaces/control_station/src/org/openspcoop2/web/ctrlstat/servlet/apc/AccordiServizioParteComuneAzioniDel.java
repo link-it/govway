@@ -228,7 +228,7 @@ public final class AccordiServizioParteComuneAzioniDel extends Action {
 				//callBC = true;
 
 				for (int j = 0; j < as.sizeAzioneList(); j++) {
-					Azione az = as.getAzione(i);
+					Azione az = as.getAzione(j);
 					if (nomeaz.equals(az.getNome())) {
 						as.removeAzione(j);
 						totAz = totAz - 1;

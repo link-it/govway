@@ -33,12 +33,15 @@ import org.govway.struts.action.Action;
 import org.govway.struts.action.ActionForm;
 import org.govway.struts.action.ActionForward;
 import org.govway.struts.action.ActionMapping;
+import org.openspcoop2.core.commons.Filtri;
+import org.openspcoop2.core.commons.Liste;
 import org.openspcoop2.core.id.IDAccordo;
 import org.openspcoop2.core.registry.AccordoCooperazione;
 import org.openspcoop2.core.registry.IdSoggetto;
 import org.openspcoop2.core.registry.Soggetto;
 import org.openspcoop2.core.registry.constants.StatiAccordo;
 import org.openspcoop2.core.registry.driver.ValidazioneStatoPackageException;
+import org.openspcoop2.core.registry.driver.db.IDSoggettoDB;
 import org.openspcoop2.protocol.engine.ProtocolFactoryManager;
 import org.openspcoop2.protocol.sdk.ProtocolException;
 import org.openspcoop2.protocol.sdk.constants.ConsoleOperationType;
@@ -150,11 +153,14 @@ public final class AccordiCooperazioneAdd extends Action {
 			String[] providersListLabel = null;
 
 			// Provider
-			List<Soggetto> lista = null;
+			List<IDSoggettoDB> lista = null; // per la select vengono letti solamente id, tipo e nome dei soggetti (senza connettore)
+			ConsoleSearch searchSoggetti = new ConsoleSearch(true);
+			// filtro sul protocollo applicato nella query: altrimenti, filtrando solamente in seguito sul tipo, i soggetti del protocollo potrebbero non rientrare nel numero massimo di elementi letti ('showAllResult')
+			searchSoggetti.addFilter(Liste.SOGGETTI, Filtri.FILTRO_PROTOCOLLO, strutsBean.tipoProtocollo);
 			if(acCore.isVisioneOggettiGlobale(userLogin)){
-				lista = soggettiCore.soggettiRegistroList(null, new ConsoleSearch(true));
+				lista = soggettiCore.idSoggettiRegistroListConId(null, searchSoggetti);
 			}else{
-				lista = soggettiCore.soggettiRegistroList(userLogin, new ConsoleSearch(true));
+				lista = soggettiCore.idSoggettiRegistroListConId(userLogin, searchSoggetti);
 			}
 
 			List<String> soggettiListTmp = new ArrayList<>();
@@ -163,7 +169,7 @@ public final class AccordiCooperazioneAdd extends Action {
 			soggettiListLabelTmp.add("-");
 
 			if (!lista.isEmpty()) {
-				for (Soggetto soggetto : lista) {
+				for (IDSoggettoDB soggetto : lista) {
 					if(tipiSoggettiGestitiProtocollo.contains(soggetto.getTipo())){
 						soggettiListTmp.add(soggetto.getId().toString());
 						soggettiListLabelTmp.add(acHelper.getLabelNomeSoggetto(strutsBean.tipoProtocollo, soggetto.getTipo() , soggetto.getNome()));

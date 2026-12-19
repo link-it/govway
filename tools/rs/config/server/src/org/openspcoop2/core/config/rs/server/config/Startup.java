@@ -55,6 +55,7 @@ import org.openspcoop2.utils.resources.Loader;
 import org.openspcoop2.utils.security.ProviderUtils;
 import org.openspcoop2.utils.transport.http.HttpLibraryConnection;
 import org.openspcoop2.web.ctrlstat.core.Connettori;
+import org.openspcoop2.web.ctrlstat.core.ConsoleSearch;
 import org.openspcoop2.web.ctrlstat.core.ControlStationCore;
 import org.openspcoop2.web.ctrlstat.core.DBManager;
 import org.openspcoop2.web.ctrlstat.driver.DriverControlStationDB;
@@ -395,7 +396,12 @@ public class Startup implements ServletContextListener {
 			ServerProperties serverProperties = ServerProperties.getInstance();
 			
 			ConsoleHelper.setTipoInterfacciaAPI(InterfaceType.STANDARD);
-			
+
+			Integer searchShowAllResultLimit = serverProperties.getSearchShowAllResultLimit();
+			if(searchShowAllResultLimit!=null) {
+				ConsoleSearch.setShowAllResultLimit(searchShowAllResultLimit.intValue());
+			}
+
 			ControlStationCore.setUtenzePasswordEncryptEngineApiMode(serverProperties.getUtenzeCryptConfig());
 			
 			ControlStationCore.setApplicativiPasswordEncryptEngineApiMode(serverProperties.getApplicativiCryptConfig());
