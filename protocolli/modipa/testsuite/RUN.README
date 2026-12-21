@@ -113,7 +113,7 @@ Prerequisiti:
 
 		# ----- Remote TrustStore 
 
-		org.openspcoop2.protocol.modipa.sicurezzaMessaggio.certificati.remoteStores=pdnd,simulazione-pdnd,simulazione-pdnd-recupero-info-client,simulazione-pdnd-recupero-info-client2,simulazione-pdnd-recupero-info-client-error,simulazione-pdnd-recupero-info-organization-error,simulazione-pdnd-recupero-info-client-apiv2,simulazione-pdnd-recupero-info-client2-apiv2,simulazione-pdnd-recupero-info-client-apiv3,simulazione-pdnd-recupero-info-client2-apiv3
+		org.openspcoop2.protocol.modipa.sicurezzaMessaggio.certificati.remoteStores=pdnd,simulazione-pdnd,simulazione-pdnd-recupero-info-client,simulazione-pdnd-recupero-info-client2,simulazione-pdnd-recupero-info-client-error,simulazione-pdnd-recupero-info-organization-error,simulazione-pdnd-recupero-info-client-apiv2,simulazione-pdnd-recupero-info-client2-apiv2,simulazione-pdnd-recupero-info-client-apiv3,simulazione-pdnd-recupero-info-client2-apiv3,simulazione-pdnd-recupero-info-client-apiv3-multitenant
 
 		# Tipo di certificato recuperato
 		org.openspcoop2.protocol.modipa.sicurezzaMessaggio.certificati.remoteStore.simulazione-pdnd.keyType=jwk
@@ -249,6 +249,27 @@ Prerequisiti:
 		org.openspcoop2.protocol.modipa.sicurezzaMessaggio.certificati.remoteStore.simulazione-pdnd-recupero-info-client2-apiv3.keyId.mode=URL_SUFFIX
 		org.openspcoop2.protocol.modipa.sicurezzaMessaggio.certificati.remoteStore.simulazione-pdnd-recupero-info-client2-apiv3.readTimeout=15000
 		org.openspcoop2.protocol.modipa.sicurezzaMessaggio.certificati.remoteStore.simulazione-pdnd-recupero-info-client2-apiv3.connectTimeout=10000
+
+		# Tipo di certificato recuperato
+		org.openspcoop2.protocol.modipa.sicurezzaMessaggio.certificati.remoteStore.simulazione-pdnd-recupero-info-client-apiv3-multitenant.keyType=jwk
+
+		# Configurazione API PDND v3 con multitenant (DemoSoggettoErogatore2), utilizzata solamente per il recupero delle chiavi pubbliche rispetto al kid
+		org.openspcoop2.protocol.modipa.sicurezzaMessaggio.certificati.remoteStore.simulazione-pdnd-recupero-info-client-apiv3-multitenant.name=PDNDSimulatoRecuperoInfoClientApiV3Multitenant
+		org.openspcoop2.protocol.modipa.sicurezzaMessaggio.certificati.remoteStore.simulazione-pdnd-recupero-info-client-apiv3-multitenant.label=PDND-Simulato-RecuperoInfoClientApiV3Multitenant
+		org.openspcoop2.protocol.modipa.sicurezzaMessaggio.certificati.remoteStore.simulazione-pdnd-recupero-info-client-apiv3-multitenant.baseUrl=http://localhost:8080/govway/rest/in/DemoSoggettoErogatore/simulazione-api-pdnd/v3/keys
+		org.openspcoop2.protocol.modipa.sicurezzaMessaggio.certificati.remoteStore.simulazione-pdnd-recupero-info-client-apiv3-multitenant.keyId.mode=URL_SUFFIX
+		org.openspcoop2.protocol.modipa.sicurezzaMessaggio.certificati.remoteStore.simulazione-pdnd-recupero-info-client-apiv3-multitenant.readTimeout=15000
+		org.openspcoop2.protocol.modipa.sicurezzaMessaggio.certificati.remoteStore.simulazione-pdnd-recupero-info-client-apiv3-multitenant.connectTimeout=10000
+
+		# Configurazione MultiTenant
+		org.openspcoop2.protocol.modipa.sicurezzaMessaggio.certificati.remoteStore.simulazione-pdnd-recupero-info-client-apiv3-multitenant.multiTenant=DemoSoggettoErogatore2
+		org.openspcoop2.protocol.modipa.sicurezzaMessaggio.certificati.remoteStore.simulazione-pdnd-recupero-info-client-apiv3-multitenant.multiTenant.baseUrl.DemoSoggettoErogatore2=http://localhost:8080/govway/rest/in/DemoSoggettoErogatore2/simulazione-api-pdnd/v3/keys
+		org.openspcoop2.protocol.modipa.sicurezzaMessaggio.certificati.remoteStore.simulazione-pdnd-recupero-info-client-apiv3-multitenant.multiTenant.http.username.DemoSoggettoErogatore2=DemoSoggettoErogatore2ClientAPIPDND
+		org.openspcoop2.protocol.modipa.sicurezzaMessaggio.certificati.remoteStore.simulazione-pdnd-recupero-info-client-apiv3-multitenant.multiTenant.http.password.DemoSoggettoErogatore2=123456
+		org.openspcoop2.protocol.modipa.sicurezzaMessaggio.certificati.remoteStore.simulazione-pdnd-recupero-info-client-apiv3-multitenant.multiTenant.http.header.DemoSoggettoErogatore2.test-pdnd-1=valore1header
+		org.openspcoop2.protocol.modipa.sicurezzaMessaggio.certificati.remoteStore.simulazione-pdnd-recupero-info-client-apiv3-multitenant.multiTenant.http.header.DemoSoggettoErogatore2.test-pdnd-2=valore2header
+		org.openspcoop2.protocol.modipa.sicurezzaMessaggio.certificati.remoteStore.simulazione-pdnd-recupero-info-client-apiv3-multitenant.multiTenant.http.queryParameter.DemoSoggettoErogatore2.test_pdnd_1=valore1query
+		org.openspcoop2.protocol.modipa.sicurezzaMessaggio.certificati.remoteStore.simulazione-pdnd-recupero-info-client-apiv3-multitenant.multiTenant.http.queryParameter.DemoSoggettoErogatore2.test_pdnd_2=valore2query
 
 		# ----- PDND Configuration
 

@@ -23,6 +23,8 @@ import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.nio.file.Files;
 import java.security.PublicKey;
+import java.util.HashMap;
+import java.util.Map;
 
 import org.openspcoop2.utils.Utilities;
 import org.openspcoop2.utils.UtilsException;
@@ -54,6 +56,8 @@ public class RemoteStoreTest {
 		testPublicKey();
 		
 		testX509();
+		
+		testMultitenantApiPDND();
 		
 		print("\n\nTestsuite finita");
 	}
@@ -315,5 +319,148 @@ public class RemoteStoreTest {
 	}
 	private static UtilsException newExceptionX509Diff(String expected, String cn) {
 		return new UtilsException("Certificate CN expected '"+expected+"', found '"+cn+"'");
+	}
+
+	
+	
+	private static final String TENANT = "Tenant1";
+	private static final String JSON_PATH_JWK = "$.jwk";
+	private static final String KID_CLIENT = "kidClient";
+	private static final String KID_SERVER = "kidServer";
+	private static final String KID_EMPTY = "kidEmpty";
+	private static final String KID_INVALID = "kidInvalid";
+	
+	/**
+	 * Remote store multitenant con API PDND v2/v3: le chiavi vengono restituite all'interno di '{"clientId":...,"jwk":{...}}'
+	 * e devono essere estratte con '$.jwk' anche nella configurazione clonata per un dominio,
+	 * sia dalla url principale (/keys) che dalla url alternativa (/producerKeys).
+	 */
+	public static void testMultitenantApiPDND() throws UtilsException {
+		
+		print("========================= remote store multitenant (API PDND v2/v3) ==============================");
+		
+		byte[] jwks = Utilities.getAsByteArray(CertificateTest.class.getResourceAsStream("/org/openspcoop2/utils/security/test/keystore_example.jwks"));
+		File dir = null;
+		try {
+			JWK jwkSingle = new JWKSet(new String(jwks)).getJwks().get(0);
+			String wrapper = "{\"clientId\":\"client-test\",\"jwk\":"+jwkSingle.getJson()+"}";
+			
+			dir = Files.createTempDirectory("testRemoteStoreMultitenant").toFile();
+			File dirDefault = newDir(dir, "default");
+			File dirDefaultServer = newDir(dir, "defaultServer");
+			File dirTenant = newDir(dir, "tenant");
+			File dirTenantServer = newDir(dir, "tenantServer");
+			
+			// chiave presente tra le chiavi dei client del tenant
+			FileSystemUtilities.writeFile(new File(dirTenant, KID_CLIENT), wrapper.getBytes());
+			// chiave presente solo tra le chiavi server del tenant
+			FileSystemUtilities.writeFile(new File(dirTenantServer, KID_SERVER), wrapper.getBytes());
+			// chiave non presente tra le chiavi dei client e vuota tra le chiavi server: entrambe le invocazioni falliscono
+			FileSystemUtilities.writeFile(new File(dirTenantServer, KID_EMPTY), new byte[0]);
+			// risorsa il cui campo 'jwk' non contiene una chiave pubblica
+			FileSystemUtilities.writeFile(new File(dirTenant, KID_INVALID), "{\"clientId\":\"client-test\",\"jwk\":{\"kid\":\"kidInvalid\",\"use\":\"sig\"}}".getBytes());
+			// chiave del dominio non tenant
+			FileSystemUtilities.writeFile(new File(dirDefault, KID_CLIENT), wrapper.getBytes());
+			
+			RemoteStoreConfig remoteConfig = new RemoteStoreConfig("TEST-MULTITENANT");
+			remoteConfig.setIdMode(RemoteKeyIdMode.URL_SUFFIX);
+			remoteConfig.setBaseUrl(dirDefault.getAbsolutePath());
+			remoteConfig.setBaseUrlFaultCheck(dirDefaultServer.getAbsolutePath());
+			remoteConfig.setResponseJsonPath(JSON_PATH_JWK);
+			remoteConfig.setResponseJsonPathFaultCheck(JSON_PATH_JWK);
+			remoteConfig.setMultitenant(true);
+			Map<String, String> multiTenantBaseUrl = new HashMap<>();
+			multiTenantBaseUrl.put(TENANT, dirTenant.getAbsolutePath());
+			remoteConfig.setMultiTenantBaseUrl(multiTenantBaseUrl);
+			Map<String, String> multiTenantBaseUrlFaultCheck = new HashMap<>();
+			multiTenantBaseUrlFaultCheck.put(TENANT, dirTenantServer.getAbsolutePath());
+			remoteConfig.setMultiTenantBaseUrlFaultCheck(multiTenantBaseUrlFaultCheck);
+			
+			checkMultitenantTenant(remoteConfig.newInstanceMultitenant(TENANT), dirTenant, dirTenantServer);
+			
+			checkMultitenantDefault(remoteConfig.newInstanceMultitenant("AltroDominio"), dirDefault, dirDefaultServer);
+		}
+		catch(UtilsException e) {
+			throw e;
+		}
+		catch(Exception e) {
+			throw new UtilsException(e.getMessage(),e);
+		}
+		finally {
+			if(dir!=null) {
+				FileSystemUtilities.deleteDir(dir);
+			}
+		}
+	}
+	private static File newDir(File parent, String name) throws UtilsException {
+		File d = new File(parent, name);
+		if(!d.mkdir()) {
+			throw new UtilsException("Directory '"+d.getAbsolutePath()+"' not created");
+		}
+		return d;
+	}
+	private static void checkMultitenantTenant(RemoteStoreConfig cloned, File dirTenant, File dirTenantServer) throws UtilsException {
+		
+		print("-- tenant '"+TENANT+"'");
+		checkEquals("baseUrl", dirTenant.getAbsolutePath(), cloned.getBaseUrl());
+		checkEquals("baseUrlFaultCheck", dirTenantServer.getAbsolutePath(), cloned.getBaseUrlFaultCheck());
+		checkEquals("responseJsonPath", JSON_PATH_JWK, cloned.getResponseJsonPath());
+		checkEquals("responseJsonPathFaultCheck", JSON_PATH_JWK, cloned.getResponseJsonPathFaultCheck());
+		
+		// chiave estratta con '$.jwk' dalla url principale
+		checkKid(RemoteStoreUtils.readJWK(KID_CLIENT, cloned));
+		
+		// chiave estratta con '$.jwk' dalla url alternativa
+		checkKid(RemoteStoreUtils.readJWK(KID_SERVER, cloned));
+		
+		// devono essere riportati gli esiti di entrambe le invocazioni
+		String msg = readJWKExpectedError(KID_EMPTY, cloned);
+		String expected = "Unsupported protocol; fault check: Retrieved empty key?";
+		if(!msg.contains(expected)) {
+			throw new UtilsException("Expected error containing '"+expected+"', found '"+msg+"'");
+		}
+		
+		// una risorsa senza chiave pubblica non deve essere accettata
+		msg = readJWKExpectedError(KID_INVALID, cloned);
+		expected = "The retrieved resource is not a valid JWK";
+		if(!msg.contains(expected) || !msg.contains(KID_INVALID)) {
+			throw new UtilsException("Expected error containing '"+expected+"' and '"+KID_INVALID+"', found '"+msg+"'");
+		}
+	}
+	private static void checkMultitenantDefault(RemoteStoreConfig cloned, File dirDefault, File dirDefaultServer) throws UtilsException {
+		
+		print("-- dominio non tenant");
+		checkEquals("baseUrl", dirDefault.getAbsolutePath(), cloned.getBaseUrl());
+		checkEquals("baseUrlFaultCheck", dirDefaultServer.getAbsolutePath(), cloned.getBaseUrlFaultCheck());
+		checkEquals("responseJsonPath", JSON_PATH_JWK, cloned.getResponseJsonPath());
+		checkEquals("responseJsonPathFaultCheck", JSON_PATH_JWK, cloned.getResponseJsonPathFaultCheck());
+		
+		checkKid(RemoteStoreUtils.readJWK(KID_CLIENT, cloned));
+	}
+	private static void checkEquals(String field, String expected, String found) throws UtilsException {
+		print(field+": "+found);
+		if(!expected.equals(found)) {
+			throw new UtilsException("Field '"+field+"' expected '"+expected+"', found '"+found+"'");
+		}
+	}
+	private static void checkKid(JWK jwk) throws UtilsException {
+		if(jwk==null) {
+			throw new UtilsException("JWK not read");
+		}
+		String kid = jwk.getJWK().getKeyID();
+		print("kid: "+kid);
+		String expected = "openspcoop";
+		if(!expected.equals(kid)) {
+			throw newExceptionJWKDiff(expected,kid);
+		}
+	}
+	private static String readJWKExpectedError(String kid, RemoteStoreConfig remoteConfig) throws UtilsException {
+		try {
+			RemoteStoreUtils.readJWK(kid, remoteConfig);
+		}catch(UtilsException e) {
+			print("error (expected): "+e.getMessage());
+			return e.getMessage();
+		}
+		throw new UtilsException("Expected error reading kid '"+kid+"'");
 	}
 }

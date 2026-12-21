@@ -168,18 +168,12 @@ public class RemoteStoreProviderDriver implements IRemoteStoreProvider {
 		}
 		boolean updateRequired = isUpdateRequired(key, keyId);
 		if(!updateRequired && key!=null && key.getKey()!=null) {
-			try {
-				switch (remoteStoreKeyType) {
-					case JWK:
-						return new JWK(new String(key.getKey()));
-					case PUBLIC_KEY:
-						return KeyUtils.getInstance(this.keyAlgorithm).getPublicKey(key.getKey());
-					case X509:
-						return ArchiveLoader.load(key.getKey());
-				}
-			}catch(Exception e) {
-				throw new KeystoreException(e.getMessage(),e);
+			Object savedKey = readSavedKey(remoteStoreKeyType, keyId, key.getKey());
+			if(savedKey!=null) {
+				return savedKey;
 			}
+			// la chiave salvata non è utilizzabile: viene recuperata nuovamente e aggiornata sul database
+			updateRequired = true;
 		}
 		
 		org.openspcoop2.utils.Semaphore semaphore = getLockStore(this.remoteStoreConfig.getStoreName());
@@ -219,6 +213,37 @@ public class RemoteStoreProviderDriver implements IRemoteStoreProvider {
 		}
 		
 	}
+	private Object readSavedKey(RemoteKeyType remoteStoreKeyType, String keyId, byte[] savedKey) throws KeystoreException {
+		try {
+			switch (remoteStoreKeyType) {
+				case JWK:
+					JWK jwk = new JWK(new String(savedKey));
+					if(!isValidSavedJWK(jwk, keyId)) {
+						return null;
+					}
+					return jwk;
+				case PUBLIC_KEY:
+					return KeyUtils.getInstance(this.keyAlgorithm).getPublicKey(savedKey);
+				case X509:
+					return ArchiveLoader.load(savedKey);
+			}
+		}catch(Exception e) {
+			throw new KeystoreException(e.getMessage(),e);
+		}
+		return null;
+	}
+	private boolean isValidSavedJWK(JWK jwk, String keyId) {
+		try {
+			RemoteStoreUtils.checkJWK(jwk);
+			return true;
+		}catch(Exception e) {
+			// es. chiavi salvate prima della correzione dell'estrazione '$.jwk' con le API PDND v2/v3 in multitenant
+			String msg = getPrefixKid(keyId)+" presente su database non utilizzabile, verrà recuperata nuovamente: "+e.getMessage();
+			this.log.warn(msg);
+			return false;
+		}
+	}
+
 	private void saveKey(boolean updateRequired, String keyId, ByteArrayOutputStream b) throws KeystoreException, TimerException {
 		if(updateRequired) {
 			String msg = getPrefixKid(keyId)+" ottenuta da remote store config, aggiornamento entry sul db ...";
