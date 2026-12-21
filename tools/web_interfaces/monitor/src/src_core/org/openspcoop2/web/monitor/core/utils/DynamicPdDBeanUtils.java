@@ -92,6 +92,13 @@ public class DynamicPdDBeanUtils implements Serializable {
 			this.log.debug(msg);
 		}
 	}
+	/** Protocollo indicato nella ricerca o, se non indicato (es. 'tutti i protocolli'), quello del soggetto erogatore del servizio. */
+	private static String getProtocolloServizio(String tipoProtocollo, IDServizio idServizio) throws ProtocolException {
+		if(tipoProtocollo!=null) {
+			return tipoProtocollo;
+		}
+		return ProtocolFactoryManager.getInstance().getProtocolByOrganizationType(idServizio.getSoggettoErogatore().getTipo());
+	}
 	private void logError(String msg) {
 		if(this.log!=null) {
 			this.log.error(msg);
@@ -536,7 +543,7 @@ public class DynamicPdDBeanUtils implements Serializable {
 		try{
 			list = this.dynamicUtilsService.findElencoServizi(tipoProtocollo,erogatore);
 		}catch(Exception e){
-			this.logError("Si e' verificato un errore durante la ricerca dei servizi per il Soggetto Erogatore [" + (erogatore != null ? erogatore.getNomeSoggetto() : "Null")+ "]");
+			this.logError("Si e' verificato un errore durante la ricerca dei servizi per il Soggetto Erogatore [" + (erogatore != null ? erogatore.getNomeSoggetto() : "Null")+ "]", e);
 		}
 		return list;
 	}
@@ -799,7 +806,7 @@ public class DynamicPdDBeanUtils implements Serializable {
 /**							}*/
 						
 						IDServizio idServizio = IDServizioFactory.getInstance().getIDServizioFromValues(tipoAsps, nomeAsps, res.getSoggettoErogatore().getTipo(), res.getSoggettoErogatore().getNome(), res.getVersione());
-						String label = NamingUtils.getLabelAccordoServizioParteSpecifica(tipoProtocollo,idServizio);
+						String label = NamingUtils.getLabelAccordoServizioParteSpecifica(getProtocolloServizio(tipoProtocollo, idServizio),idServizio);
 						
 						value = uri.toString();
 						//compongo la label e la imposto
@@ -918,8 +925,8 @@ public class DynamicPdDBeanUtils implements Serializable {
 	//					}
 						
 						IDServizio idServizio = IDServizioFactory.getInstance().getIDServizioFromValues(tipoAsps, nomeAsps, res.getIdErogatore().getTipo(), res.getIdErogatore().getNome(), res.getVersione());
-						String label = StringUtils.isEmpty(nomeSoggetto) ? NamingUtils.getLabelAccordoServizioParteSpecifica(tipoProtocollo,idServizio) 
-								: NamingUtils.getLabelAccordoServizioParteSpecificaSenzaErogatore(tipoProtocollo, idServizio.getTipo(), idServizio.getNome(), idServizio.getVersione());
+						String label = StringUtils.isEmpty(nomeSoggetto) ? NamingUtils.getLabelAccordoServizioParteSpecifica(getProtocolloServizio(tipoProtocollo, idServizio),idServizio)
+								: NamingUtils.getLabelAccordoServizioParteSpecificaSenzaErogatore(getProtocolloServizio(tipoProtocollo, idServizio), idServizio.getTipo(), idServizio.getNome(), idServizio.getVersione());
 						
 						value = uri.toString();
 						//compongo la label e la imposto
@@ -968,9 +975,9 @@ public class DynamicPdDBeanUtils implements Serializable {
 			}
 
 		}catch (RuntimeException e) { // spotbugs
-			this.logError("(Runtime) Si e' verificato un errore durante la ricerca dei servizi per l'accordo ["+uriAccordoServizio+"] erogati dal Soggetto [" + tipoSoggetto + "/" + nomeSoggetto+ "]");
+			this.logError("(Runtime) Si e' verificato un errore durante la ricerca dei servizi per l'accordo ["+uriAccordoServizio+"] erogati dal Soggetto [" + tipoSoggetto + "/" + nomeSoggetto+ "]", e);
 		}catch(Exception e){
-			this.logError("Si e' verificato un errore durante la ricerca dei servizi per l'accordo ["+uriAccordoServizio+"] erogati dal Soggetto [" + tipoSoggetto + "/" + nomeSoggetto+ "]");
+			this.logError("Si e' verificato un errore durante la ricerca dei servizi per l'accordo ["+uriAccordoServizio+"] erogati dal Soggetto [" + tipoSoggetto + "/" + nomeSoggetto+ "]", e);
 		}
 		return servizi;
 	}
@@ -1238,8 +1245,8 @@ public class DynamicPdDBeanUtils implements Serializable {
 //					}
 					
 					IDServizio idServizio = IDServizioFactory.getInstance().getIDServizioFromValues(tipoAsps, nomeAsps, res.getSoggettoErogatore().getTipo(), res.getSoggettoErogatore().getNome(), res.getVersione());
-					String label = StringUtils.isEmpty(nomeSoggetto) ? NamingUtils.getLabelAccordoServizioParteSpecifica(tipoProtocollo,idServizio) 
-							: NamingUtils.getLabelAccordoServizioParteSpecificaSenzaErogatore(tipoProtocollo, idServizio.getTipo(), idServizio.getNome(), idServizio.getVersione());
+					String label = StringUtils.isEmpty(nomeSoggetto) ? NamingUtils.getLabelAccordoServizioParteSpecifica(getProtocolloServizio(tipoProtocollo, idServizio),idServizio)
+							: NamingUtils.getLabelAccordoServizioParteSpecificaSenzaErogatore(getProtocolloServizio(tipoProtocollo, idServizio), idServizio.getTipo(), idServizio.getNome(), idServizio.getVersione());
 					
 					value = uri.toString();
 					//compongo la label e la imposto
@@ -1296,9 +1303,9 @@ public class DynamicPdDBeanUtils implements Serializable {
 				}
 			}
 		}catch (RuntimeException e) { // spotbugs
-			this.logError("(Runtime) Si e' verificato un errore durante la ricerca dei servizi erogati dal Soggetto [" + tipoSoggetto + "/" + nomeSoggetto+ "]");
+			this.logError("(Runtime) Si e' verificato un errore durante la ricerca dei servizi erogati dal Soggetto [" + tipoSoggetto + "/" + nomeSoggetto+ "]", e);
 		}catch(Exception e){
-			this.logError("Si e' verificato un errore durante la ricerca dei servizi erogati dal Soggetto [" + tipoSoggetto + "/" + nomeSoggetto+ "]");
+			this.logError("Si e' verificato un errore durante la ricerca dei servizi erogati dal Soggetto [" + tipoSoggetto + "/" + nomeSoggetto+ "]", e);
 		}
 		return servizi;
 	}
@@ -1452,8 +1459,8 @@ public class DynamicPdDBeanUtils implements Serializable {
 //					}
 					
 					IDServizio idServizio = IDServizioFactory.getInstance().getIDServizioFromValues(tipoAsps, nomeAsps, res.getSoggettoErogatore().getTipo(), res.getSoggettoErogatore().getNome(), res.getVersione());
-					String label = StringUtils.isEmpty(nomeSoggettoErogatore) ? NamingUtils.getLabelAccordoServizioParteSpecifica(tipoProtocollo,idServizio) 
-							: NamingUtils.getLabelAccordoServizioParteSpecificaSenzaErogatore(tipoProtocollo, idServizio.getTipo(), idServizio.getNome(), idServizio.getVersione());
+					String label = StringUtils.isEmpty(nomeSoggettoErogatore) ? NamingUtils.getLabelAccordoServizioParteSpecifica(getProtocolloServizio(tipoProtocollo, idServizio),idServizio)
+							: NamingUtils.getLabelAccordoServizioParteSpecificaSenzaErogatore(getProtocolloServizio(tipoProtocollo, idServizio), idServizio.getTipo(), idServizio.getNome(), idServizio.getVersione());
 					
 					value = uri.toString();
 					//compongo la label e la imposto
@@ -1511,9 +1518,9 @@ public class DynamicPdDBeanUtils implements Serializable {
 			}
 
 		}catch (RuntimeException e) { // spotbugs
-			this.logError("(Runtime) Si e' verificato un errore durante la ricerca dei servizi erogati dal Soggetto [" + tipoSoggettoErogatore + "/" + nomeSoggettoErogatore+ "]");
+			this.logError("(Runtime) Si e' verificato un errore durante la ricerca dei servizi erogati dal Soggetto [" + tipoSoggettoErogatore + "/" + nomeSoggettoErogatore+ "]", e);
 		}catch(Exception e){
-			this.logError("Si e' verificato un errore durante la ricerca dei servizi erogati dal Soggetto [" + tipoSoggettoErogatore + "/" + nomeSoggettoErogatore+ "]");
+			this.logError("Si e' verificato un errore durante la ricerca dei servizi erogati dal Soggetto [" + tipoSoggettoErogatore + "/" + nomeSoggettoErogatore+ "]", e);
 		}
 		return servizi;
 	}

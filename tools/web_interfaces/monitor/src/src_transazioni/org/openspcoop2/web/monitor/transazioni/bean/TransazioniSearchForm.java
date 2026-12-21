@@ -231,10 +231,12 @@ Context, Cloneable {
 		if(ModalitaRicercaTransazioni.RICERCA_LIBERA.getValue().equals(this.modalitaRicercaStorico)) {
 			List<SelectItem> lista = super.getProtocolli();
 			if(lista.size()>1) {
-				this.protocolli = new ArrayList<SelectItem>();
-				this.protocolli.add(new SelectItem(Costanti.VALUE_PARAMETRO_MODALITA_ALL,Costanti.LABEL_PARAMETRO_MODALITA_ALL));
-				this.protocolli.addAll(lista);
-				return this.protocolli;
+				// lista costruita in locale e pubblicata a costruzione terminata (richieste concorrenti della stessa sessione)
+				List<SelectItem> elencoProtocolli = new ArrayList<>();
+				elencoProtocolli.add(new SelectItem(Costanti.VALUE_PARAMETRO_MODALITA_ALL,Costanti.LABEL_PARAMETRO_MODALITA_ALL));
+				elencoProtocolli.addAll(lista);
+				this.protocolli = elencoProtocolli;
+				return elencoProtocolli;
 			}
 			else{
 				return lista;

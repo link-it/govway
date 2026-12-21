@@ -451,11 +451,12 @@ public class DettagliDumpMultipart extends PdDBaseBean<Transazione, String, ITra
 		List<DumpAttachment> list = this.dumpMessaggio.getAttachments();
 
 		if(list!=null && list.size()>0){
-			this.attachments = new ArrayList<DumpAttachmentBean>();
+			List<DumpAttachmentBean> elencoAttachments = new ArrayList<DumpAttachmentBean>();
 			for (DumpAttachment dumpAllegato : list) {  
-				this.attachments.add(new DumpAttachmentBean(dumpAllegato));
+				elencoAttachments.add(new DumpAttachmentBean(dumpAllegato));
 			}
-			return this.attachments;
+			this.attachments = elencoAttachments;
+			return elencoAttachments;
 		}
 		else{
 			return null;

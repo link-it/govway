@@ -10,7 +10,8 @@
 	<f:loadBundle var="msg" basename="messages" />
 	<a4j:loadScript src="resource://org/richfaces/renderkit/html/scripts/jquery.hotkeys.js"/>
 	<a4j:loadScript src="resource://scripts/utils.min.js"/>
-	<ui:debug hotkey="X"/>
+	<!-- solo per sviluppo: a ogni rendering invoca tutti i getter dei componenti (anche non visualizzati) e conserva in sessione il dump dell'albero -->
+	<!-- <ui:debug hotkey="X"/> -->
 	<f:facet name="pageHeader">
 		<title>#{loginBean.title}</title>
 		<link href="#{facesContext.externalContext.request.contextPath}/images/favicon.ico" rel="shortcut icon" type="image/x-icon" nonce="#{_csp_random_nonce}" />

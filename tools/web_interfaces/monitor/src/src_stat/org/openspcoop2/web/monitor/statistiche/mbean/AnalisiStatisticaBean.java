@@ -59,7 +59,6 @@ public class AnalisiStatisticaBean implements Serializable {
 	private static Logger log =  LoggerManager.getPddMonitorCoreLogger();
 
 	private List<SelectItem> tipiDistribuzione;
-	private List<GruppoAnalisiStatistica> tipiAnalisiStatistica;
 
 	private String tipoDistribuzione = CostantiGrafici.TIPO_DISTRIBUZIONE_TEMPORALE;
 
@@ -86,19 +85,20 @@ public class AnalisiStatisticaBean implements Serializable {
 
 	public List<SelectItem> getTipiDistribuzione() {
 		if(this.tipiDistribuzione == null){
-			this.tipiDistribuzione = new ArrayList<>();
+			List<SelectItem> elencoTipiDistribuzione = new ArrayList<>();
 
-			this.tipiDistribuzione.add(new SelectItem(CostantiGrafici.TIPO_DISTRIBUZIONE_TEMPORALE, MessageManager.getInstance().getMessage(StatisticheCostanti.STATS_ANALISI_STATISTICA_TIPO_DISTRIBUZIONE_TEMPORALE_LABEL_KEY))); 
-			this.tipiDistribuzione.add(new SelectItem(CostantiGrafici.TIPO_DISTRIBUZIONE_ESITI, MessageManager.getInstance().getMessage(StatisticheCostanti.STATS_ANALISI_STATISTICA_TIPO_DISTRIBUZIONE_ESITI_LABEL_KEY)));
-			this.tipiDistribuzione.add(new SelectItem(CostantiGrafici.TIPO_DISTRIBUZIONE_ERRORI, MessageManager.getInstance().getMessage(StatisticheCostanti.STATS_ANALISI_STATISTICA_TIPO_DISTRIBUZIONE_ERRORI_LABEL_KEY)));
-			this.tipiDistribuzione.add(new SelectItem(CostantiGrafici.TIPO_DISTRIBUZIONE_SOGGETTO_REMOTO, MessageManager.getInstance().getMessage(StatisticheCostanti.STATS_ANALISI_STATISTICA_TIPO_DISTRIBUZIONE_SOGGETTO_REMOTO_LABEL_KEY)));
-			this.tipiDistribuzione.add(new SelectItem(CostantiGrafici.TIPO_DISTRIBUZIONE_SOGGETTO_LOCALE, MessageManager.getInstance().getMessage(StatisticheCostanti.STATS_ANALISI_STATISTICA_TIPO_DISTRIBUZIONE_SOGGETTO_LOCALE_LABEL_KEY)));
-			this.tipiDistribuzione.add(new SelectItem(CostantiGrafici.TIPO_DISTRIBUZIONE_SERVIZIO, MessageManager.getInstance().getMessage(StatisticheCostanti.STATS_ANALISI_STATISTICA_TIPO_DISTRIBUZIONE_SERVIZIO_LABEL_KEY)));
-			this.tipiDistribuzione.add(new SelectItem(CostantiGrafici.TIPO_DISTRIBUZIONE_AZIONE, MessageManager.getInstance().getMessage(StatisticheCostanti.STATS_ANALISI_STATISTICA_TIPO_DISTRIBUZIONE_AZIONE_LABEL_KEY)));
-			this.tipiDistribuzione.add(new SelectItem(CostantiGrafici.TIPO_DISTRIBUZIONE_SERVIZIO_APPLICATIVO, MessageManager.getInstance().getMessage(StatisticheCostanti.STATS_ANALISI_STATISTICA_TIPO_DISTRIBUZIONE_APPLICATIVO_LABEL_KEY)));
+			elencoTipiDistribuzione.add(new SelectItem(CostantiGrafici.TIPO_DISTRIBUZIONE_TEMPORALE, MessageManager.getInstance().getMessage(StatisticheCostanti.STATS_ANALISI_STATISTICA_TIPO_DISTRIBUZIONE_TEMPORALE_LABEL_KEY)));
+			elencoTipiDistribuzione.add(new SelectItem(CostantiGrafici.TIPO_DISTRIBUZIONE_ESITI, MessageManager.getInstance().getMessage(StatisticheCostanti.STATS_ANALISI_STATISTICA_TIPO_DISTRIBUZIONE_ESITI_LABEL_KEY)));
+			elencoTipiDistribuzione.add(new SelectItem(CostantiGrafici.TIPO_DISTRIBUZIONE_ERRORI, MessageManager.getInstance().getMessage(StatisticheCostanti.STATS_ANALISI_STATISTICA_TIPO_DISTRIBUZIONE_ERRORI_LABEL_KEY)));
+			elencoTipiDistribuzione.add(new SelectItem(CostantiGrafici.TIPO_DISTRIBUZIONE_SOGGETTO_REMOTO, MessageManager.getInstance().getMessage(StatisticheCostanti.STATS_ANALISI_STATISTICA_TIPO_DISTRIBUZIONE_SOGGETTO_REMOTO_LABEL_KEY)));
+			elencoTipiDistribuzione.add(new SelectItem(CostantiGrafici.TIPO_DISTRIBUZIONE_SOGGETTO_LOCALE, MessageManager.getInstance().getMessage(StatisticheCostanti.STATS_ANALISI_STATISTICA_TIPO_DISTRIBUZIONE_SOGGETTO_LOCALE_LABEL_KEY)));
+			elencoTipiDistribuzione.add(new SelectItem(CostantiGrafici.TIPO_DISTRIBUZIONE_SERVIZIO, MessageManager.getInstance().getMessage(StatisticheCostanti.STATS_ANALISI_STATISTICA_TIPO_DISTRIBUZIONE_SERVIZIO_LABEL_KEY)));
+			elencoTipiDistribuzione.add(new SelectItem(CostantiGrafici.TIPO_DISTRIBUZIONE_AZIONE, MessageManager.getInstance().getMessage(StatisticheCostanti.STATS_ANALISI_STATISTICA_TIPO_DISTRIBUZIONE_AZIONE_LABEL_KEY)));
+			elencoTipiDistribuzione.add(new SelectItem(CostantiGrafici.TIPO_DISTRIBUZIONE_SERVIZIO_APPLICATIVO, MessageManager.getInstance().getMessage(StatisticheCostanti.STATS_ANALISI_STATISTICA_TIPO_DISTRIBUZIONE_APPLICATIVO_LABEL_KEY)));
 
 			if(this.applicationBean.getShowStatistichePersonalizzate())
-				this.tipiDistribuzione.add(new SelectItem(CostantiGrafici.TIPO_DISTRIBUZIONE_PERSONALIZZATA,MessageManager.getInstance().getMessage(StatisticheCostanti.STATS_ANALISI_STATISTICA_TIPO_DISTRIBUZIONE_PERSONALIZZATA_LABEL_KEY)));
+				elencoTipiDistribuzione.add(new SelectItem(CostantiGrafici.TIPO_DISTRIBUZIONE_PERSONALIZZATA,MessageManager.getInstance().getMessage(StatisticheCostanti.STATS_ANALISI_STATISTICA_TIPO_DISTRIBUZIONE_PERSONALIZZATA_LABEL_KEY)));
+			this.tipiDistribuzione = elencoTipiDistribuzione;
 		}
 
 		return this.tipiDistribuzione;
@@ -116,7 +116,7 @@ public class AnalisiStatisticaBean implements Serializable {
 	}
 
 	public List<GruppoAnalisiStatistica> getTipiAnalisiStatistica() {
-		this.tipiAnalisiStatistica = new ArrayList<>();
+		List<GruppoAnalisiStatistica> elencoTipiAnalisiStatistica = new ArrayList<>();
 
 		GruppoAnalisiStatistica gruppoAndamentoTemporale = new GruppoAnalisiStatistica();
 		gruppoAndamentoTemporale.setLabel(MessageManager.getInstance().getMessage(StatisticheCostanti.STATS_ANALISI_STATISTICA_TIPO_DISTRIBUZIONE_TEMPORALE_LABEL_KEY));
@@ -125,7 +125,7 @@ public class AnalisiStatisticaBean implements Serializable {
 		listaAnalisiGruppoAndamentoTemporale.add(new AnalisiStatistica(CostantiGrafici.TIPO_DISTRIBUZIONE_TEMPORALE,CostantiGrafici.TIPO_REPORT_BAR_CHART,TipoReport.BAR_CHART));
 		listaAnalisiGruppoAndamentoTemporale.add(new AnalisiStatistica(CostantiGrafici.TIPO_DISTRIBUZIONE_TEMPORALE,CostantiGrafici.TIPO_REPORT_TABELLA,TipoReport.TABELLA));
 		gruppoAndamentoTemporale.setListaAnalisiStatistica(listaAnalisiGruppoAndamentoTemporale);
-		this.tipiAnalisiStatistica.add(gruppoAndamentoTemporale);
+		elencoTipiAnalisiStatistica.add(gruppoAndamentoTemporale);
 
 		GruppoAnalisiStatistica gruppoEsiti = new GruppoAnalisiStatistica();
 		gruppoEsiti.setLabel(MessageManager.getInstance().getMessage(StatisticheCostanti.STATS_ANALISI_STATISTICA_TIPO_DISTRIBUZIONE_ESITI_LABEL_KEY));
@@ -134,7 +134,7 @@ public class AnalisiStatisticaBean implements Serializable {
 		listaAnalisiGruppoEsiti.add(new AnalisiStatistica(CostantiGrafici.TIPO_DISTRIBUZIONE_ESITI,CostantiGrafici.TIPO_REPORT_LINE_CHART,TipoReport.LINE_CHART));
 		listaAnalisiGruppoEsiti.add(new AnalisiStatistica(CostantiGrafici.TIPO_DISTRIBUZIONE_ESITI,CostantiGrafici.TIPO_REPORT_TABELLA,TipoReport.TABELLA));
 		gruppoEsiti.setListaAnalisiStatistica(listaAnalisiGruppoEsiti);
-		this.tipiAnalisiStatistica.add(gruppoEsiti);
+		elencoTipiAnalisiStatistica.add(gruppoEsiti);
 
 		
 		GruppoAnalisiStatistica gruppoErrori = new GruppoAnalisiStatistica();
@@ -144,7 +144,7 @@ public class AnalisiStatisticaBean implements Serializable {
 		listaAnalisiGruppoErrori.add(new AnalisiStatistica(CostantiGrafici.TIPO_DISTRIBUZIONE_ERRORI,CostantiGrafici.TIPO_REPORT_PIE_CHART,TipoReport.PIE_CHART));
 		listaAnalisiGruppoErrori.add(new AnalisiStatistica(CostantiGrafici.TIPO_DISTRIBUZIONE_ERRORI,CostantiGrafici.TIPO_REPORT_TABELLA,TipoReport.TABELLA));
 		gruppoErrori.setListaAnalisiStatistica(listaAnalisiGruppoErrori);
-		this.tipiAnalisiStatistica.add(gruppoErrori);
+		elencoTipiAnalisiStatistica.add(gruppoErrori);
 
 		GruppoAnalisiStatistica gruppoSoggettoRemoto = new GruppoAnalisiStatistica();
 		gruppoSoggettoRemoto.setLabel(MessageManager.getInstance().getMessage(StatisticheCostanti.STATS_ANALISI_STATISTICA_TIPO_DISTRIBUZIONE_SOGGETTO_REMOTO_LABEL_KEY));
@@ -153,7 +153,7 @@ public class AnalisiStatisticaBean implements Serializable {
 		listaAnalisiGruppoSoggettoRemoto.add(new AnalisiStatistica(CostantiGrafici.TIPO_DISTRIBUZIONE_SOGGETTO_REMOTO,CostantiGrafici.TIPO_REPORT_PIE_CHART,TipoReport.PIE_CHART));
 		listaAnalisiGruppoSoggettoRemoto.add(new AnalisiStatistica(CostantiGrafici.TIPO_DISTRIBUZIONE_SOGGETTO_REMOTO,CostantiGrafici.TIPO_REPORT_TABELLA,TipoReport.TABELLA));
 		gruppoSoggettoRemoto.setListaAnalisiStatistica(listaAnalisiGruppoSoggettoRemoto);
-		this.tipiAnalisiStatistica.add(gruppoSoggettoRemoto);
+		elencoTipiAnalisiStatistica.add(gruppoSoggettoRemoto);
 
 		if(!this.disabilitaAnalisiStatisticaSoggettoLocale()) {
 			GruppoAnalisiStatistica gruppoSoggettoLocale = new GruppoAnalisiStatistica();
@@ -163,7 +163,7 @@ public class AnalisiStatisticaBean implements Serializable {
 			listaAnalisiGruppoSoggettoLocale.add(new AnalisiStatistica(CostantiGrafici.TIPO_DISTRIBUZIONE_SOGGETTO_LOCALE,CostantiGrafici.TIPO_REPORT_PIE_CHART,TipoReport.PIE_CHART));
 			listaAnalisiGruppoSoggettoLocale.add(new AnalisiStatistica(CostantiGrafici.TIPO_DISTRIBUZIONE_SOGGETTO_LOCALE,CostantiGrafici.TIPO_REPORT_TABELLA,TipoReport.TABELLA));
 			gruppoSoggettoLocale.setListaAnalisiStatistica(listaAnalisiGruppoSoggettoLocale);
-			this.tipiAnalisiStatistica.add(gruppoSoggettoLocale);
+			elencoTipiAnalisiStatistica.add(gruppoSoggettoLocale);
 		}
 
 		GruppoAnalisiStatistica gruppoServizio = new GruppoAnalisiStatistica();
@@ -173,7 +173,7 @@ public class AnalisiStatisticaBean implements Serializable {
 		listaAnalisiGrupposervizio.add(new AnalisiStatistica(CostantiGrafici.TIPO_DISTRIBUZIONE_SERVIZIO,CostantiGrafici.TIPO_REPORT_PIE_CHART,TipoReport.PIE_CHART));
 		listaAnalisiGrupposervizio.add(new AnalisiStatistica(CostantiGrafici.TIPO_DISTRIBUZIONE_SERVIZIO,CostantiGrafici.TIPO_REPORT_TABELLA,TipoReport.TABELLA));
 		gruppoServizio.setListaAnalisiStatistica(listaAnalisiGrupposervizio);
-		this.tipiAnalisiStatistica.add(gruppoServizio);
+		elencoTipiAnalisiStatistica.add(gruppoServizio);
 
 		GruppoAnalisiStatistica gruppoAzione = new GruppoAnalisiStatistica();
 		gruppoAzione.setLabel(MessageManager.getInstance().getMessage(StatisticheCostanti.STATS_ANALISI_STATISTICA_TIPO_DISTRIBUZIONE_AZIONE_LABEL_KEY));
@@ -182,7 +182,7 @@ public class AnalisiStatisticaBean implements Serializable {
 		listaAnalisiGruppoAzione.add(new AnalisiStatistica(CostantiGrafici.TIPO_DISTRIBUZIONE_AZIONE,CostantiGrafici.TIPO_REPORT_PIE_CHART,TipoReport.PIE_CHART));
 		listaAnalisiGruppoAzione.add(new AnalisiStatistica(CostantiGrafici.TIPO_DISTRIBUZIONE_AZIONE,CostantiGrafici.TIPO_REPORT_TABELLA,TipoReport.TABELLA));
 		gruppoAzione.setListaAnalisiStatistica(listaAnalisiGruppoAzione);
-		this.tipiAnalisiStatistica.add(gruppoAzione);
+		elencoTipiAnalisiStatistica.add(gruppoAzione);
 
 		GruppoAnalisiStatistica gruppoTokeniinfo = new GruppoAnalisiStatistica();
 		gruppoTokeniinfo.setLabel(MessageManager.getInstance().getMessage(StatisticheCostanti.STATS_ANALISI_STATISTICA_TIPO_DISTRIBUZIONE_TOKEN_INFO_LABEL_KEY));
@@ -191,7 +191,7 @@ public class AnalisiStatisticaBean implements Serializable {
 		listaAnalisiGruppoTokeniInfo.add(new AnalisiStatistica(CostantiGrafici.TIPO_DISTRIBUZIONE_SERVIZIO_APPLICATIVO +"-" + org.openspcoop2.web.monitor.core.constants.Costanti.VALUE_TIPO_RICONOSCIMENTO_TOKEN_INFO,CostantiGrafici.TIPO_REPORT_PIE_CHART,TipoReport.PIE_CHART));
 		listaAnalisiGruppoTokeniInfo.add(new AnalisiStatistica(CostantiGrafici.TIPO_DISTRIBUZIONE_SERVIZIO_APPLICATIVO +"-" + org.openspcoop2.web.monitor.core.constants.Costanti.VALUE_TIPO_RICONOSCIMENTO_TOKEN_INFO,CostantiGrafici.TIPO_REPORT_TABELLA,TipoReport.TABELLA));
 		gruppoTokeniinfo.setListaAnalisiStatistica(listaAnalisiGruppoTokeniInfo);
-		this.tipiAnalisiStatistica.add(gruppoTokeniinfo);
+		elencoTipiAnalisiStatistica.add(gruppoTokeniinfo);
 		
 		GruppoAnalisiStatistica gruppoApplicativo = new GruppoAnalisiStatistica();
 		gruppoApplicativo.setLabel(MessageManager.getInstance().getMessage(StatisticheCostanti.STATS_ANALISI_STATISTICA_TIPO_DISTRIBUZIONE_APPLICATIVO_LABEL_KEY));
@@ -200,7 +200,7 @@ public class AnalisiStatisticaBean implements Serializable {
 		listaAnalisiGruppoApplicativo.add(new AnalisiStatistica(CostantiGrafici.TIPO_DISTRIBUZIONE_SERVIZIO_APPLICATIVO +"-" + org.openspcoop2.web.monitor.core.constants.Costanti.VALUE_TIPO_RICONOSCIMENTO_APPLICATIVO,CostantiGrafici.TIPO_REPORT_PIE_CHART,TipoReport.PIE_CHART));
 		listaAnalisiGruppoApplicativo.add(new AnalisiStatistica(CostantiGrafici.TIPO_DISTRIBUZIONE_SERVIZIO_APPLICATIVO +"-" + org.openspcoop2.web.monitor.core.constants.Costanti.VALUE_TIPO_RICONOSCIMENTO_APPLICATIVO,CostantiGrafici.TIPO_REPORT_TABELLA,TipoReport.TABELLA));
 		gruppoApplicativo.setListaAnalisiStatistica(listaAnalisiGruppoApplicativo);
-		this.tipiAnalisiStatistica.add(gruppoApplicativo);
+		elencoTipiAnalisiStatistica.add(gruppoApplicativo);
 
 		GruppoAnalisiStatistica gruppoIdentificativoAutenticato = new GruppoAnalisiStatistica();
 		gruppoIdentificativoAutenticato.setLabel(MessageManager.getInstance().getMessage(StatisticheCostanti.STATS_ANALISI_STATISTICA_TIPO_DISTRIBUZIONE_IDENTIFICATIVO_AUTENTICATO_LABEL_KEY));
@@ -209,7 +209,7 @@ public class AnalisiStatisticaBean implements Serializable {
 		listaAnalisiGruppoIdentificativoAutenticato.add(new AnalisiStatistica(CostantiGrafici.TIPO_DISTRIBUZIONE_SERVIZIO_APPLICATIVO +"-" + org.openspcoop2.web.monitor.core.constants.Costanti.VALUE_TIPO_RICONOSCIMENTO_IDENTIFICATIVO_AUTENTICATO,CostantiGrafici.TIPO_REPORT_PIE_CHART,TipoReport.PIE_CHART));
 		listaAnalisiGruppoIdentificativoAutenticato.add(new AnalisiStatistica(CostantiGrafici.TIPO_DISTRIBUZIONE_SERVIZIO_APPLICATIVO +"-" + org.openspcoop2.web.monitor.core.constants.Costanti.VALUE_TIPO_RICONOSCIMENTO_IDENTIFICATIVO_AUTENTICATO,CostantiGrafici.TIPO_REPORT_TABELLA,TipoReport.TABELLA));
 		gruppoIdentificativoAutenticato.setListaAnalisiStatistica(listaAnalisiGruppoIdentificativoAutenticato);
-		this.tipiAnalisiStatistica.add(gruppoIdentificativoAutenticato);
+		elencoTipiAnalisiStatistica.add(gruppoIdentificativoAutenticato);
 		
 		GruppoAnalisiStatistica gruppoIndirizzoIP = new GruppoAnalisiStatistica();
 		gruppoIndirizzoIP.setLabel(MessageManager.getInstance().getMessage(StatisticheCostanti.STATS_ANALISI_STATISTICA_TIPO_DISTRIBUZIONE_INDIRIZZO_IP_LABEL_KEY));
@@ -218,7 +218,7 @@ public class AnalisiStatisticaBean implements Serializable {
 		listaAnalisiGruppoIndirizzoIP.add(new AnalisiStatistica(CostantiGrafici.TIPO_DISTRIBUZIONE_SERVIZIO_APPLICATIVO +"-" + org.openspcoop2.web.monitor.core.constants.Costanti.VALUE_TIPO_RICONOSCIMENTO_INDIRIZZO_IP,CostantiGrafici.TIPO_REPORT_PIE_CHART,TipoReport.PIE_CHART));
 		listaAnalisiGruppoIndirizzoIP.add(new AnalisiStatistica(CostantiGrafici.TIPO_DISTRIBUZIONE_SERVIZIO_APPLICATIVO +"-" + org.openspcoop2.web.monitor.core.constants.Costanti.VALUE_TIPO_RICONOSCIMENTO_INDIRIZZO_IP,CostantiGrafici.TIPO_REPORT_TABELLA,TipoReport.TABELLA));
 		gruppoIndirizzoIP.setListaAnalisiStatistica(listaAnalisiGruppoIndirizzoIP);
-		this.tipiAnalisiStatistica.add(gruppoIndirizzoIP);
+		elencoTipiAnalisiStatistica.add(gruppoIndirizzoIP);
 
 		if(this.applicationBean.getShowStatistichePersonalizzate()) {
 			GruppoAnalisiStatistica gruppoPersonalizzate = new GruppoAnalisiStatistica();
@@ -229,15 +229,21 @@ public class AnalisiStatisticaBean implements Serializable {
 			listaAnalisiGruppoPersonalizzate.add(new AnalisiStatistica(CostantiGrafici.TIPO_DISTRIBUZIONE_PERSONALIZZATA,CostantiGrafici.TIPO_REPORT_ANDAMENTO_TEMPORALE,TipoReport.ANDAMENTO_TEMPORALE));
 			listaAnalisiGruppoPersonalizzate.add(new AnalisiStatistica(CostantiGrafici.TIPO_DISTRIBUZIONE_PERSONALIZZATA,CostantiGrafici.TIPO_REPORT_TABELLA,TipoReport.TABELLA));
 			gruppoPersonalizzate.setListaAnalisiStatistica(listaAnalisiGruppoPersonalizzate);
-			this.tipiAnalisiStatistica.add(gruppoPersonalizzate);
+			elencoTipiAnalisiStatistica.add(gruppoPersonalizzate);
 		}
 
-		return this.tipiAnalisiStatistica;
+		return elencoTipiAnalisiStatistica;
 
 	}
 
 
 	public BaseStatsMBean<?, ?, ?> getmBean() {
+		if(this.mBean == null && this.tipoDistribuzione != null) {
+			// pagina dei filtri aperta direttamente, senza scegliere l'analisi: si inizializza il bean della
+			// distribuzione corrente come avviene con la scelta dalla pagina delle analisi
+			this.setTipoDistribuzione(this.tipoDistribuzione);
+			this.setDistribuzione(this.tipoDistribuzione);
+		}
 		return this.mBean;
 	}
 

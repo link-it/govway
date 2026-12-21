@@ -386,9 +386,10 @@ public class ConfigurazioniGeneraliBean extends DynamicPdDBean<ConfigurazioneGen
 
 	public List<SelectItem> getExportDisponibili() {
 		if(this.exportDisponibili == null) {
-			this.exportDisponibili = new ArrayList<>();
-			this.exportDisponibili.add(new SelectItem(CostantiExporter.TIPO_FORMATO_CONFIGURAZIONE_CSV, CostantiExporter.TIPO_FORMATO_CONFIGURAZIONE_CSV.toUpperCase()));
-			this.exportDisponibili.add(new SelectItem(CostantiExporter.TIPO_FORMATO_CONFIGURAZIONE_XLS, CostantiExporter.TIPO_FORMATO_CONFIGURAZIONE_XLS.toUpperCase()));
+			List<SelectItem> elencoExportDisponibili = new ArrayList<>();
+			elencoExportDisponibili.add(new SelectItem(CostantiExporter.TIPO_FORMATO_CONFIGURAZIONE_CSV, CostantiExporter.TIPO_FORMATO_CONFIGURAZIONE_CSV.toUpperCase()));
+			elencoExportDisponibili.add(new SelectItem(CostantiExporter.TIPO_FORMATO_CONFIGURAZIONE_XLS, CostantiExporter.TIPO_FORMATO_CONFIGURAZIONE_XLS.toUpperCase()));
+			this.exportDisponibili = elencoExportDisponibili;
 		}
 
 		return this.exportDisponibili;

@@ -156,9 +156,10 @@ public class TransazioniBean extends DynamicPdDBean<TransazioneBean, String, ISe
 	public List<SelectItem> getStati() {
 
 		try {
-			this.stati = new ArrayList<SelectItem>();
+			List<SelectItem> elencoStati = new ArrayList<SelectItem>();
 			if(this.search==null || this.search.getNomeServizio()==null){
-				return this.stati;
+				this.stati = elencoStati;
+				return elencoStati;
 			}
 			
 			IDServizio idServizio = Utility.parseServizioSoggetto(this.search.getNomeServizio());
@@ -192,10 +193,11 @@ public class TransazioniBean extends DynamicPdDBean<TransazioneBean, String, ISe
 
 			if (l != null) {
 				for (ConfigurazioneTransazioneStato s : l) {
-					this.stati.add(new SelectItem(s.getNome()));
+					elencoStati.add(new SelectItem(s.getNome()));
 				}
 			}
 
+			this.stati = elencoStati;
 		} catch (Exception e) {
 			TransazioniBean.log.error(e.getMessage(), e);
 		}
@@ -207,9 +209,10 @@ public class TransazioniBean extends DynamicPdDBean<TransazioneBean, String, ISe
 
 		try {
 
-			this.risorse = new ArrayList<SelectItem>();
+			List<SelectItem> elencoRisorse = new ArrayList<SelectItem>();
 			if(this.search==null || this.search.getNomeServizio()==null){
-				return this.risorse;
+				this.risorse = elencoRisorse;
+				return elencoRisorse;
 			}
 			
 			IDServizio idServizio = Utility.parseServizioSoggetto(this.search.getNomeServizio());
@@ -244,10 +247,11 @@ public class TransazioniBean extends DynamicPdDBean<TransazioneBean, String, ISe
 
 			if (l != null) {
 				for (ConfigurazioneTransazioneRisorsaContenuto r : l) {
-					this.risorse.add(new SelectItem(r.getNome()));
+					elencoRisorse.add(new SelectItem(r.getNome()));
 				}
 			}
 
+			this.risorse = elencoRisorse;
 		} catch (Exception e) {
 			TransazioniBean.log.error(e.getMessage(), e);
 		}
@@ -672,25 +676,19 @@ public class TransazioniBean extends DynamicPdDBean<TransazioneBean, String, ISe
 		this.esportazioniSelezionate = esportazioniSelezionate;
 	}
 	
-	private List<SelectItem> esportazioniSelezionateDisponibili = null;
-
 	public List<SelectItem> getEsportazioniSelezionateDisponibili() {
-		this.esportazioniSelezionateDisponibili = new ArrayList<SelectItem>();
+		List<SelectItem> elencoEsportazioniSelezionateDisponibili = new ArrayList<SelectItem>();
 		
 		if(CostantiExport.FORMATO_ZIP_VALUE.equals(this.tipoExport)) {
-			this.esportazioniSelezionateDisponibili.add(new SelectItem(CostantiExport.ESPORTAZIONI_VALUE_TRACCE, CostantiExport.ESPORTAZIONI_LABEL_TRACCE));
-			this.esportazioniSelezionateDisponibili.add(new SelectItem(CostantiExport.ESPORTAZIONI_VALUE_DIAGNOSTICI, CostantiExport.ESPORTAZIONI_LABEL_DIAGNOSTICI));
-			this.esportazioniSelezionateDisponibili.add(new SelectItem(CostantiExport.ESPORTAZIONI_VALUE_CONTENUTI, CostantiExport.ESPORTAZIONI_LABEL_CONTENUTI));
+			elencoEsportazioniSelezionateDisponibili.add(new SelectItem(CostantiExport.ESPORTAZIONI_VALUE_TRACCE, CostantiExport.ESPORTAZIONI_LABEL_TRACCE));
+			elencoEsportazioniSelezionateDisponibili.add(new SelectItem(CostantiExport.ESPORTAZIONI_VALUE_DIAGNOSTICI, CostantiExport.ESPORTAZIONI_LABEL_DIAGNOSTICI));
+			elencoEsportazioniSelezionateDisponibili.add(new SelectItem(CostantiExport.ESPORTAZIONI_VALUE_CONTENUTI, CostantiExport.ESPORTAZIONI_LABEL_CONTENUTI));
 		} else { // CSV/XLS
-			this.esportazioniSelezionateDisponibili.add(new SelectItem(CostantiExport.ESPORTAZIONI_VALUE_TRACCE, CostantiExport.ESPORTAZIONI_LABEL_TRACCE));
-			this.esportazioniSelezionateDisponibili.add(new SelectItem(CostantiExport.ESPORTAZIONI_VALUE_DIAGNOSTICI, CostantiExport.ESPORTAZIONI_LABEL_DIAGNOSTICI));
+			elencoEsportazioniSelezionateDisponibili.add(new SelectItem(CostantiExport.ESPORTAZIONI_VALUE_TRACCE, CostantiExport.ESPORTAZIONI_LABEL_TRACCE));
+			elencoEsportazioniSelezionateDisponibili.add(new SelectItem(CostantiExport.ESPORTAZIONI_VALUE_DIAGNOSTICI, CostantiExport.ESPORTAZIONI_LABEL_DIAGNOSTICI));
 		}
 
-		return this.esportazioniSelezionateDisponibili;
-	}
-
-	public void setEsportazioniSelezionateDisponibili(List<SelectItem> esportazioniSelezionateDisponibili) {
-		this.esportazioniSelezionateDisponibili = esportazioniSelezionateDisponibili;
+		return elencoEsportazioniSelezionateDisponibili;
 	}
 	
 	private Boolean showSelezioneContenuti = false;
@@ -782,10 +780,11 @@ public class TransazioniBean extends DynamicPdDBean<TransazioneBean, String, ISe
 
 	public List<SelectItem> getExportDisponibili() {
 		if(this.exportDisponibili == null) {
-			this.exportDisponibili = new ArrayList<SelectItem>();
-			this.exportDisponibili.add(new SelectItem(CostantiExport.FORMATO_CSV_VALUE));
-			this.exportDisponibili.add(new SelectItem(CostantiExport.FORMATO_XLS_VALUE));
-			this.exportDisponibili.add(new SelectItem(CostantiExport.FORMATO_ZIP_VALUE));
+			List<SelectItem> elencoExportDisponibili = new ArrayList<SelectItem>();
+			elencoExportDisponibili.add(new SelectItem(CostantiExport.FORMATO_CSV_VALUE));
+			elencoExportDisponibili.add(new SelectItem(CostantiExport.FORMATO_XLS_VALUE));
+			elencoExportDisponibili.add(new SelectItem(CostantiExport.FORMATO_ZIP_VALUE));
+			this.exportDisponibili = elencoExportDisponibili;
 		}
 
 		return this.exportDisponibili;
@@ -815,10 +814,11 @@ public class TransazioniBean extends DynamicPdDBean<TransazioneBean, String, ISe
 
 	public List<SelectItem> getTipiColonneEsportate() {
 		if(this.tipiColonneEsportate == null) {
-			this.tipiColonneEsportate = new ArrayList<SelectItem>();
-			this.tipiColonneEsportate.add(new SelectItem(CostantiExport.COLONNE_VALUE_VISUALIZZATE_NELLO_STORICO));
-			this.tipiColonneEsportate.add(new SelectItem(CostantiExport.COLONNE_VALUE_TUTTE));
-			this.tipiColonneEsportate.add(new SelectItem(CostantiExport.COLONNE_VALUE_PERSONALIZZA));
+			List<SelectItem> elencoTipiColonneEsportate = new ArrayList<SelectItem>();
+			elencoTipiColonneEsportate.add(new SelectItem(CostantiExport.COLONNE_VALUE_VISUALIZZATE_NELLO_STORICO));
+			elencoTipiColonneEsportate.add(new SelectItem(CostantiExport.COLONNE_VALUE_TUTTE));
+			elencoTipiColonneEsportate.add(new SelectItem(CostantiExport.COLONNE_VALUE_PERSONALIZZA));
+			this.tipiColonneEsportate = elencoTipiColonneEsportate;
 		}
 
 		return this.tipiColonneEsportate;
@@ -856,7 +856,7 @@ public class TransazioniBean extends DynamicPdDBean<TransazioneBean, String, ISe
 
 	public List<javax.faces.model.SelectItem> getElencoImmagineColonne() {
 		if(this.elencoImmagineColonne == null){
-			this.elencoImmagineColonne = new ArrayList<>();
+			List<javax.faces.model.SelectItem> nuovoElencoImmagineColonne = new ArrayList<>();
 			List<org.openspcoop2.web.monitor.core.bean.SelectItem> getSoggettiServizi = this._getColonneDisponibili(this.getTableState());
 
 			//			log.debug("---- Soggetti Trovati ----"); 
@@ -864,9 +864,10 @@ public class TransazioniBean extends DynamicPdDBean<TransazioneBean, String, ISe
 			if(!getSoggettiServizi.isEmpty())
 				for (org.openspcoop2.web.monitor.core.bean.SelectItem selectItem : getSoggettiServizi) {
 					//					log.debug(selectItem.getValue() + "|" + selectItem.getLabel());
-					this.elencoImmagineColonne.add(new javax.faces.model.SelectItem(selectItem)); 
+					nuovoElencoImmagineColonne.add(new javax.faces.model.SelectItem(selectItem));
 				}
 			//			log.debug("---- ----- ----- ----");
+			this.elencoImmagineColonne = nuovoElencoImmagineColonne;
 		}
 
 		return this.elencoImmagineColonne;
@@ -928,7 +929,7 @@ public class TransazioniBean extends DynamicPdDBean<TransazioneBean, String, ISe
 
 	public List<GruppoStorico> getTipiStorico() {
 		if(this.tipiStorico == null){
-			this.tipiStorico = new ArrayList<>();
+			List<GruppoStorico> elencoTipiStorico = new ArrayList<>();
 
 			GruppoStorico gruppoTemporale = new GruppoStorico();
 			gruppoTemporale.setLabel(MessageManager.getInstance().getMessage(TransazioniCostanti.TRANSAZIONI_SEARCH_TIPO_RICERCA_TEMPORALE_LABEL_KEY));
@@ -946,7 +947,7 @@ public class TransazioniBean extends DynamicPdDBean<TransazioneBean, String, ISe
 					ModalitaRicercaTransazioni.ESAMINA_ARCHIVIO_ZIP,
 					MessageManager.getInstance().getMessage(TransazioniCostanti.TRANSAZIONI_SEARCH_TIPO_RICERCA_TEMPORALE_ESAMINA_ARCHIVIO_ZIP_ICON_KEY)));
 			gruppoTemporale.setListaStorico(listaGruppoTermporale);
-			this.tipiStorico.add(gruppoTemporale);
+			elencoTipiStorico.add(gruppoTemporale);
 			
 			GruppoStorico gruppoMittente = new GruppoStorico();
 			gruppoMittente.setLabel(MessageManager.getInstance().getMessage(TransazioniCostanti.TRANSAZIONI_SEARCH_TIPO_RICERCA_MITTENTE_LABEL_KEY));
@@ -972,7 +973,7 @@ public class TransazioniBean extends DynamicPdDBean<TransazioneBean, String, ISe
 					ModalitaRicercaTransazioni.MITTENTE_INDIRIZZO_IP,
 					MessageManager.getInstance().getMessage(TransazioniCostanti.TRANSAZIONI_SEARCH_TIPO_RICERCA_MITENTE_RICERCA_INDIRIZZO_IP_ICON_KEY)));
 			gruppoMittente.setListaStorico(listaGruppoMittente);
-			this.tipiStorico.add(gruppoMittente);
+			elencoTipiStorico.add(gruppoMittente);
 
 			GruppoStorico gruppoId = new GruppoStorico();
 			gruppoId.setLabel(MessageManager.getInstance().getMessage(TransazioniCostanti.TRANSAZIONI_SEARCH_TIPO_RICERCA_ID_LABEL_KEY));
@@ -1014,7 +1015,8 @@ public class TransazioniBean extends DynamicPdDBean<TransazioneBean, String, ISe
 			}
 			
 			gruppoId.setListaStorico(listaGruppoId);
-			this.tipiStorico.add(gruppoId);
+			elencoTipiStorico.add(gruppoId);
+			this.tipiStorico = elencoTipiStorico;
 		}
 		
 		return this.tipiStorico;
@@ -1065,7 +1067,7 @@ public class TransazioniBean extends DynamicPdDBean<TransazioneBean, String, ISe
 		if(this.tipoStorico == null)
 			return this.tipiStoricoLivello2;
 		
-		this.tipiStoricoLivello2 = new ArrayList<GruppoStorico>();
+		List<GruppoStorico> elencoTipiStoricoLivello2 = new ArrayList<GruppoStorico>();
 		
 		GruppoStorico gruppoId = new GruppoStorico();
 		gruppoId.setLabel(MessageManager.getInstance().getMessage(TransazioniCostanti.TRANSAZIONI_SEARCH_TIPO_RICERCA_ID_LABEL_KEY));
@@ -1080,9 +1082,10 @@ public class TransazioniBean extends DynamicPdDBean<TransazioneBean, String, ISe
 				ModalitaRicercaTransazioni.ID_APPLICATIVO_AVANZATA,
 				MessageManager.getInstance().getMessage(TransazioniCostanti.TRANSAZIONI_SEARCH_TIPO_RICERCA_ID_RICERCA_ID_APPLICATIVO_LVL2_RICERCA_AVANZATA_ICON_KEY), 2));
 		gruppoId.setListaStorico(listaGruppoId);
-		this.tipiStoricoLivello2.add(gruppoId);
+		elencoTipiStoricoLivello2.add(gruppoId);
 		
-		return this.tipiStoricoLivello2;
+		this.tipiStoricoLivello2 = elencoTipiStoricoLivello2;
+		return elencoTipiStoricoLivello2;
 	}
 	
 	public boolean isTransazioniLatenzaPortaEnabled() {

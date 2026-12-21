@@ -385,7 +385,7 @@ public class DynamicPdDBean<T,K,S extends IService> extends PdDBaseBean<T, K, S>
 		}
 		
 		if(!this.soggettiSelectItemsWidthCheck){
-			this.soggetti = new ArrayList<>();
+			List<SelectItem> elencoSoggetti = new ArrayList<>();
 
 			String tipoProtocollo = this.search.getProtocollo();
 			String idPorta = null;
@@ -424,14 +424,15 @@ public class DynamicPdDBean<T,K,S extends IService> extends PdDBaseBean<T, K, S>
 					IDSoggetto idSoggetto = new IDSoggetto(soggetto.getTipoSoggetto(), soggetto.getNomeSoggetto());
 					try {
 						String label = tipoProtocollo != null ? NamingUtils.getLabelSoggetto(tipoProtocollo,idSoggetto) : NamingUtils.getLabelSoggetto(idSoggetto);
-						this.soggetti.add(new SelectItem(value,label));
+						elencoSoggetti.add(new SelectItem(value,label));
 					}catch(Exception e) {
 						throw new CoreException(e.getMessage(),e);
 					}
 				}
 			}
-			Integer lunghezzaSelectList = this.dynamicUtils.getLunghezzaSelectList(this.soggetti);
+			Integer lunghezzaSelectList = this.dynamicUtils.getLunghezzaSelectList(elencoSoggetti);
 			this.soggettiSelectItemsWidth = Math.max(this.soggettiSelectItemsWidth,  lunghezzaSelectList);
+			this.soggetti = elencoSoggetti;
 		}
 		return this.soggetti;
 	}
@@ -466,7 +467,7 @@ public class DynamicPdDBean<T,K,S extends IService> extends PdDBaseBean<T, K, S>
 		}
 		
 		if(!this.soggettiLocaleSelectItemsWidthCheck){
-			this.soggettiLocale = new ArrayList<>();
+			List<SelectItem> elencoSoggettiLocale = new ArrayList<>();
 
 			String tipoProtocollo = this.search.getProtocollo();
 			String idPorta = null;
@@ -490,14 +491,15 @@ public class DynamicPdDBean<T,K,S extends IService> extends PdDBaseBean<T, K, S>
 					IDSoggetto idSoggetto = new IDSoggetto(soggetto.getTipoSoggetto(), soggetto.getNomeSoggetto());
 					try {
 						String label = tipoProtocollo != null ? NamingUtils.getLabelSoggetto(tipoProtocollo,idSoggetto) : NamingUtils.getLabelSoggetto(idSoggetto);
-						this.soggettiLocale.add(new SelectItem(value,label));
+						elencoSoggettiLocale.add(new SelectItem(value,label));
 					}catch(Exception e) {
 						throw new CoreException(e.getMessage(),e);
 					}
 				}
 			}
-			Integer lunghezzaSelectList = this.dynamicUtils.getLunghezzaSelectList(this.soggettiLocale);
+			Integer lunghezzaSelectList = this.dynamicUtils.getLunghezzaSelectList(elencoSoggettiLocale);
 			this.soggettiLocaleSelectItemsWidth = Math.max(this.soggettiLocaleSelectItemsWidth,  lunghezzaSelectList);
+			this.soggettiLocale = elencoSoggettiLocale;
 		}
 		return this.soggettiLocale;
 	}
@@ -642,7 +644,7 @@ public class DynamicPdDBean<T,K,S extends IService> extends PdDBaseBean<T, K, S>
 		}
 
 		if(!this.soggettiAssociatiSelectItemsWidthCheck){
-			this.soggettiAssociati = new ArrayList<>();
+			List<SelectItem> elencoSoggettiAssociati = new ArrayList<>();
 
 			UserDetailsBean loggedUser = Utility.getLoggedUser();
 			if(loggedUser!=null){
@@ -673,12 +675,13 @@ public class DynamicPdDBean<T,K,S extends IService> extends PdDBaseBean<T, K, S>
 					String value = idSoggetto.getTipo() + "/" + idSoggetto.getNome();
 					try {
 						String label = tipoProtocollo != null ? NamingUtils.getLabelSoggetto(tipoProtocollo,idSoggetto) : NamingUtils.getLabelSoggetto(idSoggetto);
-						this.soggettiAssociati.add(new SelectItem(value,label));
+						elencoSoggettiAssociati.add(new SelectItem(value,label));
 					}catch(Exception e) {
 						throw new CoreException(e.getMessage(),e);
 					}
 				}
 			}
+			this.soggettiAssociati = elencoSoggettiAssociati;
 		}
 
 		return this.soggettiAssociati;

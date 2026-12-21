@@ -33,3 +33,8 @@ apiConfigCollezioni_pathTraversal.enabled=true
 apiConfigCollezioni_pathTraversal.description=La regola sostituisce il valore di un campo con l'ultimo segmento dell'url (es. nome='ruoli' su POST /ruoli): il nome di esempio importato dal contratto ('John Doe') viene rifiutato perche' non valido con 400, mentre 'ruoli' e' un nome valido e la risorsa viene creata (201). ZAP interpreta la differenza come accesso a un file; sugli url di collezione i parametri sono nomi di entita' salvate su base dati, non percorsi.
 apiConfigCollezioni_pathTraversal.id=6
 apiConfigCollezioni_pathTraversal.urlRegExp=.*/govway/[A-Za-z0-9]+/api-config/v1/[a-z-]+(\?.*)?
+
+userAgentFuzzer.enabled=true
+userAgentFuzzer.description=Alert informativo (https://www.zaproxy.org/docs/alerts/10104/): la regola ripete la richiesta con User-Agent diversi e confronta codice di risposta e hash del corpo. Le API rispondono allo stesso modo a ogni User-Agent, ma gli errori (problem+json) riportano nel campo 'govway_id' l'identificativo della transazione, diverso a ogni richiesta: l'hash del corpo cambia sempre e ZAP lo interpreta come una risposta diversa.
+userAgentFuzzer.id=10104
+userAgentFuzzer.urlRegExp=.*/govway/[A-Za-z0-9]+/api-.*

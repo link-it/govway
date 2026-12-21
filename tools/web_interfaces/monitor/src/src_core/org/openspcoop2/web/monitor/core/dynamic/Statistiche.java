@@ -66,13 +66,14 @@ public class Statistiche implements Serializable {
 		if(this.statisticheSelectItems!=null)
 			return this.statisticheSelectItems;
 		
-		this.statisticheSelectItems = new ArrayList<SelectItem>();
+		List<SelectItem> elencoStatisticheSelectItems = new ArrayList<SelectItem>();
 		
 		for (ConfigurazioneStatistica stat : this.statistiche) {
-			this.statisticheSelectItems.add(new SelectItem(stat.getLabel()));
+			elencoStatisticheSelectItems.add(new SelectItem(stat.getLabel()));
 		}
 		
-		return this.statisticheSelectItems;
+		this.statisticheSelectItems = elencoStatisticheSelectItems;
+		return elencoStatisticheSelectItems;
 	}
 	
 	public ConfigurazioneStatistica getStatisticaByLabel(String label){

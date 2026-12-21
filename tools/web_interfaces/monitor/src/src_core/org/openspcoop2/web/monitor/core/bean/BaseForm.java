@@ -76,7 +76,6 @@ public class BaseForm implements Serializable {
 	private String tipoNomeSoggettoLocale;
 	
 	private String protocollo;
-	private List<SelectItem> protocolli= null;
 	private User user;
 	
 	public BaseForm(){
@@ -372,8 +371,8 @@ public class BaseForm implements Serializable {
 
 	public List<SelectItem> getProtocolli() {
 		//		if(this.protocolli == null)
-		this.protocolli = new ArrayList<SelectItem>();
-		this.protocolli.add(new SelectItem("*"));
+		List<SelectItem> elencoProtocolli = new ArrayList<SelectItem>();
+		elencoProtocolli.add(new SelectItem("*"));
 
 		try {
 			List<Soggetto> listaSoggettiGestione = this.getSoggettiGestione();
@@ -409,7 +408,7 @@ public class BaseForm implements Serializable {
 
 			for (String protocolKey : listaNomiProtocolli) {
 				IProtocolFactory<?> protocollo = protocolFactories.get(protocolKey);
-				this.protocolli.add(new SelectItem(protocollo.getProtocol()));
+				elencoProtocolli.add(new SelectItem(protocollo.getProtocol()));
 			}
 
 		} catch (ProtocolException e) {
@@ -417,7 +416,7 @@ public class BaseForm implements Serializable {
 		}  
 
 
-		return this.protocolli;
+		return elencoProtocolli;
 	}
 	
 	public boolean isShowListaProtocolli(){

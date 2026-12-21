@@ -63,12 +63,13 @@ public class Ricerche implements Serializable {
 		if (this.ricercheSelectItems != null)
 			return this.ricercheSelectItems;
 
-		this.ricercheSelectItems = new ArrayList<SelectItem>();
+		List<SelectItem> elencoRicercheSelectItems = new ArrayList<SelectItem>();
 
 		for (ConfigurazioneRicerca ricerca : this.ricerche)
-			this.ricercheSelectItems.add(new SelectItem(ricerca.getLabel()));
+			elencoRicercheSelectItems.add(new SelectItem(ricerca.getLabel()));
 
-		return this.ricercheSelectItems;
+		this.ricercheSelectItems = elencoRicercheSelectItems;
+		return elencoRicercheSelectItems;
 
 	}
 

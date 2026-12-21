@@ -1,3 +1,12 @@
+2026-12-21  Andrea Poli <apoli@link.it>
+
+	* [GovWayMonitor]
+	Con più richieste contemporanee sulla stessa pagina della console di monitoraggio (es. doppi click o scansioni di sicurezza), la pagina
+	poteva essere restituita troncata o con errori, perché lo stato della vista e alcuni elenchi dei bean erano condivisi tra le richieste:
+	lo stato viene adesso copiato a ogni richiesta (libreria govway-monitor-ui) e gli elenchi vengono costruiti prima di essere pubblicati.
+	Corretti inoltre l'errore all'apertura diretta della pagina dei filtri dell'analisi statistica e gli errori "Soggetto [null/null]"
+	registrati nel log durante il caricamento delle API.
+
 2026-12-19  Andrea Poli <apoli@link.it>
 
 	* [GovWayConsole, ApiRsConfigurazione]

@@ -156,7 +156,6 @@ public class SummaryBean implements Serializable{
 	private int protocolliSupportati = 0;
 	private String protocollo;
 	private String protocolloDefault;
-	private List<SelectItem> protocolli= null;
 
 	private boolean salvaModificheProfiloSuDB = false;
 
@@ -1174,7 +1173,7 @@ public class SummaryBean implements Serializable{
 	@SuppressWarnings("deprecation")
 	public List<SelectItem> _getTipiNomiSoggettiAssociati(boolean soloOperativi) throws Exception {
 		if(!this.soggettiAssociatiSelectItemsWidthCheck){
-			this.soggettiAssociati = new ArrayList<SelectItem>();
+			List<SelectItem> elencoSoggettiAssociati = new ArrayList<SelectItem>();
 
 			List<IDSoggetto> lstSoggTmp = new ArrayList<IDSoggetto>();
 			List<IDServizio> lstServTmp = new ArrayList<IDServizio>();
@@ -1244,18 +1243,19 @@ public class SummaryBean implements Serializable{
 					}
 
 					for (String key : sortedMap.keySet()) {
-						this.soggettiAssociati.add(new SelectItem(key, sortedMap.get(key)));
+						elencoSoggettiAssociati.add(new SelectItem(key, sortedMap.get(key)));
 					}
 				}
 
 //				for (IDSoggetto idSoggetto : lst) {
 //					String value = idSoggetto.getTipo() + "/" + idSoggetto.getNome();
 //					String label = tipoProtocollo != null ? NamingUtils.getLabelSoggetto(tipoProtocollo,idSoggetto) : NamingUtils.getLabelSoggetto(idSoggetto);
-//					this.soggettiAssociati.add(new SelectItem(value,label));
+//					elencoSoggettiAssociati.add(new SelectItem(value,label));
 //				}
-				Integer lunghezzaSelectList = this.dynamicUtils.getLunghezzaSelectList(this.soggettiAssociati);
+				Integer lunghezzaSelectList = this.dynamicUtils.getLunghezzaSelectList(elencoSoggettiAssociati);
 				this.soggettiAssociatiSelectItemsWidth = Math.max(this.soggettiAssociatiSelectItemsWidth,  lunghezzaSelectList);
 			}
+			this.soggettiAssociati = elencoSoggettiAssociati;
 		}
 
 		return this.soggettiAssociati;
@@ -1431,12 +1431,15 @@ public class SummaryBean implements Serializable{
 
 			list.add(new SelectItem(EsitoUtils.ALL_VALUE_AS_STRING,esitoUtils.getEsitoContestoLabelFromValue(EsitoUtils.ALL_VALUE_AS_STRING)));
 
-			List<String> esiti = this.esitiProperties.getEsitiTransactionContextCodeOrderLabel();
-			for (String esito : esiti) {
+			EsitiProperties esitiPropertiesProtocollo = getEsitiProperties();
+			if(esitiPropertiesProtocollo!=null) {
+				List<String> esiti = esitiPropertiesProtocollo.getEsitiTransactionContextCodeOrderLabel();
+				for (String esito : esiti) {
 
-				SelectItem si = new SelectItem(esito,esitoUtils.getEsitoContestoLabelFromValue(esito));
+					SelectItem si = new SelectItem(esito,esitoUtils.getEsitoContestoLabelFromValue(esito));
 
-				list.add(si);
+					list.add(si);
+				}
 			}
 
 		}catch(Exception e){
@@ -1444,6 +1447,22 @@ public class SummaryBean implements Serializable{
 		}
 
 		return list;
+	}
+
+	/**
+	 * Proprietà degli esiti del protocollo di default: il campo è transient e non è più valorizzato dopo la
+	 * serializzazione della sessione (o se la creazione nel costruttore è fallita), quindi viene ricreato.
+	 * Restituisce null se non è disponibile: si propone allora la sola voce che seleziona tutti i contesti.
+	 */
+	private EsitiProperties getEsitiProperties() {
+		if(this.esitiProperties==null && this.protocolloDefault!=null) {
+			try {
+				this.esitiProperties = EsitiProperties.getInstanceFromProtocolName(SummaryBean.log, this.protocolloDefault);
+			} catch (Exception e) {
+				SummaryBean.log.error("Errore durante la lettura delle proprietà degli esiti: " + e.getMessage(),e);
+			}
+		}
+		return this.esitiProperties;
 	}
 
 
@@ -1534,9 +1553,9 @@ public class SummaryBean implements Serializable{
 
 	public List<SelectItem> getProtocolli() throws Exception {
 		//		if(this.protocolli == null)
-		this.protocolli = new ArrayList<SelectItem>();
+		List<SelectItem> elencoProtocolli = new ArrayList<SelectItem>();
 		if(this.protocolliSupportati>1) {
-			this.protocolli.add(new SelectItem(Costanti.VALUE_PARAMETRO_MODALITA_ALL,Costanti.LABEL_PARAMETRO_MODALITA_ALL));
+			elencoProtocolli.add(new SelectItem(Costanti.VALUE_PARAMETRO_MODALITA_ALL,Costanti.LABEL_PARAMETRO_MODALITA_ALL));
 		}
 		try {
 			ProtocolFactoryManager pfManager = org.openspcoop2.protocol.engine.ProtocolFactoryManager.getInstance();
@@ -1546,7 +1565,7 @@ public class SummaryBean implements Serializable{
 
 			for (String protocolKey : listaNomiProtocolli) {
 				IProtocolFactory<?> protocollo = protocolFactories.get(protocolKey);
-				this.protocolli.add(new SelectItem(protocollo.getProtocol(),NamingUtils.getLabelProtocollo(protocollo.getProtocol())));
+				elencoProtocolli.add(new SelectItem(protocollo.getProtocol(),NamingUtils.getLabelProtocollo(protocollo.getProtocol())));
 			}
 
 		} catch (ProtocolException e) {
@@ -1554,7 +1573,7 @@ public class SummaryBean implements Serializable{
 		}
 
 
-		return this.protocolli;
+		return elencoProtocolli;
 	}
 
 	public boolean isSelectedShowAllProtocols() {

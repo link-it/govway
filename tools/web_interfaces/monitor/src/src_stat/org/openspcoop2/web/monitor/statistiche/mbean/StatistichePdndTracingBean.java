@@ -239,29 +239,31 @@ DynamicPdDBean<org.openspcoop2.web.monitor.statistiche.bean.StatistichePdndTraci
 		if(this.stati!= null)
 			return this.stati;
 
-		this.stati = new ArrayList<>();
+		List<SelectItem> elencoStati = new ArrayList<>();
 
-		this.stati.add(new SelectItem(StatisticheCostanti.NON_SELEZIONATO));
-		this.stati.add(new SelectItem(PossibiliStatiRichieste.PUBLISHED.getValue(), MessageManager.getInstance().getMessage(StatisticheCostanti.STATS_PDND_TRACING_STATO_PUBLISHED_LABEL_KEY)));
-		this.stati.add(new SelectItem(PossibiliStatiRichieste.FAILED.getValue(), MessageManager.getInstance().getMessage(StatisticheCostanti.STATS_PDND_TRACING_STATO_FAILED_LABEL_KEY)));
-		this.stati.add(new SelectItem(StatisticheCostanti.STATS_PDND_TRACING_STATO_IN_ATTESA_VALUE, MessageManager.getInstance().getMessage(StatisticheCostanti.STATS_PDND_TRACING_STATO_IN_ATTESA_LABEL_KEY)));
+		elencoStati.add(new SelectItem(StatisticheCostanti.NON_SELEZIONATO));
+		elencoStati.add(new SelectItem(PossibiliStatiRichieste.PUBLISHED.getValue(), MessageManager.getInstance().getMessage(StatisticheCostanti.STATS_PDND_TRACING_STATO_PUBLISHED_LABEL_KEY)));
+		elencoStati.add(new SelectItem(PossibiliStatiRichieste.FAILED.getValue(), MessageManager.getInstance().getMessage(StatisticheCostanti.STATS_PDND_TRACING_STATO_FAILED_LABEL_KEY)));
+		elencoStati.add(new SelectItem(StatisticheCostanti.STATS_PDND_TRACING_STATO_IN_ATTESA_VALUE, MessageManager.getInstance().getMessage(StatisticheCostanti.STATS_PDND_TRACING_STATO_IN_ATTESA_LABEL_KEY)));
 
-		return this.stati;
+		this.stati = elencoStati;
+		return elencoStati;
 	}
 
 	public List<SelectItem> getStatiPdnd() {
 		if(this.statiPdnd!= null)
 			return this.statiPdnd;
 
-		this.statiPdnd = new ArrayList<>();
+		List<SelectItem> elencoStatiPdnd = new ArrayList<>();
 
-		this.statiPdnd.add(new SelectItem(StatisticheCostanti.NON_SELEZIONATO));
-		this.statiPdnd.add(new SelectItem(PossibiliStatiPdnd.OK.getValue(), MessageManager.getInstance().getMessage(StatisticheCostanti.STATS_PDND_TRACING_STATO_PDND_OK_LABEL_KEY)));
-		this.statiPdnd.add(new SelectItem(PossibiliStatiPdnd.PENDING.getValue(), MessageManager.getInstance().getMessage(StatisticheCostanti.STATS_PDND_TRACING_STATO_PDND_PENDING_LABEL_KEY)));
-		//this.statiPdnd.add(new SelectItem(PossibiliStatiPdnd.WAITING.getValue(), MessageManager.getInstance().getMessage(StatisticheCostanti.STATS_PDND_TRACING_STATO_PDND_WAITING_LABEL_KEY)))
-		this.statiPdnd.add(new SelectItem(PossibiliStatiPdnd.ERROR.getValue(), MessageManager.getInstance().getMessage(StatisticheCostanti.STATS_PDND_TRACING_STATO_PDND_ERROR_LABEL_KEY)));
+		elencoStatiPdnd.add(new SelectItem(StatisticheCostanti.NON_SELEZIONATO));
+		elencoStatiPdnd.add(new SelectItem(PossibiliStatiPdnd.OK.getValue(), MessageManager.getInstance().getMessage(StatisticheCostanti.STATS_PDND_TRACING_STATO_PDND_OK_LABEL_KEY)));
+		elencoStatiPdnd.add(new SelectItem(PossibiliStatiPdnd.PENDING.getValue(), MessageManager.getInstance().getMessage(StatisticheCostanti.STATS_PDND_TRACING_STATO_PDND_PENDING_LABEL_KEY)));
+		//elencoStatiPdnd.add(new SelectItem(PossibiliStatiPdnd.WAITING.getValue(), MessageManager.getInstance().getMessage(StatisticheCostanti.STATS_PDND_TRACING_STATO_PDND_WAITING_LABEL_KEY)))
+		elencoStatiPdnd.add(new SelectItem(PossibiliStatiPdnd.ERROR.getValue(), MessageManager.getInstance().getMessage(StatisticheCostanti.STATS_PDND_TRACING_STATO_PDND_ERROR_LABEL_KEY)));
 
-		return this.statiPdnd;
+		this.statiPdnd = elencoStatiPdnd;
+		return elencoStatiPdnd;
 	}
 
 	public Integer getMinTentativiPubblicazione() {
@@ -293,7 +295,7 @@ DynamicPdDBean<org.openspcoop2.web.monitor.statistiche.bean.StatistichePdndTraci
 			return this.tipiRicerca;
 		}
 		
-		this.tipiRicerca = new ArrayList<>();
+		List<GruppoRicercaStatistichePdnd> elencoTipiRicerca = new ArrayList<>();
 		
 		GruppoRicercaStatistichePdnd gruppoRicerca = new GruppoRicercaStatistichePdnd();
 		gruppoRicerca.setLabel(MessageManager.getInstance().getMessage(StatisticheCostanti.STATS_PDND_TRACING_SEARCH_TIPO_RICERCA_TEMPORALE_LABEL_KEY));
@@ -310,9 +312,10 @@ DynamicPdDBean<org.openspcoop2.web.monitor.statistiche.bean.StatistichePdndTraci
 				MessageManager.getInstance().getMessage(StatisticheCostanti.STATS_PDND_TRACING_SEARCH_TIPO_RICERCA_ID_RICERCA_TRACING_ID_ICON_KEY)));
 		
 		gruppoRicerca.setListaRicerche(listaGruppoTemporale);
-		this.tipiRicerca.add(gruppoRicerca);
+		elencoTipiRicerca.add(gruppoRicerca);
 		
-		return this.tipiRicerca;
+		this.tipiRicerca = elencoTipiRicerca;
+		return elencoTipiRicerca;
 	}
 	
 	public String getTipoRicerca() {

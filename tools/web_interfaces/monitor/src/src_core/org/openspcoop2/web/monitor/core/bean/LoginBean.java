@@ -105,6 +105,7 @@ public class LoginBean extends AbstractLoginBean {
 	public static final String SEMAPHORE_GET_WIDTH_VOCI_MENU_SOGGETTO = "getWidthVociMenuSoggetto";
 	public static final String SEMAPHORE_GET_VOCI_MENU_SOGGETTO = "getVociMenuSoggetto";
 	public static final String SEMAPHORE_GET_VOCI_MENU_MODALITA = "getVociMenuModalita";
+	private static final String SEMAPHORE_GET_WIDTH_VOCI_MENU_MODALITA = "getWidthVociMenuModalita";
 
 	/**
 	 * 
@@ -653,10 +654,13 @@ public class LoginBean extends AbstractLoginBean {
 
 	public List<MenuModalitaItem> getVociMenuModalita() {
 
-		SemaphoreLock lock = this.vociMenuModalitaSemaphore.acquireThrowRuntime(SEMAPHORE_GET_VOCI_MENU_MODALITA);
+		Semaphore semaphore = getVociMenuModalitaSemaphore();
+		SemaphoreLock lock = semaphore.acquireThrowRuntime(SEMAPHORE_GET_VOCI_MENU_MODALITA);
 		try {
 
-			this.vociMenuModalita = new ArrayList<>();
+			// la lista viene costruita in locale e pubblicata solo alla fine: chi la legge (anche durante il rendering
+			// di richieste concorrenti della stessa sessione) non la vede mai mentre viene modificata
+			List<MenuModalitaItem> voci = new ArrayList<>();
 			try {
 				List<String> listaNomiProtocolli = this.listaProtocolliDisponibilePerUtentePddMonitor();
 
@@ -678,7 +682,7 @@ public class LoginBean extends AbstractLoginBean {
 						menuItem.setLabelWidth(labelProtocolloWidth); 
 						if(protocolloSelezionato != null && protocolloSelezionato.equals(protocolloDisponibile))
 							menuItem.setDisabled(true); 
-						this.vociMenuModalita.add(menuItem);
+						voci.add(menuItem);
 					}
 
 					// seleziona tutti
@@ -690,24 +694,28 @@ public class LoginBean extends AbstractLoginBean {
 					if((protocolloSelezionato == null)) 
 						menuItem.setDisabled(true);
 
-					this.vociMenuModalita.add(menuItem);
+					voci.add(menuItem);
 				}
 
 			}catch(ProtocolException e) {
-				this.vociMenuModalita = new ArrayList<>();
+				voci = new ArrayList<>();
 			}
 
-			return this.vociMenuModalita;
+			this.vociMenuModalita = voci;
+			return voci;
 		}finally {
-			this.vociMenuModalitaSemaphore.release(lock, SEMAPHORE_GET_VOCI_MENU_MODALITA);
+			semaphore.release(lock, SEMAPHORE_GET_VOCI_MENU_MODALITA);
 		}
 	}
 
 	public int getWidthVociMenuModalita() {
 
-		synchronized (this.vociMenuModalitaSemaphore) {
+		// stesso semaforo di getVociMenuModalita (un blocco synchronized sull'oggetto Semaphore non lo acquisisce)
+		Semaphore semaphore = getVociMenuModalitaSemaphore();
+		SemaphoreLock lock = semaphore.acquireThrowRuntime(SEMAPHORE_GET_WIDTH_VOCI_MENU_MODALITA);
+		try {
 
-			if(this.vociMenuModalita.isEmpty())
+			if(this.vociMenuModalita==null || this.vociMenuModalita.isEmpty())
 				return 0;
 
 			int max = 0;
@@ -719,7 +727,17 @@ public class LoginBean extends AbstractLoginBean {
 
 			return 44 + max;
 
+		}finally {
+			semaphore.release(lock, SEMAPHORE_GET_WIDTH_VOCI_MENU_MODALITA);
 		}
+	}
+
+	/** Il semaforo è transient: dopo la deserializzazione della sessione viene ricreato. */
+	private synchronized Semaphore getVociMenuModalitaSemaphore() {
+		if(this.vociMenuModalitaSemaphore==null) {
+			this.vociMenuModalitaSemaphore = new Semaphore("LoginBean.vociMenuModalita");
+		}
+		return this.vociMenuModalitaSemaphore;
 	}
 
 	public void setVociMenuModalita(List<MenuModalitaItem> vociMenuModalita) { /* donothing */
@@ -1033,7 +1051,7 @@ public class LoginBean extends AbstractLoginBean {
 		SemaphoreLock lock = this.vociMenuSoggettoSemaphore.acquireThrowRuntime(SEMAPHORE_GET_VOCI_MENU_SOGGETTO); 
 		try{
 
-			this.vociMenuSoggetto = new ArrayList<>();
+			List<MenuModalitaItem> elencoVociMenuSoggetto = new ArrayList<>();
 			try {
 				User utente = this.getUtente();
 				List<String> protocolliDispondibili = this.listaProtocolliDisponibilePerUtentePddMonitor();
@@ -1104,7 +1122,7 @@ public class LoginBean extends AbstractLoginBean {
 
 							menuItem.setId("voceSoggetto_"+ (i++));
 
-							this.vociMenuSoggetto.add(menuItem);
+							elencoVociMenuSoggetto.add(menuItem);
 						}
 
 						// seleziona tutti
@@ -1118,15 +1136,16 @@ public class LoginBean extends AbstractLoginBean {
 
 						menuItem.setId("voceSoggetto_"+ (i++));
 
-						this.vociMenuSoggetto.add(menuItem);
+						elencoVociMenuSoggetto.add(menuItem);
 					}
 				}
 
 			}catch(ProtocolException | UtilsException e) {
-				this.vociMenuSoggetto = new ArrayList<>();
+				elencoVociMenuSoggetto = new ArrayList<>();
 			}
 
-			return this.vociMenuSoggetto;
+			this.vociMenuSoggetto = elencoVociMenuSoggetto;
+			return elencoVociMenuSoggetto;
 
 		}finally {
 			this.vociMenuSoggettoSemaphore.release(lock, SEMAPHORE_GET_VOCI_MENU_SOGGETTO); 

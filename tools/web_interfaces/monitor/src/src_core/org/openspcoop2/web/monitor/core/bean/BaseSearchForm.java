@@ -1986,8 +1986,8 @@ public abstract class BaseSearchForm extends AbstractDateSearchForm {
 
 	public List<SelectItem> getProtocolli() throws Exception {
 		//		if(this.protocolli == null)
-		this.protocolli = new ArrayList<SelectItem>();
-//		this.protocolli.add(new SelectItem("*",AllConverter.ALL_STRING));
+		List<SelectItem> elencoProtocolli = new ArrayList<SelectItem>();
+//		elencoProtocolli.add(new SelectItem("*",AllConverter.ALL_STRING));
 		try {
 			ProtocolFactoryManager pfManager = org.openspcoop2.protocol.engine.ProtocolFactoryManager.getInstance();
 			MapReader<String,IProtocolFactory<?>> protocolFactories = pfManager.getProtocolFactories();	
@@ -1996,7 +1996,7 @@ public abstract class BaseSearchForm extends AbstractDateSearchForm {
 
 			for (String protocolKey : listaNomiProtocolli) {
 				IProtocolFactory<?> protocollo = protocolFactories.get(protocolKey);
-				this.protocolli.add(new SelectItem(protocollo.getProtocol(),NamingUtils.getLabelProtocollo(protocollo.getProtocol())));
+				elencoProtocolli.add(new SelectItem(protocollo.getProtocol(),NamingUtils.getLabelProtocollo(protocollo.getProtocol())));
 			}
 
 		} catch (ProtocolException e) {
@@ -2004,7 +2004,8 @@ public abstract class BaseSearchForm extends AbstractDateSearchForm {
 		}  
 
 
-		return this.protocolli;
+		this.protocolli = elencoProtocolli;
+		return elencoProtocolli;
 	}
 
 

@@ -155,16 +155,17 @@ public class EventiBean extends PdDBaseBean<EventoBean, Long, IService<EventoBea
 		if(this.tipiSeverita!= null)
 			return this.tipiSeverita;
 
-		this.tipiSeverita = new ArrayList<SelectItem>();
+		List<SelectItem> elencoTipiSeverita = new ArrayList<SelectItem>();
 
-		this.tipiSeverita.add(new SelectItem(Costanti.NON_SELEZIONATO));
-		this.tipiSeverita.add(new SelectItem(TipoSeverita.FATAL.getValue()));
-		this.tipiSeverita.add(new SelectItem(TipoSeverita.ERROR.getValue()));
-		this.tipiSeverita.add(new SelectItem(TipoSeverita.WARN.getValue()));
-		this.tipiSeverita.add(new SelectItem(TipoSeverita.INFO.getValue()));
-		this.tipiSeverita.add(new SelectItem(TipoSeverita.DEBUG.getValue()));
+		elencoTipiSeverita.add(new SelectItem(Costanti.NON_SELEZIONATO));
+		elencoTipiSeverita.add(new SelectItem(TipoSeverita.FATAL.getValue()));
+		elencoTipiSeverita.add(new SelectItem(TipoSeverita.ERROR.getValue()));
+		elencoTipiSeverita.add(new SelectItem(TipoSeverita.WARN.getValue()));
+		elencoTipiSeverita.add(new SelectItem(TipoSeverita.INFO.getValue()));
+		elencoTipiSeverita.add(new SelectItem(TipoSeverita.DEBUG.getValue()));
 
-		return this.tipiSeverita;
+		this.tipiSeverita = elencoTipiSeverita;
+		return elencoTipiSeverita;
 	}
 
 	/**
