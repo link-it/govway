@@ -74,6 +74,20 @@ public class AWSSecretMaskerTest {
 		AWSSignatureV4Test.assertTrue("secret mascherato", !m.contains(SK) && m.contains("\"wJa...KEY\""));
 		AWSSignatureV4Test.assertTrue("token mascherato", !m.contains(ST) && m.contains("\"Token\":\"IQo...789\""));
 		AWSSignatureV4Test.assertTrue("access key invariata", m.contains("\"AccessKeyId\":\"ASIAEXAMPLE\""));
+
+		// valore lungo con escape: nessun StackOverflowError
+		String lungo = tokenLungo();
+		m = AWSSecretMasker.maskJsonSecrets("{\"SessionToken\":\"" + lungo + "\",\"AccessKeyId\":\"ASIAEXAMPLE\"}");
+		AWSSignatureV4Test.assertTrue("token lungo mascherato", !m.contains(lungo) && m.contains("\"AccessKeyId\":\"ASIAEXAMPLE\""));
+	}
+
+	/** Token di 100.000 caratteri con barre con escape JSON. */
+	private static String tokenLungo() {
+		StringBuilder sb = new StringBuilder();
+		for (int i = 0; i < 100000; i++) {
+			sb.append(i % 50 == 0 ? "\\/" : "A");
+		}
+		return sb.toString();
 	}
 
 	public static void testMaskText() throws Exception {
@@ -94,6 +108,10 @@ public class AWSSecretMaskerTest {
 		// stesso messaggio già decodificato (a capo reali), come nei diagnostici
 		m = AWSSecretMasker.maskTextSecrets("POST\n/\nx-amz-security-token:" + ST + "\nx-amz-target:T");
 		AWSSignatureV4Test.assertEquals("testo", "POST\n/\nx-amz-security-token:" + AWSSecretMasker.SESSION_TOKEN_MASKED + "\nx-amz-target:T", m);
+
+		// token lungo: nessun StackOverflowError
+		m = AWSSecretMasker.maskTextSecrets("POST\n/\nx-amz-security-token:" + tokenLungo() + "\nx-amz-target:T");
+		AWSSignatureV4Test.assertEquals("testo con token lungo", "POST\n/\nx-amz-security-token:" + AWSSecretMasker.SESSION_TOKEN_MASKED + "\nx-amz-target:T", m);
 
 		// errore XML (STS, S3) con canonical request, parametro di query e canonical request in esadecimale
 		String xml = "<Error><Code>SignatureDoesNotMatch</Code><CanonicalRequest>GET\n/b\nX-Amz-Security-Token=" + ST +

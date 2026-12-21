@@ -33,6 +33,7 @@ import java.util.concurrent.Future;
 import java.util.concurrent.ThreadFactory;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.concurrent.locks.LockSupport;
 
@@ -72,10 +73,11 @@ public class MeterRegistryCloseTest {
 	/** Endpoint non raggiungibile: l'invio OTLP fallisce subito (connessione rifiutata) senza effetti sul test. */
 	private static final String OTLP_URL = "http://127.0.0.1:9/v1/metrics";
 
-	private static int verifiche = 0;
+	/** Contatore aggiornato anche dai thread del test: atomico per non perdere incrementi. */
+	private static final AtomicInteger VERIFICHE = new AtomicInteger();
 
 	public static void test() throws Exception {
-		verifiche = 0;
+		VERIFICHE.set(0);
 
 		GovwayMeterRegistry gmr = newGovwayMeterRegistry();
 		CountDownLatch publishStarted = new CountDownLatch(1);
@@ -104,7 +106,7 @@ public class MeterRegistryCloseTest {
 			publishProceed.countDown();
 			awaitClose(closing);
 			publishing.get(TIMEOUT_SECONDS, TimeUnit.SECONDS);
-			verifiche++;
+			VERIFICHE.incrementAndGet();
 
 			check("registry non attivo dopo close()", "false", String.valueOf(isActive(gmr)));
 			check("registry OTLP rimossi", "0", String.valueOf(otlpRegistries(gmr).size()));
@@ -112,14 +114,14 @@ public class MeterRegistryCloseTest {
 
 			// 4) refresh() dopo close() non deve fallire (es. scrape '/metrics' o pubblicazione ritardataria)
 			gmr.refresh();
-			verifiche++;
+			VERIFICHE.incrementAndGet();
 		}finally {
 			publishProceed.countDown();
 			publishExecutor.shutdownNow();
 			closeExecutor.shutdownNow();
 		}
 
-		LOG.info("Test chiusura del registry delle metriche completato: {} verifiche effettuate", verifiche);
+		LOG.info("Test chiusura del registry delle metriche completato: {} verifiche effettuate", VERIFICHE.get());
 	}
 
 	/** Registry OTLP che segnala l'inizio della pubblicazione e attende il via libera prima di invocare refresh(). */
@@ -185,7 +187,7 @@ public class MeterRegistryCloseTest {
 		if(!atteso.equals(ottenuto)) {
 			throw new Exception("Verifica '"+nome+"' fallita: atteso '"+atteso+"', ottenuto '"+ottenuto+"'");
 		}
-		verifiche++;
+		VERIFICHE.incrementAndGet();
 	}
 
 	private static void awaitClose(Future<?> closing) throws InterruptedException, ExecutionException, UtilsException {

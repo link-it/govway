@@ -28,7 +28,6 @@ import java.security.KeyPair;
 import java.security.KeyPairGenerator;
 import java.security.PrivateKey;
 import java.security.Provider;
-import java.security.SecureRandom;
 import java.security.Security;
 import java.security.cert.Certificate;
 import java.security.cert.X509Certificate;
@@ -61,6 +60,7 @@ import org.bouncycastle.operator.jcajce.JcaContentSignerBuilder;
 import org.openspcoop2.utils.BouncyCastleUtilities;
 import org.openspcoop2.utils.UtilsException;
 import org.openspcoop2.utils.date.DateManager;
+import org.openspcoop2.utils.random.RandomUtilities;
 import org.openspcoop2.utils.security.JOSESerialization;
 import org.openspcoop2.utils.security.JWEOptions;
 import org.openspcoop2.utils.security.JWSOptions;
@@ -639,7 +639,7 @@ public class JoseInteroperabilitaNimbusTest {
 
 	private static void aggiungiChiaveSegreta(java.security.KeyStore keystore, String alias, int bit) throws Exception {
 		byte[] chiave = new byte[bit/8];
-		new SecureRandom().nextBytes(chiave);
+		RandomUtilities.getSecureRandom().nextBytes(chiave);
 		keystore.setEntry(alias, new java.security.KeyStore.SecretKeyEntry(new SecretKeySpec(chiave, "AES")),
 				new java.security.KeyStore.PasswordProtection(PS.toCharArray()));
 	}

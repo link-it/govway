@@ -187,6 +187,9 @@ public final class AWSKmsSignatureSpi extends SignatureSpi {
 			throw new InvalidAlgorithmParameterException("PSSParameterSpec expected");
 		}
 		String d = normalizeDigest(pss.getDigestAlgorithm());
+		if (d == null) {
+			throw new InvalidAlgorithmParameterException("PSS digest algorithm not specified");
+		}
 		if (this.fixedDigest != null && !this.fixedDigest.equals(d)) {
 			throw new InvalidAlgorithmParameterException("Digest " + pss.getDigestAlgorithm() + " does not match the algorithm (" + this.fixedDigest + ")");
 		}

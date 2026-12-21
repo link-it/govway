@@ -49,9 +49,13 @@ public final class AWSSecretMasker {
 	private static final Pattern XML_SECRET_ELEMENTS = Pattern.compile(
 			"(<(SecretAccessKey|SessionToken)>)([^<]*)(</\\2>)");
 
-	/** Campi sensibili delle risposte JSON (IMDS, endpoint container, Credentials di STS in JSON). */
+	/**
+	 * Campi sensibili delle risposte JSON (IMDS, endpoint container, Credentials di STS in JSON).
+	 * Il valore (caratteri normali e sequenze di escape) usa quantificatori possessivi: niente backtracking
+	 * né ricorsione, anche con valori molto lunghi come i session token.
+	 */
 	private static final Pattern JSON_SECRET_FIELDS = Pattern.compile(
-			"(\"(?:SecretAccessKey|Token|SessionToken|secretAccessKey|sessionToken)\"\\s*:\\s*\")((?:[^\"\\\\]|\\\\.)*)(\")");
+			"(\"(?:SecretAccessKey|Token|SessionToken|secretAccessKey|sessionToken)\"\\s*:\\s*\")([^\"\\\\]*+(?:\\\\.[^\"\\\\]*+)*+)(\")");
 
 	/**
 	 * Segnaposto che sostituisce il session token nei testi restituiti da AWS: volutamente non somiglia a un
@@ -65,9 +69,11 @@ public final class AWSSecretMasker {
 	 * Session token in un testo libero: riga della canonical request ({@code x-amz-security-token:<token>}) o
 	 * parametro di query ({@code X-Amz-Security-Token=<token>}). Il valore termina al primo spazio, fine riga,
 	 * apice, tag o separatore di parametri; un {@code \/} (barra con escape JSON) fa parte del valore.
+	 * Quantificatori possessivi (il ciclo ripete solo sui {@code \/}): niente ricorsione per ogni carattere, che con
+	 * token di qualche migliaio di caratteri causava StackOverflowError.
 	 */
 	private static final Pattern TEXT_SESSION_TOKEN = Pattern.compile(
-			"(?i)(x-amz-security-token[:=])((?:\\\\/|[^\\s\\\\'\"<>&])+)");
+			"(?i)(x-amz-security-token[:=])((?=\\\\/|[^\\s\\\\'\"<>&])[^\\s\\\\'\"<>&]*+(?:\\\\/[^\\s\\\\'\"<>&]*+)*+)");
 	/** Canonical request in esadecimale riportata dagli errori di firma di S3. */
 	private static final Pattern XML_CANONICAL_REQUEST_BYTES = Pattern.compile(
 			"(<CanonicalRequestBytes>)([^<]*)(</CanonicalRequestBytes>)");

@@ -25,8 +25,11 @@ import java.security.Security;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Supplier;
 
+import org.openspcoop2.utils.Semaphore;
+import org.openspcoop2.utils.SemaphoreLock;
 import org.openspcoop2.utils.UtilsException;
 import org.openspcoop2.utils.security.aws.AWSCredentialsProviderFactory;
 import org.slf4j.Logger;
@@ -71,7 +74,8 @@ public final class AWSKmsProvider extends Provider {
 
 	// default slf4j (e non LoggerWrapperFactory, che richiede log4j-core): il provider va usato anche fuori da GovWay
 	// (es. key provider di Keycloak); GovWay imposta il proprio logger con setLogger
-	private static Logger logger = LoggerFactory.getLogger(AWSKmsProvider.class);
+	private static final AtomicReference<Logger> LOGGER = new AtomicReference<>(LoggerFactory.getLogger(AWSKmsProvider.class));
+	private static final Semaphore REGISTER_SEMAPHORE = new Semaphore("AWSKmsProvider.register");
 
 	private final transient AWSKmsConfig config;
 	private transient AWSKmsClient client;
@@ -89,26 +93,31 @@ public final class AWSKmsProvider extends Provider {
 	}
 
 	/** Logger per i nuovi tentativi e gli errori verso KMS (es. il logger 'core' del gateway). */
-	public static synchronized void setLogger(Logger log) {
+	public static void setLogger(Logger log) {
 		if (log != null) {
-			logger = log;
+			LOGGER.set(log);
 		}
 	}
-	static synchronized Logger getLogger() {
-		return logger;
+	static Logger getLogger() {
+		return LOGGER.get();
 	}
 
 	/**
 	 * Registra il provider di base (non configurato) in fondo alla lista, se non già presente, e lo restituisce.
 	 * Va fatto prima di aprire i keystore 'hsm' che lo usano.
 	 */
-	public static synchronized Provider register() {
-		Provider p = Security.getProvider(AWSKmsCostanti.PROVIDER_NAME);
-		if (p == null) {
-			p = new AWSKmsProvider();
-			Security.addProvider(p);
+	public static Provider register() {
+		SemaphoreLock lock = REGISTER_SEMAPHORE.acquireThrowRuntime("register");
+		try {
+			Provider p = Security.getProvider(AWSKmsCostanti.PROVIDER_NAME);
+			if (p == null) {
+				p = new AWSKmsProvider();
+				Security.addProvider(p);
+			}
+			return p;
+		} finally {
+			REGISTER_SEMAPHORE.release(lock, "register");
 		}
-		return p;
 	}
 
 	/**

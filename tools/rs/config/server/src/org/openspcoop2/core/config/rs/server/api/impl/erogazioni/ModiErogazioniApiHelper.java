@@ -2532,12 +2532,13 @@ public class ModiErogazioniApiHelper {
 			boolean x509Required = ModISecurityUtils.isSicurezzaMessaggioRiferimentoX509Required(aspc, asps.getPortType());
 			
 			// **** richiesta ****
-			if(erogazioneConf.richiestaApplicabile) {
+			// con una sezione applicabile modi non è null (verificato da checkSezioniApplicabili): il controllo è esplicito per l'analisi statica
+			if(erogazioneConf.richiestaApplicabile && modi!=null) {
 				ModiErogazioniApiHelper.fillErogazioneRESTRichiestaProperties(modi, p, erogazioneConf, x509Required);
 			}
 			
 			// **** risposta ****
-			if(erogazioneConf.rispostaApplicabile) {
+			if(erogazioneConf.rispostaApplicabile && modi!=null) {
 				ModiErogazioniApiHelper.fillErogazioneRESTRispostaProperties(modi, p, erogazioneConf, x509Required);
 			}
 		} else {
@@ -3229,12 +3230,13 @@ public class ModiErogazioniApiHelper {
 			ModiErogazioniApiHelper.checkSezioniApplicabili(modi!=null ? modi.getRichiesta() : null, modi!=null ? modi.getRisposta() : null, erogazioneConf);
 			
 			// **** richiesta ****
-			if(erogazioneConf.richiestaApplicabile) {
+			// con una sezione applicabile modi non è null (verificato da checkSezioniApplicabili): il controllo è esplicito per l'analisi statica
+			if(erogazioneConf.richiestaApplicabile && modi!=null) {
 				ModiErogazioniApiHelper.fillErogazioneSOAPRichiestaProperties(modi, p, erogazioneConf);
 			}
 			
 			// **** risposta ****
-			if(erogazioneConf.rispostaApplicabile) {
+			if(erogazioneConf.rispostaApplicabile && modi!=null) {
 				ModiErogazioniApiHelper.fillErogazioneSOAPRispostaProperties(modi, p, erogazioneConf);
 			}
 

@@ -242,8 +242,11 @@ public class AWSKmsProviderTest {
 		@Override
 		public void close() throws java.io.IOException {
 			this.mock.close();
-			for (File f : this.dir.listFiles()) {
-				Files.deleteIfExists(f.toPath());
+			File[] files = this.dir.listFiles();
+			if (files != null) {
+				for (File f : files) {
+					Files.deleteIfExists(f.toPath());
+				}
 			}
 			Files.deleteIfExists(this.dir.toPath());
 			AWSCredentialsProviderFactory.reset();

@@ -104,6 +104,7 @@ public class AWSMockServer implements Closeable {
 	private static final String MOCK_ISSUED_ST = "mockSessionTokenExample0123456789abcdefghijklmnop";
 	private static final String SIGNATURE_OK = "ok";
 	private static final Pattern CREDENTIAL_SCOPE = Pattern.compile("Credential=([^/,]+)/\\d{8}/([^/,]+)/([^/,]+)/aws4_request");
+	private static final Pattern SIGNED_HEADERS = Pattern.compile("SignedHeaders=([^,]+),");
 	public static final String ECHO_HEADER_VAULT_TOKEN = "X-Vault-Token";
 	public static final String KMS_REQUEST_ID = "6c0d8a5e-0000-4000-8000-00000000kms1";
 	private static final String KMS_TARGET_PREFIX = "TrentService.";
@@ -591,7 +592,8 @@ public class AWSMockServer implements Closeable {
 			return "missing or wrong X-Amz-Security-Token";
 		}
 		try {
-			String signedHeaders = auth.getValue().replaceAll(".*SignedHeaders=([^,]+),.*", "$1");
+			Matcher signedHeadersMatcher = SIGNED_HEADERS.matcher(auth.getValue());
+			String signedHeaders = signedHeadersMatcher.find() ? signedHeadersMatcher.group(1) : auth.getValue();
 			Map<String, String> toSign = new LinkedHashMap<>();
 			for (String h : signedHeaders.split(";")) {
 				if (!"host".equals(h) && !"x-amz-date".equals(h) && !"x-amz-security-token".equals(h)) {
