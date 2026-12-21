@@ -37,6 +37,8 @@ import org.openspcoop2.utils.transport.http.ExternalResourceConfig;
  */
 public class RemoteStoreConfig extends ExternalResourceConfig {
 
+	// !! NOTA !!: se si aggiunge un field, bisogna gestirlo nel metodo newInstanceMultitenant()
+
 	private String storeName;
 	private String storeLabel;
 	
@@ -105,7 +107,12 @@ public class RemoteStoreConfig extends ExternalResourceConfig {
 		cloned.idMode = this.idMode;
 		cloned.parameterName = this.parameterName!=null ? (this.parameterName+"") : null;
 		cloned.keyAlgorithm = this.keyAlgorithm!=null ? (this.keyAlgorithm+"") : KeyUtils.ALGO_RSA;
-		
+
+		// La modalità di estrazione della chiave dalla risposta (es. '$.jwk' con le API PDND v2/v3) è la stessa per tutti i tenant:
+		// senza di essa verrebbe salvato l'intero oggetto restituito dalla PDND al posto della chiave.
+		cloned.responseJsonPath = this.responseJsonPath!=null ? (this.responseJsonPath+"") : null;
+		cloned.responseJsonPathFaultCheck = this.responseJsonPathFaultCheck!=null ? (this.responseJsonPathFaultCheck+"") : null;
+
 		// riporto dati ExternalResourceConfig
 		this.newInstanceMultitenant(cloned, tenant);
 		

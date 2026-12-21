@@ -38,6 +38,8 @@ import org.openspcoop2.utils.transport.TransportUtils;
 import org.openspcoop2.utils.transport.http.ExternalResourceUtils;
 import org.openspcoop2.utils.transport.http.HttpResponse;
 
+import com.nimbusds.jose.jwk.AsymmetricJWK;
+
 /**
  * RemoteStoreUtils
  *
@@ -85,7 +87,10 @@ public class RemoteStoreUtils {
 			
 			switch (keyType) {
 			case JWK:
-				return new JWK(new String(resource));
+				JWK jwk = new JWK(new String(resource));
+				// la chiave viene verificata prima di essere restituita (e quindi salvata nella cache delle chiavi)
+				checkJWK(jwk);
+				return jwk;
 			case X509:
 				return ArchiveLoader.load(resource);
 			case PUBLIC_KEY:
@@ -102,36 +107,59 @@ public class RemoteStoreUtils {
 		}
 	}
 	
+	/**
+	 * Verifica che la JWK contenga una chiave pubblica utilizzabile (es. 'kty', 'n' ed 'e' per una chiave RSA).
+	 * Una risorsa diversa (es. l'intera risposta della PDND v2/v3 '{"clientId":...,"jwk":{...}}' o una JWK incompleta)
+	 * altrimenti verrebbe accettata e la validazione della firma fallirebbe senza indicarne il motivo.
+	 */
+	public static void checkJWK(JWK jwk) throws UtilsException {
+		PublicKey publicKey = null;
+		try {
+			com.nimbusds.jose.jwk.JWK nimbusJwk = jwk.getJWK();
+			if(nimbusJwk instanceof AsymmetricJWK) {
+				publicKey = ((AsymmetricJWK)nimbusJwk).toPublicKey();
+			}
+		}catch(Exception e) {
+			throw new UtilsException("The retrieved resource is not a valid JWK: "+e.getMessage(),e);
+		}
+		if(publicKey==null) {
+			throw new UtilsException("The retrieved JWK does not contain a public key");
+		}
+	}
+	
 	private static byte[] invoke(RemoteStoreConfig remoteConfig, String keyId, StringBuilder jsonPathResponseHolder) throws UtilsException {
 		String jsonPathResponse = null;
 		byte [] resource = null;
 		boolean invokeFaultUrl = false;
+		String errorBaseUrl = null; // esito della prima invocazione, riportato se fallisce anche quella sulla url alternativa
 		try {
 			List<Integer> returnCodeHolder = new ArrayList<>();
 			resource = invoke(remoteConfig, remoteConfig.getBaseUrl(), keyId, returnCodeHolder);
 			jsonPathResponse = remoteConfig.getResponseJsonPath();
-			// se presente un faultCheck 
+			// se presente un faultCheck
 			if(remoteConfig.getBaseUrlFaultCheck()!=null && !returnCodeHolder.isEmpty() && returnCodeHolder.get(0)!=null &&
 					(returnCodeHolder.get(0).intValue()<200 || returnCodeHolder.get(0).intValue()>299)
 				) {
 				invokeFaultUrl = true;
+				errorBaseUrl = "Retrieve external resource '"+remoteConfig.getBaseUrl()+"' failed: (http code: "+returnCodeHolder.get(0)+")";
 			}
 		}catch(Exception e) {
 			if(remoteConfig.getBaseUrlFaultCheck()!=null) {
 				invokeFaultUrl = true;
+				errorBaseUrl = e.getMessage();
 			}
 			else {
 				throw e;
 			}
 		}
-		
+
 		if(invokeFaultUrl) {
 			try {
 				resource = invoke(remoteConfig, remoteConfig.getBaseUrlFaultCheck(), keyId, null);
 				jsonPathResponse = remoteConfig.getResponseJsonPathFaultCheck();
 			}catch(Exception eFaultCheck) {
-				// rilancio eccezione del fault url volutamente
-				throw new UtilsException(eFaultCheck.getMessage(),eFaultCheck);
+				// vengono riportati gli esiti di entrambe le invocazioni: altrimenti il motivo per cui la chiave non è stata trovata sulla url principale andrebbe perso
+				throw new UtilsException(errorBaseUrl+"; fault check: "+eFaultCheck.getMessage(),eFaultCheck);
 			}
 		}
 		

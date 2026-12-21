@@ -1114,10 +1114,12 @@ public class ModIProperties {
 			for (Map.Entry<String,String> entry : config.getMultiTenantBaseUrl().entrySet()) {
 				String baseUrlTenant = entry.getValue();
 				if(apiPdndVersionOverride>0 && apiPdndVersionOverride!=versionInBaseUrl) {
-					multiTenantBaseUrlUpgraded.put(entry.getKey(), upgradeBaseUrlApiPDNDKeys(baseUrlTenant, versionInBaseUrl, apiPdndVersionOverride));
+					baseUrlTenant = upgradeBaseUrlApiPDNDKeys(baseUrlTenant, versionInBaseUrl, apiPdndVersionOverride);
+					multiTenantBaseUrlUpgraded.put(entry.getKey(), baseUrlTenant);
 				}
 				if(faultCheck) {
-					multiTenantBaseUrlFaultCheckUpgraded.put(entry.getKey(), upgradeBaseUrlApiPDNDKeysFaultCheck(config.getBaseUrl(), apiVersion));
+					// la url delle chiavi server deve essere quella della PDND del tenant (con le sue credenziali): la PDND non restituisce le chiavi agli altri enti
+					multiTenantBaseUrlFaultCheckUpgraded.put(entry.getKey(), upgradeBaseUrlApiPDNDKeysFaultCheck(baseUrlTenant, apiVersion));
 				}
 			}
 			config.setMultiTenantBaseUrl(multiTenantBaseUrlUpgraded);

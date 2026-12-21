@@ -70,4 +70,13 @@ public class TestRemoteStore {
 		
 	}
 	
+	@Test(groups={Costanti.GRUPPO_UTILS,Costanti.GRUPPO_UTILS+"."+ID_TEST,Costanti.GRUPPO_UTILS+"."+ID_TEST+".multitenantApiPDND"})
+	public void testMultitenantApiPDND() throws UtilsException{
+		
+		logInCorso("multitenantApiPDND");
+		org.openspcoop2.utils.certificate.remote.test.RemoteStoreTest.testMultitenantApiPDND();
+		logFinished("multitenantApiPDND");
+		
+	}
+	
 }

@@ -1,5 +1,14 @@
 2026-12-21  Andrea Poli <apoli@link.it>
 
+	* [GovWayCore, ProtocolloModIPA]
+	Risolto Bug #1881
+	Con un remote store PDND multitenant e le API PDND v2/v3 veniva salvata l'intera risposta della PDND al posto della chiave e la verifica
+	della firma falliva con "PublicKey.getAlgorithm() because key is null"; inoltre le chiavi server (/producerKeys) dei tenant venivano richieste
+	alla PDND del soggetto principale. La chiave viene adesso estratta dal campo 'jwk' e richiesta alla PDND del tenant, una risorsa che non
+	contiene una chiave pubblica non viene salvata (quelle già salvate vengono recuperate nuovamente) e l'errore riporta l'esito di /keys e /producerKeys.
+
+2026-12-21  Andrea Poli <apoli@link.it>
+
 	* [GovWayMonitor]
 	Con più richieste contemporanee sulla stessa pagina della console di monitoraggio (es. doppi click o scansioni di sicurezza), la pagina
 	poteva essere restituita troncata o con errori, perché lo stato della vista e alcuni elenchi dei bean erano condivisi tra le richieste:
