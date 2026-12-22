@@ -123,6 +123,26 @@ public abstract class AbstractConfigChecker {
 		return sbNodir.toString();
 	}
 	
+	/**
+	 * Esito della verifica sui nodi: gli errori hanno la precedenza, ma se altri nodi riportano dei warning questi vengono riportati
+	 * insieme agli errori, ciascuno con i propri nodi; altrimenti un nodo non raggiungibile nasconderebbe l'esito degli altri.
+	 */
+	private void printEsito(Map<String,List<String>> mapErrori, Map<String,List<String>> mapWarning, 
+			StringBuilder sbDetailsError, StringBuilder sbDetailsWarning, int nodes) {
+		String separator = getMultipleNodeSeparator();
+		if(!mapErrori.isEmpty()) {
+			AbstractConfigChecker.printErrore(mapErrori, sbDetailsError, nodes, separator);
+			if(!mapWarning.isEmpty()) {
+				StringBuilder sbWarning = new StringBuilder();
+				AbstractConfigChecker.printErrore(mapWarning, sbWarning, nodes, separator);
+				sbDetailsError.append("\n").append(separator).append(sbWarning);
+			}
+		}
+		else if(!mapWarning.isEmpty()) {
+			AbstractConfigChecker.printErrore(mapWarning, sbDetailsWarning, nodes, separator);
+		}
+	}
+	
 	protected String getMultipleNodeSeparator() {
 		return "";
 	}
@@ -768,12 +788,7 @@ public abstract class AbstractConfigChecker {
 			}
 		}
 		
-		if(!mapErrori.isEmpty()) {
-			AbstractConfigChecker.printErrore(mapErrori, sbDetailsError, nodiRuntimeEsaminati.size(), getMultipleNodeSeparator());
-		}
-		else if(!mapWarning.isEmpty()) {
-			AbstractConfigChecker.printErrore(mapWarning, sbDetailsWarning, nodiRuntimeEsaminati.size(), getMultipleNodeSeparator());
-		}
+		printEsito(mapErrori, mapWarning, sbDetailsError, sbDetailsWarning, nodiRuntimeEsaminati.size());
 
 	}
 	
@@ -872,12 +887,7 @@ public abstract class AbstractConfigChecker {
 			}
 		}
 		
-		if(!mapErrori.isEmpty()) {
-			AbstractConfigChecker.printErrore(mapErrori, sbDetailsError, this.nodiRuntime.size(), getMultipleNodeSeparator());
-		}
-		else if(!mapWarning.isEmpty()) {
-			AbstractConfigChecker.printErrore(mapWarning, sbDetailsWarning, this.nodiRuntime.size(), getMultipleNodeSeparator());
-		}
+		printEsito(mapErrori, mapWarning, sbDetailsError, sbDetailsWarning, this.nodiRuntime.size());
 
 	}
 	
@@ -967,12 +977,7 @@ public abstract class AbstractConfigChecker {
 			}
 		}
 		
-		if(!mapErrori.isEmpty()) {
-			AbstractConfigChecker.printErrore(mapErrori, sbDetailsError, this.nodiRuntime.size(), getMultipleNodeSeparator());
-		}
-		else if(!mapWarning.isEmpty()) {
-			AbstractConfigChecker.printErrore(mapWarning, sbDetailsWarning, this.nodiRuntime.size(), getMultipleNodeSeparator());
-		}
+		printEsito(mapErrori, mapWarning, sbDetailsError, sbDetailsWarning, this.nodiRuntime.size());
 
 	}
 	
@@ -1053,12 +1058,7 @@ public abstract class AbstractConfigChecker {
 			}
 		}
 		
-		if(!mapErrori.isEmpty()) {
-			AbstractConfigChecker.printErrore(mapErrori, sbDetailsError, this.nodiRuntime.size(), getMultipleNodeSeparator());
-		}
-		else if(!mapWarning.isEmpty()) {
-			AbstractConfigChecker.printErrore(mapWarning, sbDetailsWarning, this.nodiRuntime.size(), getMultipleNodeSeparator());
-		}
+		printEsito(mapErrori, mapWarning, sbDetailsError, sbDetailsWarning, this.nodiRuntime.size());
 
 	}
 }

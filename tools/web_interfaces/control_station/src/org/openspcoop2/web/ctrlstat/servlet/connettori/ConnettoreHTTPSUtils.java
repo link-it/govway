@@ -513,7 +513,7 @@ public class ConnettoreHTTPSUtils {
 			else {
 				List<String> values = ConnettoriCostanti.getTIPOLOGIE_KEYSTORE(true, false);
 				List<String> labels = ConnettoriCostanti.getTIPOLOGIE_KEYSTORE(true, true);
-				// per retrocompatibilita verifico che esista ancora nelle nuove, altrimenti lo aggiungo
+				// per retrocompatibilità verifico che esista ancora nelle nuove, altrimenti lo aggiungo
 				if(httpstipo!=null && !"".equals(httpstipo)) {
 					boolean exists = false;
 					for (String v : values) {
@@ -522,7 +522,9 @@ public class ConnettoreHTTPSUtils {
 						}
 					}
 					if(!exists) {
+						// anche l'etichetta, altrimenti la select ha più valori che etichette (es. tipo definito con parti dinamiche)
 						values.add(httpstipo);
+						labels.add(httpstipo);
 					}
 				}
 				de.setValues(values);
@@ -791,7 +793,7 @@ public class ConnettoreHTTPSUtils {
 			else {
 				List<String> values = ConnettoriCostanti.getTIPOLOGIE_KEYSTORE(false, false);
 				List<String> labels = ConnettoriCostanti.getTIPOLOGIE_KEYSTORE(false, true);
-				// per retrocompatibilita verifico che esista ancora nelle nuove, altrimenti lo aggiungo
+				// per retrocompatibilità verifico che esista ancora nelle nuove, altrimenti lo aggiungo
 				if(httpstipokey!=null && !"".equals(httpstipokey)) {
 					boolean exists = false;
 					for (String v : values) {
@@ -801,7 +803,9 @@ public class ConnettoreHTTPSUtils {
 						}
 					}
 					if(!exists) {
+						// anche l'etichetta, altrimenti la select ha più valori che etichette (es. tipo definito con parti dinamiche)
 						values.add(httpstipokey);
+						labels.add(httpstipokey);
 					}
 				}
 				de.setValues(values);
