@@ -1,0 +1,8 @@
+{#- Versione sotto il nome del progetto nella barra laterale, come nel tema sphinx_rtd_theme 2.x:
+    il tema 3.x non la mostra più (markup e stile ripresi dal tema 2.x). #}
+{%- if version %}
+<div class="version" style="margin-top:-.4045em;margin-bottom:.809em;font-weight:400;color:hsla(0,0%,100%,.3)">
+  {{ version }}
+</div>
+{%- endif %}
+{%- include "!searchbox.html" %}

@@ -7,7 +7,7 @@ Sono stati apportati i seguenti miglioramenti all'installer binario:
 
 - Corretta la gestione dell'escape di username e password nei file generati:
 
-  - escape dei caratteri speciali XML (& < > " ') nei datasource, che in precedenza poteva produrre file malformati o troncati (sia per WildFly/JBoss sia per Tomcat);
+  - escape dei caratteri speciali XML (``&`` ``<`` ``>`` ``"`` ``'``) nei datasource, che in precedenza poteva produrre file malformati o troncati (sia per WildFly/JBoss sia per Tomcat);
 
   - escape stile properties (backslash) nei file 'daoFactory.properties' dei batch a connessione JDBC diretta ('generatoreStatistiche', 'gestoreRuntimeRepository'), dove un carattere ``\`` nella password veniva altrimenti consumato in fase di lettura.
 

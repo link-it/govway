@@ -81,7 +81,10 @@ pygments_style = None
 # documentation.
 #
 html_theme_options = {
-    'sticky_navigation': True
+    'sticky_navigation': True,
+    # selettori di versione e lingua del tema 3.x (riempiti da Read the Docs): disattivati per mantenere la barra laterale del tema 2.x
+    'version_selector': False,
+    'language_selector': False
 }
 
 
