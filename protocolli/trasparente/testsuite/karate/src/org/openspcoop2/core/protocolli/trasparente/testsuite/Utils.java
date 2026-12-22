@@ -712,6 +712,13 @@ public class Utils {
 			org.junit.Assert.assertTrue("Valore '"+valoreAtteso+"' non presente nell'esito: "+esito, esito.contains(valoreAtteso));
 		}
 	}
+	/** Esito ERROR della verifica dei certificati, con il dettaglio atteso */
+	public static void verifyCheckErrore(String esito, String ... valoriAttesi) {
+		org.junit.Assert.assertTrue("Esito atteso ERROR: "+esito, esito!=null && esito.startsWith("ERROR"));
+		for (String valoreAtteso : valoriAttesi) {
+			org.junit.Assert.assertTrue("Valore '"+valoreAtteso+"' non presente nell'esito: "+esito, esito.contains(valoreAtteso));
+		}
+	}
 	public static void verifyConnettivitaOk(String esito) {
 		org.junit.Assert.assertTrue("Esito: "+esito, esito!=null && esito.contains("Operazione effettuata con successo"));
 	}

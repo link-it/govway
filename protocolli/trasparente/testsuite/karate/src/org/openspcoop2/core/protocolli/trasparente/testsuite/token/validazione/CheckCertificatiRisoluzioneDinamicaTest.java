@@ -93,9 +93,27 @@ public class CheckCertificatiRisoluzioneDinamicaTest extends ConfigLoader {
 	}
 	@Test
 	public void validazioneJwtCrlDinamica() throws Exception {
-		// la CRL utilizzata per la verifica del certificato di firma non fa parte della verifica dei certificati della validazione JWT
-		// (neanche se statica): il truststore, statico, viene verificato
-		verifyCheckOk(check(CHECK_JWT, "RD-JWS-Crl"));
+		// CRL della firma definita con parti dinamiche
+		verifyCheckDinamico(check(CHECK_JWT, "RD-JWS-Crl"), "${header:govway-testsuite-rd-crl}");
+	}
+	@Test
+	public void validazioneJwtCrlStatica() throws Exception {
+		// CRL statica che non revoca il certificato indicato: la CRL viene verificata e il certificato è valido
+		verifyCheckOk(check(CHECK_JWT, "RD-JWS-Crl-Statica"));
+	}
+	@Test
+	public void validazioneJwtCrlRevocato() throws Exception {
+		// certificato revocato dalla CRL della firma
+		verifyCheckErrore(check(CHECK_JWT, "RD-JWS-Crl-Revocato"), "exampleclientrevocato", "Certificato non valido");
+	}
+	@Test
+	public void validazioneJwtCrlInesistente() throws Exception {
+		verifyCheckErrore(check(CHECK_JWT, "RD-JWS-Crl-Inesistente"), "/etc/govway/keys/xca/govway-testsuite-rd-inesistente.crl", "not exists");
+	}
+	@Test
+	public void validazioneJwtOcspRevocato() throws Exception {
+		// policy OCSP della firma (alternativeCrlCheck: CRL applicata tramite il motore OCSP)
+		verifyCheckErrore(check(CHECK_JWT, "RD-JWS-Ocsp-Revocato"), "exampleclientrevocato", "Certificato non valido");
 	}
 	@Test
 	public void validazioneJwtTipoDinamico() throws Exception {

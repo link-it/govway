@@ -731,10 +731,11 @@ public class CertificateUtils {
 			}
 			else {
 				try {
+					// senza alias viene utilizzata una delle coppie di chiavi (es. dal KeyManager TLS): le chiavi segrete presenti nel keystore non vengono considerate
 					Enumeration<String> aliases = store.aliases();
 					while (aliases.hasMoreElements()) {
 						String aliasCheck = aliases.nextElement();
-						if(store.getKeystore().isKeyEntry(aliasCheck)) {
+						if(store.getKeystore().entryInstanceOf(aliasCheck, java.security.KeyStore.PrivateKeyEntry.class)) {
 							alias.add(aliasCheck);
 						}
 					}

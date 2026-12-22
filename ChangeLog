@@ -1,5 +1,14 @@
 2026-12-22  Andrea Poli <apoli@link.it>
 
+	* [GovWayCore]
+	Risolto Bug #1879
+	La verifica dei certificati di un keystore senza alias (es. keystore client https) segnalava un errore se il keystore conteneva anche chiavi segrete,
+	ad esempio un HSM con chiavi simmetriche: vengono adesso verificate solamente le coppie di chiavi, le stesse utilizzabili a runtime.
+	La verifica dei certificati della validazione JWT delle token policy e della risposta JWS delle Attribute Authority non considerava la CRL
+	e la policy OCSP configurate per il certificato di firma: vengono adesso utilizzate, come a runtime.
+
+2026-12-22  Andrea Poli <apoli@link.it>
+
 	* [GovWayCore, GovWayConsole]
 	Risolto Bug #1879
 	Nella console la pagina di un connettore https con un tipo di keystore o truststore non previsto tra quelli selezionabili (es. definito con parti dinamiche)

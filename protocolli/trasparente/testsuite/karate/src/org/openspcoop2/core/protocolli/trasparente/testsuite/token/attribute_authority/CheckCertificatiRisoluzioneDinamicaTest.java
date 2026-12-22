@@ -53,11 +53,30 @@ public class CheckCertificatiRisoluzioneDinamicaTest extends ConfigLoader {
 	public void rispostaTruststoreDinamico() throws Exception {
 		verifyCheckDinamico(check("checkCertificatiAttributeAuthorityJwtRisposta", "RD-AA-Keystore"), "${header:govway-testsuite-rd-keystore");
 	}
+	private static final String CHECK_RISPOSTA = "checkCertificatiAttributeAuthorityJwtRisposta";
 	@Test
 	public void rispostaCrlDinamica() throws Exception {
-		// la CRL utilizzata per la verifica del certificato di firma della risposta non fa parte della verifica dei certificati
-		// (neanche se statica): il truststore, statico, viene verificato
-		verifyCheckOk(check("checkCertificatiAttributeAuthorityJwtRisposta", "RD-AA-Crl"));
+		// CRL della firma della risposta definita con parti dinamiche
+		verifyCheckDinamico(check(CHECK_RISPOSTA, "RD-AA-Crl"), "${header:govway-testsuite-rd-crl}");
+	}
+	@Test
+	public void rispostaCrlStatica() throws Exception {
+		// CRL statica che non revoca il certificato indicato: la CRL viene verificata e il certificato è valido
+		verifyCheckOk(check(CHECK_RISPOSTA, "RD-AA-Crl-Statica"));
+	}
+	@Test
+	public void rispostaCrlRevocato() throws Exception {
+		// certificato revocato dalla CRL della firma
+		verifyCheckErrore(check(CHECK_RISPOSTA, "RD-AA-Crl-Revocato"), "exampleclientrevocato", "Certificato non valido");
+	}
+	@Test
+	public void rispostaCrlInesistente() throws Exception {
+		verifyCheckErrore(check(CHECK_RISPOSTA, "RD-AA-Crl-Inesistente"), "/etc/govway/keys/xca/govway-testsuite-rd-inesistente.crl", "not exists");
+	}
+	@Test
+	public void rispostaOcspRevocato() throws Exception {
+		// policy OCSP della firma (alternativeCrlCheck: CRL applicata tramite il motore OCSP)
+		verifyCheckErrore(check(CHECK_RISPOSTA, "RD-AA-Ocsp-Revocato"), "exampleclientrevocato", "Certificato non valido");
 	}
 
 	@Test

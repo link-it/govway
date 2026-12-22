@@ -67,6 +67,10 @@ public class CheckCertificatiHsmEngine {
 		verifyCheckOk(check("checkCertificatiSignedJwtTokenPolicyNegoziazione", prefisso+"-NegoziazioneSignedJWT"));
 		verifyCheckOk(check("checkCertificatiDpopJwtTokenPolicyNegoziazione", prefisso+"-NegoziazioneDPoP"));
 		verifyCheckOk(check("checkCertificatiConnettoreHttpsAttributeAuthority", prefisso+"-TLS-Trust-ServerAlias"));
+		// keystore client HSM senza alias, che contiene anche chiavi segrete: vengono considerate solamente le coppie di chiavi
+		verifyCheckOk(check("checkCertificatiConnettoreHttpsTokenPolicyValidazione", prefisso+"-TLS-TrustAll-ClientNoAlias"));
+		verifyCheckOk(check("checkCertificatiConnettoreHttpsTokenPolicyNegoziazione", prefisso+"-TLS-TrustAll-ClientNoAlias"));
+		verifyCheckOk(check("checkCertificatiConnettoreHttpsAttributeAuthority", prefisso+"-TLS-TrustAll-ClientNoAlias"));
 		verifyCheckOk(check("checkCertificatiAttributeAuthorityJwtRichiesta", prefisso+"-JwsRequest"));
 		verifyCheckOk(check("checkCertificatiAttributeAuthorityJwtRisposta", prefisso+"-JwsResponse"));
 		// message security di tutte le azioni dell'API (firma, cifratura, firma e cifratura, SAML): nei flussi con più configurazioni

@@ -163,6 +163,10 @@ public class AttributeAuthorityUtilities {
 			
 			fillKeyPairParamters(keystoreParams, type, p);
 			
+			// CRL e policy OCSP utilizzate a runtime per la verifica del certificato di firma della risposta
+			keystoreParams.setCrls(policy.getResponseJwsCrl());
+			keystoreParams.setOcspPolicy(policy.getResponseJwsOcspPolicy());
+			
 			return keystoreParams;
 		}
 		return null;

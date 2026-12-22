@@ -244,6 +244,12 @@ public class TokenUtilities {
 			
 			fillKeyPairParamters(keystoreParams, type, p);
 			
+			if(org.openspcoop2.pdd.core.token.Costanti.POLICY_TOKEN_TYPE_JWS.equals(tokenType)) {
+				// CRL e policy OCSP utilizzate a runtime per la verifica del certificato di firma
+				keystoreParams.setCrls(policy.getValidazioneJWTCrl());
+				keystoreParams.setOcspPolicy(policy.getValidazioneJWTOcspPolicy());
+			}
+			
 			return keystoreParams;
 		}
 		return null;
