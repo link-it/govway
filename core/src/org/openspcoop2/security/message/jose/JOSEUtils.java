@@ -1173,7 +1173,7 @@ public class JOSEUtils {
 					throw new SecurityException("Proxy hostname undefined");
 				}
 				
-				String proxyPort = properties.getProperty(JOSECostanti.ID_PROXY_HOSTNAME);
+				String proxyPort = properties.getProperty(JOSECostanti.ID_PROXY_PORT);
 				if(proxyPort!=null && StringUtils.isNotEmpty(proxyPort)) {
 					try {
 						op.setProxyPort(Integer.valueOf(proxyPort));
@@ -1188,7 +1188,7 @@ public class JOSEUtils {
 				String proxyUsername = properties.getProperty(JOSECostanti.ID_PROXY_USERNAME);
 				if(proxyUsername!=null && StringUtils.isNotEmpty(proxyUsername)) {
 					op.setProxyUsername(proxyUsername);
-					String proxyPassword = properties.getProperty(JOSECostanti.ID_PROXY_USERNAME);
+					String proxyPassword = properties.getProperty(JOSECostanti.ID_PROXY_PASSWORD);
 					if(proxyPassword!=null) {
 						op.setProxyPassword(proxyPassword);
 					}

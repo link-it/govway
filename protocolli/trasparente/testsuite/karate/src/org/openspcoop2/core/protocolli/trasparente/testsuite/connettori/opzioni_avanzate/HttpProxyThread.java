@@ -45,12 +45,20 @@ public class HttpProxyThread extends AbstractBaseThread {
 
 	private Process process;
 	private File fAuth;	
+	private File fAddRequestHeader;	
 	private File fCert;	
 	private File fScript;	
 	private InputStream isDebug;
 	private InputStream isError;
 	
 	public HttpProxyThread(String command, int port, String username, String password) throws IOException, UtilsException {
+		this(command, port, username, password, null);
+	}
+	/**
+	 * @param addRequestHeader se valorizzato, il proxy aggiunge l'header indicato (valore 'true') a ogni richiesta inoltrata:
+	 *                         consente al servizio di destinazione di verificare che la richiesta sia transitata dal proxy
+	 */
+	public HttpProxyThread(String command, int port, String username, String password, String addRequestHeader) throws IOException, UtilsException {
 
 		String com = "mitmdump";
 		if(command!=null) {
@@ -61,7 +69,12 @@ public class HttpProxyThread extends AbstractBaseThread {
 		sb.append("#!/bin/bash\n\n").append(com);
 		sb.append(" --mode regular");
 		sb.append(" --listen-port ").append(port+"");
-		sb.append(" -w /tmp/mitmdump-log.mitm");
+		if(addRequestHeader!=null) {
+			sb.append(" -w /tmp/mitmdump-log-").append(port+"").append(".mitm");
+		}
+		else {
+			sb.append(" -w /tmp/mitmdump-log.mitm");
+		}
 		sb.append(" --set ssl_insecure=true");
 		
 		String keystore = ConfigLoader.getGovwayCfgKeys() + "/erogatore.jks";
@@ -81,6 +94,12 @@ public class HttpProxyThread extends AbstractBaseThread {
 			sb.append(" -s ").append(this.fAuth.getAbsolutePath());
 		}
 		
+		if(addRequestHeader!=null && StringUtils.isNotEmpty(addRequestHeader)) {
+			this.fAddRequestHeader = File.createTempFile("mitmdumpAddRequestHeader", ".py");
+			FileSystemUtilities.writeFile(this.fAddRequestHeader, getAddRequestHeader(addRequestHeader).getBytes());
+			sb.append(" -s ").append(this.fAddRequestHeader.getAbsolutePath());
+		}
+		
 		
 		this.fScript = File.createTempFile("startHttpProxy", ".sh");
 		FileSystemUtilities.writeFile(this.fScript, sb.toString().getBytes());
@@ -95,6 +114,12 @@ public class HttpProxyThread extends AbstractBaseThread {
 		String s = Utilities.getAsString(HttpProxyThread.class.getResourceAsStream("/org/openspcoop2/core/protocolli/trasparente/testsuite/connettori/opzioni_avanzate/HttpProxyBasicAuth.py"),Charset.UTF_8.getValue());
 		s = s.replace(basicAuthUSERNAME, username);
 		return s.replace(basicAuthPASSWORD, password);
+	}
+	
+	private static String getAddRequestHeader(String headerName) {
+		return "from mitmproxy import http\n\n"+
+				"def request(flow: http.HTTPFlow) -> None:\n"+
+				"    flow.request.headers[\""+headerName+"\"] = \"true\"\n";
 	}
 	
 	@Override
@@ -184,6 +209,10 @@ public class HttpProxyThread extends AbstractBaseThread {
 		if(this.fAuth!=null) {
 			this.fAuth.delete();
 			this.fAuth = null;
+		}
+		if(this.fAddRequestHeader!=null) {
+			this.fAddRequestHeader.delete();
+			this.fAddRequestHeader = null;
 		}
 		if(this.fCert!=null) {
 			this.fCert.delete();
@@ -294,6 +323,9 @@ public class HttpProxyThread extends AbstractBaseThread {
 		return newHttpProxyThreadNoAuth(command, waitStartupServer, PORT_AUTH, username, password);
 	}
 	private static HttpProxyThread newHttpProxyThreadNoAuth(String command, int waitStartupServer, int port, String username, String password) throws Exception {
+		return newHttpProxyThread(command, waitStartupServer, port, username, password, null);
+	}
+	public static HttpProxyThread newHttpProxyThread(String command, int waitStartupServer, int port, String username, String password, String addRequestHeader) throws Exception {
 
 		 boolean started = false;
 		 int index = 0;
@@ -301,7 +333,7 @@ public class HttpProxyThread extends AbstractBaseThread {
 		 int tentativi = 30; // quando succede l'errore di indirizzo già utilizzato è perchè impiega molto tempo a rilasciare la porta in ambiente jenkins
 		 while(!started && index<tentativi) {
 
-			 httpProxyThread = new HttpProxyThread(command, port, username, password);
+			 httpProxyThread = new HttpProxyThread(command, port, username, password, addRequestHeader);
 			 try {
 				 try {
 					 httpProxyThread.start();

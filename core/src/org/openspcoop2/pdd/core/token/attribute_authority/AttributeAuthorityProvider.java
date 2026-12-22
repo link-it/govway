@@ -565,6 +565,13 @@ public class AttributeAuthorityProvider implements IProvider {
 		return pInfo;
 	}
 	private ProviderInfo buildProviderInfo(String id) throws ProviderException{
+		if(org.openspcoop2.pdd.core.token.Costanti.ID_AA_JWS_TRUSTSTORE_FILE.equals(id)) {
+			// location (path o URL) del truststore utilizzato per validare la risposta JWS: può contenere parti dinamiche
+			ProviderInfo pInfo = new ProviderInfo();
+			pInfo.setHeaderBody(DynamicHelperCostanti.LABEL_CONFIGURAZIONE_INFO_LOCATION);
+			pInfo.setListBody(DynamicHelperCostanti.LABEL_CONFIGURAZIONE_ATTRIBUTE_AUTHORITY_RISPOSTA_INFO_VALORI);
+			return pInfo;
+		}
 		if(org.openspcoop2.pdd.core.token.attribute_authority.Costanti.ID_AA_ENDPOINT_URL.equals(id) ||
 				org.openspcoop2.pdd.core.token.attribute_authority.Costanti.ID_AA_AUTENTICAZIONE_ENDPOINT_BASIC_USERNAME.equals(id) ||
 				org.openspcoop2.pdd.core.token.attribute_authority.Costanti.ID_AA_AUTENTICAZIONE_ENDPOINT_BASIC_PASSWORD.equals(id) ||

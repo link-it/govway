@@ -395,7 +395,8 @@ public class TokenProvider implements IProvider {
 			String url = pDefault.getProperty(Costanti.POLICY_INTROSPECTION_URL);
 			InputValidationUtils.validateTextAreaInput(url, "Token Introspection - URL");
 			try{
-				org.openspcoop2.utils.regexp.RegExpUtilities.validateUrl(url);
+				// la url può contenere parti dinamiche risolte a runtime
+				org.openspcoop2.utils.regexp.RegExpUtilities.validateUrl(url, true);
 			}catch(Exception e){
 				throw new ProviderValidationException("La URL fornita per il servizio 'Introspection' non è valida: "+e.getMessage());
 			}
@@ -597,7 +598,8 @@ public class TokenProvider implements IProvider {
 			String url = pDefault.getProperty(Costanti.POLICY_USER_INFO_URL);
 			InputValidationUtils.validateTextAreaInput(url, "OIDC - UserInfo - URL");
 			try{
-				org.openspcoop2.utils.regexp.RegExpUtilities.validateUrl(pDefault.getProperty(Costanti.POLICY_USER_INFO_URL));
+				// la url può contenere parti dinamiche risolte a runtime
+				org.openspcoop2.utils.regexp.RegExpUtilities.validateUrl(url, true);
 			}catch(Exception e){
 				throw new ProviderValidationException("La URL fornita per il servizio 'OIDC UserInfo' non è valida: "+e.getMessage());
 			}
@@ -1580,9 +1582,52 @@ public class TokenProvider implements IProvider {
 				idChoice, actualValue);
 	}
 
+	private boolean isProviderInfoValoriDinamici(String id) {
+		return 
+			Costanti.ID_DYNAMIC_DISCOVERY_ENDPOINT_URL.equals(id) ||
+			Costanti.ID_INTROSPECTION_ENDPOINT_URL.equals(id) ||
+			Costanti.ID_INTROSPECTION_ENDPOINT_BASIC_USERNAME.equals(id) ||
+			Costanti.ID_INTROSPECTION_ENDPOINT_BASIC_PASSWORD.equals(id) ||
+			Costanti.ID_INTROSPECTION_ENDPOINT_BEARER_TOKEN.equals(id) ||
+			Costanti.ID_INTROSPECTION_REQUEST_TOKEN_POSITION_HEADER.equals(id) ||
+			Costanti.ID_INTROSPECTION_REQUEST_TOKEN_POSITION_QUERY_PARAMETER.equals(id) ||
+			Costanti.ID_INTROSPECTION_REQUEST_TOKEN_POSITION_FORM_PARAMETER.equals(id) ||
+			Costanti.ID_INTROSPECTION_CONTENT_TYPE.equals(id) ||
+			Costanti.ID_USER_INFO_ENDPOINT_URL.equals(id) ||
+			Costanti.ID_USER_INFO_ENDPOINT_BASIC_USERNAME.equals(id) ||
+			Costanti.ID_USER_INFO_ENDPOINT_BASIC_PASSWORD.equals(id) ||
+			Costanti.ID_USER_INFO_ENDPOINT_BEARER_TOKEN.equals(id) ||
+			Costanti.ID_USER_INFO_REQUEST_TOKEN_POSITION_HEADER.equals(id) ||
+			Costanti.ID_USER_INFO_REQUEST_TOKEN_POSITION_QUERY_PARAMETER.equals(id) ||
+			Costanti.ID_USER_INFO_REQUEST_TOKEN_POSITION_FORM_PARAMETER.equals(id) ||
+			Costanti.ID_USER_INFO_CONTENT_TYPE.equals(id) ||
+			// path dei keystore che possono contenere parti dinamiche
+			Costanti.ID_HTTPS_TRUSTSTORE_FILE.equals(id) ||
+			Costanti.ID_HTTPS_KEYSTORE_FILE.equals(id);
+	}
+	
+	private boolean isProviderInfoLocation(String id) {
+		// location dei keystore JOSE: path o URL, con parti dinamiche
+		return 
+			Costanti.ID_VALIDAZIONE_JWT_TRUSTSTORE_FILE.equals(id) ||
+			Costanti.ID_VALIDAZIONE_JWT_KEYSTORE_FILE.equals(id);
+	}
+	
 	@Override
 	public ProviderInfo getProviderInfo(String id) throws ProviderException{
-		if(Costanti.ID_VALIDAZIONE_JWT_CUSTOM_PARSER_PLUGIN_CLASSNAME.equals(id) ||
+		if(isProviderInfoLocation(id)) {
+			ProviderInfo pInfo = new ProviderInfo();
+			pInfo.setHeaderBody(DynamicHelperCostanti.LABEL_CONFIGURAZIONE_INFO_LOCATION);
+			pInfo.setListBody(DynamicHelperCostanti.LABEL_CONFIGURAZIONE_VALIDAZIONE_TOKEN_INFO_VALORI);
+			return pInfo;
+		}
+		else if(isProviderInfoValoriDinamici(id)) {
+			ProviderInfo pInfo = new ProviderInfo();
+			pInfo.setHeaderBody(DynamicHelperCostanti.LABEL_CONFIGURAZIONE_INFO_TRASPORTO);
+			pInfo.setListBody(DynamicHelperCostanti.LABEL_CONFIGURAZIONE_VALIDAZIONE_TOKEN_INFO_VALORI);
+			return pInfo;
+		}
+		else if(Costanti.ID_VALIDAZIONE_JWT_CUSTOM_PARSER_PLUGIN_CLASSNAME.equals(id) ||
 				Costanti.ID_INTROSPECTION_CUSTOM_PARSER_PLUGIN_CLASSNAME.equals(id) ||
 				Costanti.ID_USER_INFO_CUSTOM_PARSER_PLUGIN_CLASSNAME.equals(id)) {
 			ProviderInfo pInfo = new ProviderInfo();

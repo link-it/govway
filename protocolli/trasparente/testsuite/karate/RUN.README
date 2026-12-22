@@ -666,6 +666,7 @@ Di seguito vengono descritti i test del package 'token':
 
 - 'validazione', verifica le funzionalità di validazione di un access token
    ant run_test -Ddelete=false -Dload=false -Dpackage=token.validazione
+   NOTA: le classi *RisoluzioneDinamicaTest (anche in 'attribute_authority') richiedono 'mitmdump' e la regola iptables su 127.0.2.2:7777.
 
 Di seguito vengono descritti i test del package 'encoding':
 

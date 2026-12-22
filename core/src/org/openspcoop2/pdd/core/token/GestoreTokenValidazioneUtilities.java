@@ -21,6 +21,7 @@ package org.openspcoop2.pdd.core.token;
 
 import java.io.ByteArrayOutputStream;
 import java.io.Serializable;
+import java.nio.charset.StandardCharsets;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Date;
@@ -29,6 +30,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Properties;
+import java.util.TreeMap;
 
 import org.apache.commons.lang3.StringUtils;
 import org.apache.cxf.rs.security.jose.jwk.JsonWebKey;
@@ -118,6 +120,9 @@ import org.openspcoop2.utils.BooleanNullable;
 import org.openspcoop2.utils.LoggerBuffer;
 import org.openspcoop2.utils.Utilities;
 import org.openspcoop2.utils.UtilsException;
+import org.openspcoop2.utils.digest.DigestEncoding;
+import org.openspcoop2.utils.digest.DigestType;
+import org.openspcoop2.utils.digest.DigestUtils;
 import org.openspcoop2.utils.certificate.CertificateInfo;
 import org.openspcoop2.utils.certificate.JWKSet;
 import org.openspcoop2.utils.certificate.remote.RemoteStoreConfig;
@@ -441,7 +446,7 @@ public class GestoreTokenValidazioneUtilities {
 		String signatureAlgorithm = policyGestioneToken.getValidazioneJWTSignatureAlgorithm(token);
 
 		JWTOptions options = new JWTOptions(JOSESerialization.COMPACT);
-		Properties p = policyGestioneToken.getProperties().get(Costanti.POLICY_VALIDAZIONE_JWS_VERIFICA_PROP_REF_ID);
+		Properties p = TokenUtilities.copyProperties(policyGestioneToken.getProperties().get(Costanti.POLICY_VALIDAZIONE_JWS_VERIFICA_PROP_REF_ID));
 
 		// Imposta dinamicamente il keyPairAlgorithm in base all'algoritmo di firma
 		SecurityUtils.dynamicUpdateKeyPairAlgorithm(p, signatureAlgorithm);
@@ -515,7 +520,9 @@ public class GestoreTokenValidazioneUtilities {
 		    		jsonCompactVerify.setValidityCheck(validityCheck);
 					
 					String signatureOCSP = policyGestioneToken.getValidazioneJWTOcspPolicy();
-					String signatureCRL = policyGestioneToken.getValidazioneJWTCrl();
+					// la CRL può contenere parti dinamiche
+					String signatureCRL = TokenUtilities.convertDynamicPropertyValue(policyGestioneToken.getValidazioneJWTCrl(), "signatureCRL", 
+							busta, datiInvocazione.getRequestInfo(), context, log);
 					
 					boolean crlByOcsp = false;
 					if(signatureOCSP!=null && !"".equals(signatureOCSP)) {
@@ -604,7 +611,7 @@ public class GestoreTokenValidazioneUtilities {
 			boolean portaDelegata) throws TokenException, UtilsException, SecurityException {
 		JsonDecrypt jsonDecrypt = null;
 		JWTOptions options = new JWTOptions(JOSESerialization.COMPACT);
-		Properties p = policyGestioneToken.getProperties().get(Costanti.POLICY_VALIDAZIONE_JWE_DECRYPT_PROP_REF_ID);
+		Properties p = TokenUtilities.copyProperties(policyGestioneToken.getProperties().get(Costanti.POLICY_VALIDAZIONE_JWE_DECRYPT_PROP_REF_ID));
 		TokenUtilities.injectJOSEConfig(p, policyGestioneToken, dynamicDiscovery,  
 				busta, idDominio, idServizio,
 				context, log,
@@ -2925,6 +2932,9 @@ public class GestoreTokenValidazioneUtilities {
     	return bf.toString();
 	}
 	static String buildCacheKeyValidazione(String policy, String funzione, boolean portaDelegata, String token) {
+		return buildCacheKeyValidazione(policy, funzione, portaDelegata, token, null);
+	}
+	static String buildCacheKeyValidazione(String policy, String funzione, boolean portaDelegata, String token, String valoriDinamici) {
     	StringBuilder bf = new StringBuilder();
     	bf.append(buildPrefixCacheKeyValidazione(policy, funzione));
     	if(portaDelegata){
@@ -2935,8 +2945,69 @@ public class GestoreTokenValidazioneUtilities {
     	}
     	bf.append("_");
     	bf.append(token);
+    	if(valoriDinamici!=null) {
+    		bf.append("_dynamic:");
+    		bf.append(valoriDinamici);
+    	}
     	return bf.toString();
     }
+	
+	/**
+	 * Impronta (SHA-256) dei valori della policy che contengono parti dinamiche, risolti per la richiesta corrente,
+	 * e dei valori con parti dinamiche restituiti dal dynamic discovery.
+	 * L'esito della validazione dipende da questi valori (keystore, crl, endpoint, credenziali, ...): devono concorrere alla chiave della cache,
+	 * altrimenti due richieste con lo stesso token e valori risolti diversi otterrebbero il medesimo esito.
+	 * Restituisce null se non sono presenti parti dinamiche: la chiave contiene allora solamente il token.
+	 * Le password partecipano solo all'impronta, mai in chiaro.
+	 */
+	static String buildCacheKeyValoriDinamici(PolicyGestioneToken policyGestioneToken, DynamicDiscovery dynamicDiscovery,
+			Busta busta, RequestInfo requestInfo, Context context, Logger log) throws TokenException {
+		Map<String, String> valori = new TreeMap<>();
+		if(policyGestioneToken!=null && policyGestioneToken.getProperties()!=null) {
+			for (Map.Entry<String, Properties> gruppo : policyGestioneToken.getProperties().entrySet()) {
+				addValoriDinamici(valori, gruppo.getKey(), gruppo.getValue());
+			}
+		}
+		if(dynamicDiscovery!=null) {
+			addValoreDinamico(valori, "discovery.jwksUri", dynamicDiscovery.getJwksUri());
+			addValoreDinamico(valori, "discovery.introspectionEndpoint", dynamicDiscovery.getIntrospectionEndpoint());
+			addValoreDinamico(valori, "discovery.userinfoEndpoint", dynamicDiscovery.getUserinfoEndpoint());
+		}
+		if(valori.isEmpty()) {
+			return null;
+		}
+		Map<String, Object> dynamicMap = TokenUtilities.buildDynamicMap(busta, requestInfo, context, log);
+		StringBuilder sb = new StringBuilder();
+		for (Map.Entry<String, String> valore : valori.entrySet()) {
+			sb.append(valore.getKey()).append('=').append(resolveValoreDinamico(valore.getKey(), valore.getValue(), dynamicMap, context)).append('\n');
+		}
+		try {
+			return DigestUtils.getDigestValue(sb.toString().getBytes(StandardCharsets.UTF_8), DigestType.SHA256.getAlgorithmName(), DigestEncoding.HEX);
+		}catch(UtilsException e) {
+			throw new TokenException(e.getMessage(),e);
+		}
+	}
+	private static void addValoriDinamici(Map<String, String> valori, String gruppo, Properties p) {
+		if(p!=null) {
+			for (String nome : p.stringPropertyNames()) {
+				addValoreDinamico(valori, gruppo+"."+nome, p.getProperty(nome));
+			}
+		}
+	}
+	private static void addValoreDinamico(Map<String, String> valori, String nome, String valore) {
+		if(valore!=null && valore.contains("{") && valore.contains("}")) {
+			valori.put(nome, valore);
+		}
+	}
+	private static String resolveValoreDinamico(String nome, String valore, Map<String, Object> dynamicMap, Context context) {
+		try {
+			return TokenUtilities.convertDynamicPropertyValue(valore, nome, dynamicMap, context);
+		}catch(Exception e) {
+			// valore non risolvibile per la richiesta (es. utilizzato da un'altra funzionalità della policy):
+			// se necessario alla validazione questa fallirà, altrimenti non ne influenza l'esito
+			return "unresolved:"+valore;
+		}
+	}
 	
 	static HttpResponse http(Logger log, PolicyGestioneToken policyGestioneToken, HTTP_TYPE httpType, 
 			DynamicDiscovery dynamicDiscovery, String token,
@@ -2974,6 +3045,9 @@ public class GestoreTokenValidazioneUtilities {
 			}
 			else {
 				endpoint = policyGestioneToken.getIntrospectionEndpoint();
+				if(endpoint!=null && !"".equals(endpoint)) {
+					endpoint = DynamicUtils.convertDynamicPropertyValue("endpoint.gwt", endpoint, dynamicMap, pddContext);	
+				}
 			}
 			prefixConnettore = "[EndpointIntrospection: "+endpoint+"] ";	
 			introspectionService = true;
@@ -2991,6 +3065,9 @@ public class GestoreTokenValidazioneUtilities {
 			}
 			else {
 				endpoint = policyGestioneToken.getUserInfoEndpoint();
+				if(endpoint!=null && !"".equals(endpoint)) {
+					endpoint = DynamicUtils.convertDynamicPropertyValue("endpoint.gwt", endpoint, dynamicMap, pddContext);	
+				}
 			}
 			prefixConnettore = "[EndpointUserInfo: "+endpoint+"] ";		
 			userInfoService = true;
@@ -3064,7 +3141,8 @@ public class GestoreTokenValidazioneUtilities {
 		
 		
 		// Nell'endpoint config ci finisce i timeout e la configurazione proxy
-		Properties endpointConfig = policyGestioneToken.getProperties().get(Costanti.POLICY_ENDPOINT_CONFIG);
+		// Le parti dinamiche vengono risolte su una copia: la policy è condivisa tra le richieste
+		Properties endpointConfig = TokenUtilities.copyProperties(policyGestioneToken.getProperties().get(Costanti.POLICY_ENDPOINT_CONFIG));
 		resolveDynamicProperyValues(endpointConfig, dynamicMap, pddContext);
 		if(endpointConfig.containsKey(CostantiConnettori.CONNETTORE_HTTP_PROXY_HOSTNAME)) {
 			String hostProxy = endpointConfig.getProperty(CostantiConnettori.CONNETTORE_HTTP_PROXY_HOSTNAME);
@@ -3090,7 +3168,7 @@ public class GestoreTokenValidazioneUtilities {
 		Properties sslConfig = null;
 		Properties sslClientConfig = null;
 		if(https) {
-			sslConfig = policyGestioneToken.getProperties().get(Costanti.POLICY_ENDPOINT_SSL_CONFIG);
+			sslConfig = TokenUtilities.copyProperties(policyGestioneToken.getProperties().get(Costanti.POLICY_ENDPOINT_SSL_CONFIG));
 			resolveDynamicProperyValues(sslConfig, dynamicMap, pddContext);
 			if(introspectionService || userInfoService) {
 				if(introspectionService) {
@@ -3100,7 +3178,7 @@ public class GestoreTokenValidazioneUtilities {
 				}
 			}
 			if(httpsClient) {
-				sslClientConfig = policyGestioneToken.getProperties().get(Costanti.POLICY_ENDPOINT_SSL_CLIENT_CONFIG);
+				sslClientConfig = TokenUtilities.copyProperties(policyGestioneToken.getProperties().get(Costanti.POLICY_ENDPOINT_SSL_CLIENT_CONFIG));
 				TokenUtilities.injectSameKeystoreForHttpsClient(sslConfig, sslClientConfig);
 				resolveDynamicProperyValues(sslClientConfig, dynamicMap, pddContext);
 			}

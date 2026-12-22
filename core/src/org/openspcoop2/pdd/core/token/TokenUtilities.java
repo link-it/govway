@@ -1019,6 +1019,15 @@ public class TokenUtilities {
 			RequestInfo requestInfo, Context pddContext, Logger log) {
 		return DynamicMapBuilderUtils.buildDynamicMap(busta, requestInfo, pddContext, log);
 	}
+	/** Risolve le parti dinamiche di un valore della policy; la mappa dei valori dinamici viene costruita solo se il valore ne contiene */
+	public static String convertDynamicPropertyValue(String v, String nome, Busta busta, 
+			RequestInfo requestInfo, Context context, Logger log) throws TokenException {
+		if(v!=null && v.contains("{") && v.contains("}")) {
+			Map<String, Object> dynamicMap = buildDynamicMap(busta, requestInfo, context, log);
+			return convertDynamicPropertyValue(v, nome, dynamicMap, context);
+		}
+		return v;
+	}
 	public static String convertDynamicPropertyValue(String v, String nome, Map<String, Object> dynamicMap, Context context) throws TokenException {
 		return DynamicMapBuilderUtils.convertDynamicPropertyValue(v, nome, dynamicMap, context);
 	}
@@ -1092,6 +1101,13 @@ public class TokenUtilities {
 		if(type!=null && !"".equals(type)) {
 			type = convertDynamicPropertyValue(type, "type", dynamicMap, context);
 			p.put(SecurityConstants.JOSE_KEYSTORE_TYPE, type);
+		}
+		
+		// password della chiave privata (es. decifratura JWE)
+		String keyPwd = p.getProperty(RSSecurityConstants.RSSEC_KEY_PSWD);
+		if(keyPwd!=null && !"".equals(keyPwd)) {
+			keyPwd = convertDynamicPropertyValue(keyPwd, "keyPwd", dynamicMap, context);
+			p.put(RSSecurityConstants.RSSEC_KEY_PSWD, keyPwd);
 		}
 		
 	}
@@ -1194,6 +1210,13 @@ public class TokenUtilities {
 				portProxy = convertDynamicPropertyValue(portProxy, "portProxy", dynamicMap, context);
 			}
 		
+			// Il tipo del proxy abilita il suo utilizzo nel download dei keystore via http (JOSEUtils.readHttpStore)
+			String typeProxy = endpointConfig.getProperty(CostantiConnettori.CONNETTORE_HTTP_PROXY_TYPE);
+			if(typeProxy==null || StringUtils.isEmpty(typeProxy)) {
+				typeProxy = CostantiConnettori.CONNETTORE_HTTP_PROXY_TYPE_VALUE_HTTP;
+			}
+			p.put(JOSECostanti.ID_PROXY_TYPE, typeProxy);
+			
 			if(hostProxy!=null) {
 				p.put(JOSECostanti.ID_PROXY_HOSTNAME, hostProxy);
 			}
@@ -1279,6 +1302,21 @@ public class TokenUtilities {
 	}
 	
 	
+	
+	/**
+	 * Copia delle proprietà di una policy.
+	 * La policy è condivisa tra le richieste che utilizzano la stessa configurazione (es. cache della configurazione della richiesta):
+	 * i valori risolti tramite parti dinamiche e i keystore caricati devono essere impostati su una copia,
+	 * altrimenti le richieste successive utilizzerebbero quelli della prima richiesta.
+	 */
+	public static Properties copyProperties(Properties p) {
+		if(p==null) {
+			return null;
+		}
+		Properties copy = new Properties();
+		copy.putAll(p);
+		return copy;
+	}
 	
 	public static void injectSameKeystoreForHttpsClient(Properties sslConfig, Properties sslClientConfig) {
 		if(!sslClientConfig.containsKey(CostantiConnettori.CONNETTORE_HTTPS_KEY_STORE_LOCATION) && !sslClientConfig.containsKey(CostantiConnettori.CONNETTORE_HTTPS_KEY_STORE_PASSWORD)) {

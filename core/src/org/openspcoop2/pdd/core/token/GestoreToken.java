@@ -55,6 +55,7 @@ import org.openspcoop2.pdd.core.PdDContext;
 import org.openspcoop2.pdd.core.connettori.ConnettoreBaseHTTP;
 import org.openspcoop2.pdd.core.connettori.ConnettoreMsg;
 import org.openspcoop2.pdd.core.dynamic.DynamicMapBuilderUtils;
+import org.openspcoop2.pdd.core.dynamic.DynamicUtils;
 import org.openspcoop2.pdd.core.token.attribute_authority.AttributeAuthorityDynamicParameters;
 import org.openspcoop2.pdd.core.token.attribute_authority.AttributeAuthorityProvider;
 import org.openspcoop2.pdd.core.token.attribute_authority.EsitoRecuperoAttributi;
@@ -1451,6 +1452,11 @@ public class GestoreToken {
     	else{
     		String policyName = datiInvocazione.getPolicyGestioneToken().getName();
     		String endpoint = datiInvocazione.getPolicyGestioneToken().getDynamicDiscoveryEndpoint();
+    		// L'endpoint può contenere parti dinamiche: la chiave deve contenere quello risolto per la richiesta
+    		if(endpoint!=null && endpoint.contains("{") && endpoint.contains("}")) {
+    			Map<String, Object> dynamicMap = TokenUtilities.buildDynamicMap(busta, datiInvocazione.getRequestInfo(), pddContext, log);
+    			endpoint = DynamicUtils.convertDynamicPropertyValue("endpoint.gwt", endpoint, dynamicMap, pddContext);
+    		}
     		String funzione = DYNAMIC_DISCOVERY_FUNCTION;
     		
     		String tokenCache = "";
@@ -1562,7 +1568,9 @@ public class GestoreToken {
     	else{
     		String policyName = datiInvocazione.getPolicyGestioneToken().getName();
     		String funzione = VALIDAZIONE_JWT_FUNCTION;
-    		String keyCache = GestoreTokenValidazioneUtilities.buildCacheKeyValidazione(policyName, funzione, portaDelegata, token);
+    		String keyCache = GestoreTokenValidazioneUtilities.buildCacheKeyValidazione(policyName, funzione, portaDelegata, token,
+    				GestoreTokenValidazioneUtilities.buildCacheKeyValoriDinamici(datiInvocazione.getPolicyGestioneToken(), dynamicDiscovery,
+    						busta, datiInvocazione.getRequestInfo(), pddContext, log));
 
     		// Fix: devo prima verificare se ho la chiave in cache prima di mettermi in sincronizzazione.
     		
@@ -1694,7 +1702,9 @@ public class GestoreToken {
     	else{
     		String policyName = datiInvocazione.getPolicyGestioneToken().getName();
     		String funzione = INTROSPECTION_FUNCTION;
-    		String keyCache = GestoreTokenValidazioneUtilities.buildCacheKeyValidazione(policyName, funzione, portaDelegata, token);
+    		String keyCache = GestoreTokenValidazioneUtilities.buildCacheKeyValidazione(policyName, funzione, portaDelegata, token,
+    				GestoreTokenValidazioneUtilities.buildCacheKeyValoriDinamici(datiInvocazione.getPolicyGestioneToken(), dynamicDiscovery,
+    						busta, datiInvocazione.getRequestInfo(), pddContext, log));
     		Integer cacheTtlSeconds = getIntrospectionCacheTtlSeconds(datiInvocazione.getPolicyGestioneToken());
 
     		// Fix: devo prima verificare se ho la chiave in cache prima di mettermi in sincronizzazione.
@@ -1822,7 +1832,9 @@ public class GestoreToken {
     	else{
     		String policyName = datiInvocazione.getPolicyGestioneToken().getName();
     		String funzione = USERINFO_FUNCTION;
-    		String keyCache = GestoreTokenValidazioneUtilities.buildCacheKeyValidazione(policyName, funzione, portaDelegata, token);
+    		String keyCache = GestoreTokenValidazioneUtilities.buildCacheKeyValidazione(policyName, funzione, portaDelegata, token,
+    				GestoreTokenValidazioneUtilities.buildCacheKeyValoriDinamici(datiInvocazione.getPolicyGestioneToken(), dynamicDiscovery,
+    						busta, datiInvocazione.getRequestInfo(), pddContext, log));
     		Integer cacheTtlSeconds = getUserInfoCacheTtlSeconds(datiInvocazione.getPolicyGestioneToken());
 
     		// Fix: devo prima verificare se ho la chiave in cache prima di mettermi in sincronizzazione.
@@ -2047,10 +2059,10 @@ public class GestoreToken {
 				encodeBase64 = policyGestioneToken.isForwardTokenInformazioniRaccolteEncodeBase64();
 				if(Costanti.POLICY_TOKEN_FORWARD_INFO_RACCOLTE_MODE_OP2_JWS.equals(forwardInformazioniRaccolteMode) ||
 						Costanti.POLICY_TOKEN_FORWARD_INFO_RACCOLTE_MODE_JWS.equals(forwardInformazioniRaccolteMode)) {
-					jwtSecurity = policyGestioneToken.getProperties().get(Costanti.POLICY_TOKEN_FORWARD_INFO_RACCOLTE_SIGNATURE_PROP_REF_ID);
+					jwtSecurity = TokenUtilities.copyProperties(policyGestioneToken.getProperties().get(Costanti.POLICY_TOKEN_FORWARD_INFO_RACCOLTE_SIGNATURE_PROP_REF_ID));
 				}
 				else if(Costanti.POLICY_TOKEN_FORWARD_INFO_RACCOLTE_MODE_JWE.equals(forwardInformazioniRaccolteMode)) {
-					jwtSecurity = policyGestioneToken.getProperties().get(Costanti.POLICY_TOKEN_FORWARD_INFO_RACCOLTE_ENCRYP_PROP_REF_ID);
+					jwtSecurity = TokenUtilities.copyProperties(policyGestioneToken.getProperties().get(Costanti.POLICY_TOKEN_FORWARD_INFO_RACCOLTE_ENCRYP_PROP_REF_ID));
 				}
 				
 				if(jwtSecurity!=null) {

@@ -604,6 +604,25 @@ public class Costanti {
 	
 	public static final String ID_USER_INFO_HTTP_METHOD = "userInfoHttpMethod";
 	
+	// Campi della policy di validazione che possono contenere parti dinamiche
+	public static final String ID_DYNAMIC_DISCOVERY_ENDPOINT_URL = "discoveryURL";
+	public static final String ID_INTROSPECTION_ENDPOINT_URL = "introspectionEndpointURL";
+	public static final String ID_INTROSPECTION_ENDPOINT_BASIC_USERNAME = "introspectionEndpointBasicUsername";
+	public static final String ID_INTROSPECTION_ENDPOINT_BASIC_PASSWORD = "introspectionEndpointPassword";
+	public static final String ID_INTROSPECTION_ENDPOINT_BEARER_TOKEN = "introspectionEndpointBearerToken";
+	public static final String ID_INTROSPECTION_REQUEST_TOKEN_POSITION_HEADER = "introspectionRequestPositionTokenHeader";
+	public static final String ID_INTROSPECTION_REQUEST_TOKEN_POSITION_QUERY_PARAMETER = "introspectionRequestPositionTokenQueryParameter";
+	public static final String ID_INTROSPECTION_REQUEST_TOKEN_POSITION_FORM_PARAMETER = "introspectionRequestPositionTokenFormParameter";
+	public static final String ID_INTROSPECTION_CONTENT_TYPE = "introspectionContentType";
+	public static final String ID_USER_INFO_ENDPOINT_URL = "userInfoEndpointURL";
+	public static final String ID_USER_INFO_ENDPOINT_BASIC_USERNAME = "userInfoEndpointBasicUsername";
+	public static final String ID_USER_INFO_ENDPOINT_BASIC_PASSWORD = "userInfoEndpointPassword";
+	public static final String ID_USER_INFO_ENDPOINT_BEARER_TOKEN = "userInfoEndpointBearerToken";
+	public static final String ID_USER_INFO_REQUEST_TOKEN_POSITION_HEADER = "userInfoRequestPositionTokenHeader";
+	public static final String ID_USER_INFO_REQUEST_TOKEN_POSITION_QUERY_PARAMETER = "userInfoRequestPositionTokenQueryParameter";
+	public static final String ID_USER_INFO_REQUEST_TOKEN_POSITION_FORM_PARAMETER = "userInfoRequestPositionTokenFormParameter";
+	public static final String ID_USER_INFO_CONTENT_TYPE = "userInfoContentType";
+	
 	public static final String ID_TIPOLOGIA_HTTPS = "endpointHttpsTipologia";
 	
 	public static final String ID_JWS_SIGNATURE_ALGORITHM = "tokenForwardInfoRaccolteModeJWSSignature";

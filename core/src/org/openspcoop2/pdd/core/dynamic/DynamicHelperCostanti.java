@@ -46,6 +46,11 @@ public class DynamicHelperCostanti {
 	public static final String LABEL_CONFIGURAZIONE_INFO_TRASPORTO_PREFIX = "Il valore può essere definito come costante o contenere parti dinamiche risolte a runtime dal Gateway.";
 	public static final String LABEL_CONFIGURAZIONE_INFO_TRASPORTO_SUFFIX = "Le espressioni utilizzabili sono:";
 	public static final String LABEL_CONFIGURAZIONE_INFO_TRASPORTO = LABEL_CONFIGURAZIONE_INFO_TRASPORTO_PREFIX+org.openspcoop2.core.constants.Costanti.WEB_NEW_LINE+LABEL_CONFIGURAZIONE_INFO_TRASPORTO_SUFFIX;
+
+	// Campi 'Location' dei keystore JOSE: oltre al path è ammessa una URL da cui il keystore viene scaricato (JOSEUtils.readHttpStore)
+	public static final String LABEL_CONFIGURAZIONE_INFO_LOCATION_PREFIX = "È possibile indicare il path di un file oppure una URL http o https da cui scaricare il keystore; "+
+			"per una URL https l'autenticazione del server avviene con la configurazione della sezione 'Https', se abilitata, altrimenti con il truststore della JVM.";
+	public static final String LABEL_CONFIGURAZIONE_INFO_LOCATION = LABEL_CONFIGURAZIONE_INFO_LOCATION_PREFIX+DOPPIO_A_CAPO_HTML+LABEL_CONFIGURAZIONE_INFO_TRASPORTO;
 	
 	public static final String LABEL_CONFIGURAZIONE_INFO_TEMPLATE = "Il template fornito può contenere parti dinamiche risolte a runtime dal Gateway.<br/>Le espressioni utilizzabili sono:";
 	
@@ -1074,22 +1079,70 @@ public class DynamicHelperCostanti {
 	
 	public static final String LABEL_CONFIGURAZIONE_NEGOZIAZIONE_VALORE_NON_DEFINITO = "<b>"+org.openspcoop2.pdd.core.token.Costanti.POLICY_RETRIEVE_TOKEN_JWT_CLAIM_UNDEFINED+"</b>: indica di non generare il claim";
 	
+	// La mappa dei valori dinamici della negoziazione viene costruita senza il messaggio (DynamicMapBuilderUtils.buildDynamicMap):
+	// non sono disponibili le espressioni xPath, jsonPath e il contenuto della richiesta
+	private static void deleteFieldMessaggio(List<String> list) {
+		deleteField(list, LABEL_CONFIGURAZIONE_INFO_TRASPORTO_XPATH_SOAP);
+		deleteField(list, LABEL_CONFIGURAZIONE_INFO_TRASPORTO_XPATH);
+		deleteField(list, LABEL_CONFIGURAZIONE_INFO_TRASPORTO_JSONPATH);
+		deleteField(list, LABEL_CONFIGURAZIONE_INFO_TRASPORTO_REQUEST);
+	}
+	private static void deleteFieldObjectMessaggio(List<String> list) {
+		deleteField(list, LABEL_CONFIGURAZIONE_INFO_OBJECT_XPATH_SOAP);
+		deleteField(list, LABEL_CONFIGURAZIONE_INFO_OBJECT_XPATH);
+		deleteField(list, LABEL_CONFIGURAZIONE_INFO_OBJECT_JSONPATH);
+		deleteField(list, LABEL_CONFIGURAZIONE_INFO_OBJECT_REQUEST);
+	}
+	
 	public static final List<String> LABEL_CONFIGURAZIONE_NEGOZIAZIONE_TOKEN_INFO_VALORI = new ArrayList<>();
 	static {
 		LABEL_CONFIGURAZIONE_NEGOZIAZIONE_TOKEN_INFO_VALORI.addAll(LABEL_CONFIGURAZIONE_INFO_ALL_VALORI);
-		deleteField(LABEL_CONFIGURAZIONE_NEGOZIAZIONE_TOKEN_INFO_VALORI, LABEL_CONFIGURAZIONE_INFO_TRASPORTO_XPATH_SOAP); // elimino xpath su soap
+		deleteFieldMessaggio(LABEL_CONFIGURAZIONE_NEGOZIAZIONE_TOKEN_INFO_VALORI);
 	}
 	
 	public static final List<String> LABEL_CONFIGURAZIONE_NEGOZIAZIONE_TOKEN_INFO_VALORI_CON_OPZIONE_VALORE_NON_DEFINITO = new ArrayList<>();
 	static {
 		LABEL_CONFIGURAZIONE_NEGOZIAZIONE_TOKEN_INFO_VALORI_CON_OPZIONE_VALORE_NON_DEFINITO.add(LABEL_CONFIGURAZIONE_NEGOZIAZIONE_VALORE_NON_DEFINITO);
 		LABEL_CONFIGURAZIONE_NEGOZIAZIONE_TOKEN_INFO_VALORI_CON_OPZIONE_VALORE_NON_DEFINITO.addAll(LABEL_CONFIGURAZIONE_INFO_ALL_VALORI);
+		deleteFieldMessaggio(LABEL_CONFIGURAZIONE_NEGOZIAZIONE_TOKEN_INFO_VALORI_CON_OPZIONE_VALORE_NON_DEFINITO);
 	}
 	
 	public static final List<String> LABEL_CONFIGURAZIONE_NEGOZIAZIONE_TOKEN_INFO_OBJECT_VALORI = new ArrayList<>();
 	static {
 		LABEL_CONFIGURAZIONE_NEGOZIAZIONE_TOKEN_INFO_OBJECT_VALORI.addAll(LABEL_CONFIGURAZIONE_INFO_OBJECT_ALL_VALORI);
-		deleteField(LABEL_CONFIGURAZIONE_NEGOZIAZIONE_TOKEN_INFO_OBJECT_VALORI, LABEL_CONFIGURAZIONE_INFO_OBJECT_XPATH_SOAP); // elimino xpath su soap
+		deleteFieldObjectMessaggio(LABEL_CONFIGURAZIONE_NEGOZIAZIONE_TOKEN_INFO_OBJECT_VALORI);
+	}
+	
+	
+	
+	
+	
+	
+	// ******* VALIDAZIONE TOKEN
+	
+	// La validazione del token avviene prima dell'autenticazione, dell'identificazione dell'applicativo token e dell'attribute authority,
+	// con una mappa costruita senza il messaggio (DynamicMapBuilderUtils.buildDynamicMap): non sono disponibili, oltre ai valori
+	// relativi al messaggio, le informazioni del token in corso di validazione, gli attributi, l'applicativo e il soggetto fruitore identificati
+	public static final List<String> LABEL_CONFIGURAZIONE_VALIDAZIONE_TOKEN_INFO_VALORI = new ArrayList<>();
+	static {
+		LABEL_CONFIGURAZIONE_VALIDAZIONE_TOKEN_INFO_VALORI.addAll(LABEL_CONFIGURAZIONE_INFO_ALL_VALORI);
+		deleteFieldMessaggio(LABEL_CONFIGURAZIONE_VALIDAZIONE_TOKEN_INFO_VALORI);
+		deleteField(LABEL_CONFIGURAZIONE_VALIDAZIONE_TOKEN_INFO_VALORI, LABEL_CONFIGURAZIONE_INFO_TRASPORTO_TOKEN_INFO);
+		deleteField(LABEL_CONFIGURAZIONE_VALIDAZIONE_TOKEN_INFO_VALORI, LABEL_CONFIGURAZIONE_INFO_TRASPORTO_TOKEN_CLIENT);
+		deleteField(LABEL_CONFIGURAZIONE_VALIDAZIONE_TOKEN_INFO_VALORI, LABEL_CONFIGURAZIONE_INFO_TRASPORTO_ATTRIBUTES);
+		deleteField(LABEL_CONFIGURAZIONE_VALIDAZIONE_TOKEN_INFO_VALORI, LABEL_CONFIGURAZIONE_INFO_TRASPORTO_APPLICATIVO_PROPERTY_CONFIG);
+		deleteField(LABEL_CONFIGURAZIONE_VALIDAZIONE_TOKEN_INFO_VALORI, LABEL_CONFIGURAZIONE_INFO_TRASPORTO_SOGGETTO_FRUITORE_PROPERTY_CONFIG);
+		deleteField(LABEL_CONFIGURAZIONE_VALIDAZIONE_TOKEN_INFO_VALORI, LABEL_CONFIGURAZIONE_INFO_TRASPORTO_APPLICATIVO_TOKEN_PROPERTY_CONFIG);
+		deleteField(LABEL_CONFIGURAZIONE_VALIDAZIONE_TOKEN_INFO_VALORI, LABEL_CONFIGURAZIONE_INFO_TRASPORTO_SOGGETTO_PROPRIETARIO_APPLICATIVO_TOKEN_PROPERTY_CONFIG);
+	}
+	
+	// La validazione della risposta JWS di una attribute authority avviene dopo la gestione del token e l'autenticazione,
+	// con una mappa costruita senza il messaggio: non sono disponibili i valori relativi al messaggio e gli attributi in corso di recupero
+	public static final List<String> LABEL_CONFIGURAZIONE_ATTRIBUTE_AUTHORITY_RISPOSTA_INFO_VALORI = new ArrayList<>();
+	static {
+		LABEL_CONFIGURAZIONE_ATTRIBUTE_AUTHORITY_RISPOSTA_INFO_VALORI.addAll(LABEL_CONFIGURAZIONE_INFO_ALL_VALORI);
+		deleteFieldMessaggio(LABEL_CONFIGURAZIONE_ATTRIBUTE_AUTHORITY_RISPOSTA_INFO_VALORI);
+		deleteField(LABEL_CONFIGURAZIONE_ATTRIBUTE_AUTHORITY_RISPOSTA_INFO_VALORI, LABEL_CONFIGURAZIONE_INFO_TRASPORTO_ATTRIBUTES);
 	}
 	
 	

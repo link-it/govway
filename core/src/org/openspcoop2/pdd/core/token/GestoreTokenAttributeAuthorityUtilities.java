@@ -202,7 +202,7 @@ public class GestoreTokenAttributeAuthorityUtilities {
 	    				String signatureAlgorithm = policyAttributeAuthority.getResponseJwsSignatureAlgorithm(check);
 	    				
 	    				JWTOptions options = new JWTOptions(JOSESerialization.COMPACT);
-	    				Properties p = policyAttributeAuthority.getProperties().get(org.openspcoop2.pdd.core.token.attribute_authority.Costanti.POLICY_VALIDAZIONE_JWS_VERIFICA_PROP_REF_ID);
+	    				Properties p = TokenUtilities.copyProperties(policyAttributeAuthority.getProperties().get(org.openspcoop2.pdd.core.token.attribute_authority.Costanti.POLICY_VALIDAZIONE_JWS_VERIFICA_PROP_REF_ID));
 
 	    				// Imposta dinamicamente il keyPairAlgorithm in base all'algoritmo di firma
 	    				SecurityUtils.dynamicUpdateKeyPairAlgorithm(p, signatureAlgorithm);
@@ -259,7 +259,9 @@ public class GestoreTokenAttributeAuthorityUtilities {
 			    		    		jsonCompactVerify.setValidityCheck(validityCheck);
 			    					
 		    						String signatureOCSP = policyAttributeAuthority.getResponseJwsOcspPolicy();
-		    						String signatureCRL = policyAttributeAuthority.getResponseJwsCrl();
+		    						// la CRL può contenere parti dinamiche
+		    						String signatureCRL = TokenUtilities.convertDynamicPropertyValue(policyAttributeAuthority.getResponseJwsCrl(), "signatureCRL", 
+		    								busta, requestInfo, context, log);
 		    						
 		    						boolean crlByOcsp = false;
 		    						if(keystore!=null && signatureOCSP!=null && !"".equals(signatureOCSP)) {

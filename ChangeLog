@@ -1,3 +1,18 @@
+2026-12-22  Andrea Poli <apoli@link.it>
+
+	* [GovWayCore, GovWayConsole]
+	Risolto Bug #1879
+	Nelle token policy di validazione e nelle Attribute Authority i valori definiti con parti dinamiche
+	(keystore, truststore e keystore client	https, timeout, proxy, endpoint del discovery)
+	venivano risolti una sola volta e riutilizzati per le richieste successive,
+	l'esito della validazione veniva salvato in cache in base al solo token anche con valori risolti diversi,
+	il proxy non veniva utilizzato per scaricare i keystore remoti e le URL di introspection e userinfo non ammettevano parti dinamiche:
+	ogni richiesta utilizza adesso i propri valori risolti, che concorrono anche alla chiave della cache,
+	i keystore vengono scaricati tramite il proxy configurato e possono contenere parti dinamiche anche le URL,
+	la CRL di verifica della firma e la password della chiave privata.
+	Nella console i campi che ammettono parti dinamiche ne riportano l'elenco (nelle Location dei keystore anche la possibilità di indicare una URL),
+	e l'elenco della negoziazione non riporta più xPath, jsonPath e	request, non disponibili.
+
 2026-12-21  Andrea Poli <apoli@link.it>
 
 	* [GovWayCore, ProtocolloModIPA]
