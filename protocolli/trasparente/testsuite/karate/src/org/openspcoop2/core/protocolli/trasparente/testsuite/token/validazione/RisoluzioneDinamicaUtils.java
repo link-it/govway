@@ -221,18 +221,7 @@ public class RisoluzioneDinamicaUtils {
 
 	/** Chiavi presenti nella cache della gestione dei token (operazione JMX 'listKeysCache') */
 	public static List<String> chiaviCacheToken() throws Exception {
-		Map<String,String> queryParams = Map.of(
-				"resourceName", "GestioneToken",
-				"methodName", "listKeysCache");
-		String jmxUrl = org.openspcoop2.core.protocolli.trasparente.testsuite.Utils.buildUrl(queryParams, System.getProperty("govway_base_path") + "/check");
-		String resp = new String(HttpUtilities.getHTTPResponse(jmxUrl, System.getProperty("jmx_username"), System.getProperty("jmx_password")).getContent());
-		// formato: Cache[N]=[chiave] su una o più righe
-		List<String> chiavi = new ArrayList<>();
-		java.util.regex.Matcher m = java.util.regex.Pattern.compile("Cache\\[\\d+\\]=\\[(.*?)\\](?=\\r?\\nCache\\[\\d+\\]=|\\s*$)", java.util.regex.Pattern.DOTALL).matcher(resp);
-		while(m.find()) {
-			chiavi.add(m.group(1));
-		}
-		return chiavi;
+		return org.openspcoop2.core.protocolli.trasparente.testsuite.Utils.listKeysCache("GestioneToken");
 	}
 
 

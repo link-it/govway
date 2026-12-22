@@ -5729,7 +5729,10 @@ public class ConfigurazionePdDReader {
 				else if(SecurityConstants.KEYSTORE_TYPE_JWK_VALUE.equalsIgnoreCase(keystoreParams.getType())) {
 					IBYOKUnwrapManager byokUnwrapManager = BYOKUnwrapFactory.getBYOKUnwrapManager(keystoreParams.getByokPolicy(), log);
 					
-					if(keystoreParams.getPath().startsWith(JOSEUtils.HTTP_PROTOCOL) || keystoreParams.getPath().startsWith(JOSEUtils.HTTPS_PROTOCOL)) {
+					if(CertificateUtils.isDynamicPath(keystoreParams.getPath())) {
+						check = CertificateUtils.checkDynamicPath(keystoreParams.getPath());
+					}
+					else if(keystoreParams.getPath().startsWith(JOSEUtils.HTTP_PROTOCOL) || keystoreParams.getPath().startsWith(JOSEUtils.HTTPS_PROTOCOL)) {
 						byte [] store = getStoreCertificatiTokenPolicy(policy, keystoreParams, log);
 						check = CertificateUtils.checkKeystoreJWKs(keystoreParams.getPath(), new String(store), keystoreParams.getKeyAlias(), 
 								byokUnwrapManager,
@@ -5750,7 +5753,10 @@ public class ConfigurazionePdDReader {
 				else {	
 					IBYOKUnwrapManager byokUnwrapManager = BYOKUnwrapFactory.getBYOKUnwrapManager(keystoreParams.getByokPolicy(), log);
 					
-					if(keystoreParams.getPath().startsWith(JOSEUtils.HTTP_PROTOCOL) || keystoreParams.getPath().startsWith(JOSEUtils.HTTPS_PROTOCOL)) {
+					if(CertificateUtils.isDynamicPath(keystoreParams.getPath())) {
+						check = CertificateUtils.checkDynamicPath(keystoreParams.getPath());
+					}
+					else if(keystoreParams.getPath().startsWith(JOSEUtils.HTTP_PROTOCOL) || keystoreParams.getPath().startsWith(JOSEUtils.HTTPS_PROTOCOL)) {
 						byte [] store = getStoreCertificatiTokenPolicy(policy, keystoreParams, log);
 						check = CertificateUtils.checkKeyStore(keystoreParams.getPath(), store, keystoreParams.getType(),
 								keystoreParams.getPassword(), 
@@ -5790,7 +5796,10 @@ public class ConfigurazionePdDReader {
 					throw new DriverConfigurazioneException("Nella configurazione della policy "+gp.getNome()+" la funzionalità di validazione JWT utilizza un keystore "+SecurityConstants.KEYSTORE_TYPE_KEY_PAIR_LABEL+" non compatibile con il criterio di validazione dei certificati");
 				}
 				else if(SecurityConstants.KEYSTORE_TYPE_PUBLIC_KEY_VALUE.equalsIgnoreCase(truststoreParams.getType())) {
-					if(truststoreParams.getPath().startsWith(JOSEUtils.HTTP_PROTOCOL) || truststoreParams.getPath().startsWith(JOSEUtils.HTTPS_PROTOCOL)) {
+					if(CertificateUtils.isDynamicPath(truststoreParams.getPath())) {
+						check = CertificateUtils.checkDynamicPath(truststoreParams.getPath());
+					}
+					else if(truststoreParams.getPath().startsWith(JOSEUtils.HTTP_PROTOCOL) || truststoreParams.getPath().startsWith(JOSEUtils.HTTPS_PROTOCOL)) {
 						byte [] store = getStoreCertificatiTokenPolicy(policy, truststoreParams, log);
 						check = CertificateUtils.checkPublicKey(truststoreParams.getPath(), store, truststoreParams.getKeyPairAlgorithm(),
 								false, //addCertificateDetails,
@@ -5819,7 +5828,10 @@ public class ConfigurazionePdDReader {
 					}
 				}
 				else if(SecurityConstants.KEYSTORE_TYPE_JWK_VALUE.equalsIgnoreCase(truststoreParams.getType())) {
-					if(truststoreParams.getPath().startsWith(JOSEUtils.HTTP_PROTOCOL) || truststoreParams.getPath().startsWith(JOSEUtils.HTTPS_PROTOCOL)) {
+					if(CertificateUtils.isDynamicPath(truststoreParams.getPath())) {
+						check = CertificateUtils.checkDynamicPath(truststoreParams.getPath());
+					}
+					else if(truststoreParams.getPath().startsWith(JOSEUtils.HTTP_PROTOCOL) || truststoreParams.getPath().startsWith(JOSEUtils.HTTPS_PROTOCOL)) {
 						byte [] store = getStoreCertificatiTokenPolicy(policy, truststoreParams, log);
 						check = CertificateUtils.checkTruststoreJWKs(truststoreParams.getPath(), new String(store), truststoreParams.getKeyAlias(), 
 								false, //addCertificateDetails,  
@@ -5849,7 +5861,10 @@ public class ConfigurazionePdDReader {
 						alias=null; // special case, valido tutti i certificati nel truststore con cui validero' il certificato presente in x5c o x5t
 					}
 					
-					if(truststoreParams.getPath().startsWith(JOSEUtils.HTTP_PROTOCOL) || truststoreParams.getPath().startsWith(JOSEUtils.HTTPS_PROTOCOL)) {
+					if(CertificateUtils.isDynamicPath(truststoreParams.getPath())) {
+						check = CertificateUtils.checkDynamicPath(truststoreParams.getPath());
+					}
+					else if(truststoreParams.getPath().startsWith(JOSEUtils.HTTP_PROTOCOL) || truststoreParams.getPath().startsWith(JOSEUtils.HTTPS_PROTOCOL)) {
 						byte [] store = getStoreCertificatiTokenPolicy(policy, truststoreParams, log);
 						check = CertificateUtils.checkTrustStore(truststoreParams.getPath(), store, truststoreParams.getType(), 
 								truststoreParams.getPassword(), truststoreParams.getCrls(), truststoreParams.getOcspPolicy(),
@@ -6605,7 +6620,10 @@ public class ConfigurazionePdDReader {
 					throw new DriverConfigurazioneException("Nell'Attribute Authority "+gp.getNome()+" la configurazione della risposta JWS utilizza un keystore "+SecurityConstants.KEYSTORE_TYPE_KEY_PAIR_LABEL+" non compatibile con il criterio di validazione dei certificati");
 				}
 				else if(SecurityConstants.KEYSTORE_TYPE_PUBLIC_KEY_VALUE.equalsIgnoreCase(keystoreParams.getType())) {
-					if(keystoreParams.getPath().startsWith(JOSEUtils.HTTP_PROTOCOL) || keystoreParams.getPath().startsWith(JOSEUtils.HTTPS_PROTOCOL)) {
+					if(CertificateUtils.isDynamicPath(keystoreParams.getPath())) {
+						check = CertificateUtils.checkDynamicPath(keystoreParams.getPath());
+					}
+					else if(keystoreParams.getPath().startsWith(JOSEUtils.HTTP_PROTOCOL) || keystoreParams.getPath().startsWith(JOSEUtils.HTTPS_PROTOCOL)) {
 						byte [] store = getStoreCertificatiTokenPolicy(policy, keystoreParams, log);
 						check = CertificateUtils.checkPublicKey(keystoreParams.getPath(), store, keystoreParams.getKeyPairAlgorithm(),
 								false, //addCertificateDetails,
@@ -6634,7 +6652,10 @@ public class ConfigurazionePdDReader {
 					}
 				}
 				else if(SecurityConstants.KEYSTORE_TYPE_JWK_VALUE.equalsIgnoreCase(keystoreParams.getType())) {
-					if(keystoreParams.getPath().startsWith(JOSEUtils.HTTP_PROTOCOL) || keystoreParams.getPath().startsWith(JOSEUtils.HTTPS_PROTOCOL)) {
+					if(CertificateUtils.isDynamicPath(keystoreParams.getPath())) {
+						check = CertificateUtils.checkDynamicPath(keystoreParams.getPath());
+					}
+					else if(keystoreParams.getPath().startsWith(JOSEUtils.HTTP_PROTOCOL) || keystoreParams.getPath().startsWith(JOSEUtils.HTTPS_PROTOCOL)) {
 						byte [] store = getStoreCertificatiTokenPolicy(policy, keystoreParams, log);
 						check = CertificateUtils.checkTruststoreJWKs(keystoreParams.getPath(), new String(store), keystoreParams.getKeyAlias(),
 								false, //addCertificateDetails,
@@ -6651,7 +6672,10 @@ public class ConfigurazionePdDReader {
 					}
 				}
 				else {	
-					if(keystoreParams.getPath().startsWith(JOSEUtils.HTTP_PROTOCOL) || keystoreParams.getPath().startsWith(JOSEUtils.HTTPS_PROTOCOL)) {
+					if(CertificateUtils.isDynamicPath(keystoreParams.getPath())) {
+						check = CertificateUtils.checkDynamicPath(keystoreParams.getPath());
+					}
+					else if(keystoreParams.getPath().startsWith(JOSEUtils.HTTP_PROTOCOL) || keystoreParams.getPath().startsWith(JOSEUtils.HTTPS_PROTOCOL)) {
 						byte [] store = getStoreCertificatiTokenPolicy(policy, keystoreParams, log);
 						check = CertificateUtils.checkTrustStore(keystoreParams.getPath(), store, keystoreParams.getType(), 
 								keystoreParams.getPassword(), keystoreParams.getCrls(), keystoreParams.getOcspPolicy(),keystoreParams.getKeyAlias(),

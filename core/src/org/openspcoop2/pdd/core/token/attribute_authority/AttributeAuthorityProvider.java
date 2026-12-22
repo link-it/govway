@@ -580,7 +580,10 @@ public class AttributeAuthorityProvider implements IProvider {
 				org.openspcoop2.pdd.core.token.attribute_authority.Costanti.ID_AA_RICHIESTA_JWS_PAYLOAD_SUBJECT.equals(id) ||
 				org.openspcoop2.pdd.core.token.attribute_authority.Costanti.ID_AA_RICHIESTA_JWS_PAYLOAD_AUDIENCE.equals(id) ||
 				org.openspcoop2.pdd.core.token.attribute_authority.Costanti.ID_AA_RISPOSTA_JWS_PAYLOAD_AUDIENCE.equals(id) ||
-				org.openspcoop2.pdd.core.token.attribute_authority.Costanti.ID_AA_SIGNATURE_KID_VALUE.equals(id)
+				org.openspcoop2.pdd.core.token.attribute_authority.Costanti.ID_AA_SIGNATURE_KID_VALUE.equals(id) ||
+				// path del truststore e del keystore client della connessione https (risolti dal connettore)
+				org.openspcoop2.pdd.core.token.Costanti.ID_HTTPS_TRUSTSTORE_FILE.equals(id) ||
+				org.openspcoop2.pdd.core.token.Costanti.ID_HTTPS_KEYSTORE_FILE.equals(id)
 				) {
 			ProviderInfo pInfo = new ProviderInfo();
 			pInfo.setHeaderBody(DynamicHelperCostanti.LABEL_CONFIGURAZIONE_INFO_TRASPORTO);

@@ -649,6 +649,98 @@ public class Utils {
 		//HttpUtilities.check(jmxUrl, System.getProperty("jmx_username"), System.getProperty("jmx_password"));
 	}
 	
+	/** Chiavi presenti nella cache indicata (operazione JMX 'listKeysCache'); il formato della risposta è 'Cache[N]=[chiave]' su una o più righe */
+	public static List<String> listKeysCache(String resourceName) throws UtilsException {
+		Map<String,String> queryParams = Map.of(
+				"resourceName", resourceName,
+				"methodName", "listKeysCache");
+		String jmxUrl = buildUrl(queryParams, System.getProperty("govway_base_path") + "/check");
+		String resp = new String(HttpUtilities.getHTTPResponse(jmxUrl, System.getProperty("jmx_username"), System.getProperty("jmx_password")).getContent());
+		List<String> chiavi = new ArrayList<>();
+		java.util.regex.Matcher m = java.util.regex.Pattern.compile("Cache\\[\\d+\\]=\\[(.*?)\\](?=\\r?\\nCache\\[\\d+\\]=|\\s*$)", java.util.regex.Pattern.DOTALL).matcher(resp);
+		while(m.find()) {
+			chiavi.add(m.group(1));
+		}
+		return chiavi;
+	}
+	/**
+	 * Verifica che la cache dei keystore contenga una chiave per ognuno dei path indicati (valori risolti a runtime)
+	 * e che nessuna chiave contenga il template di una parte dinamica.
+	 */
+	public static void verifyKeystoreCacheResolved(List<String> paths) throws UtilsException {
+		List<String> chiavi = listKeysCache("Keystore");
+		for (String path : paths) {
+			// il path può essere l'intera chiave (es. 'Keystore PATH') o comparirvi all'interno (es. url di un HttpStore, configurazione di una SSLSocketFactory)
+			boolean trovata = chiavi.stream().anyMatch(k -> k.contains(path));
+			org.junit.Assert.assertTrue("Path risolto '"+path+"' non presente tra le chiavi della cache dei keystore: "+chiavi, trovata);
+		}
+		for (String chiave : chiavi) {
+			org.junit.Assert.assertFalse("Chiave della cache dei keystore con un template non risolto: "+chiave, chiave.contains("${") || chiave.contains("?{"));
+		}
+	}
+
+	// *** Verifica dei certificati e della connettività (operazioni JMX utilizzate dalla console e dagli allarmi) ***
+
+	public static final String JMX_CONFIGURAZIONE_PDD = "ConfigurazionePdD";
+	public static final String JMX_ACCESSO_REGISTRO_SERVIZI = "AccessoRegistroServizi";
+	/** soglia (giorni) di warning per la scadenza dei certificati */
+	public static final String SOGLIA_WARNING_GIORNI = "1";
+
+	/** Invoca l'operazione JMX indicata; i parametri vengono passati, nell'ordine, come paramValue, paramValue2, ... */
+	public static String invokeJmx(String resourceName, String methodName, String ... params) throws UtilsException {
+		Map<String,String> queryParams = new java.util.LinkedHashMap<>();
+		queryParams.put("resourceName", resourceName);
+		queryParams.put("methodName", methodName);
+		for (int i = 0; i < params.length; i++) {
+			queryParams.put(i==0 ? "paramValue" : "paramValue"+(i+1), params[i]);
+		}
+		String jmxUrl = buildUrl(queryParams, System.getProperty("govway_base_path") + "/check");
+		return new String(HttpUtilities.getHTTPResponse(jmxUrl, System.getProperty("jmx_username"), System.getProperty("jmx_password")).getContent());
+	}
+	/** Esito della verifica dei certificati (checkCertificati*) su un oggetto identificato dal nome (policy) o dall'id */
+	public static String checkCertificati(String resourceName, String methodName, String id) throws UtilsException {
+		return invokeJmx(resourceName, methodName, id, SOGLIA_WARNING_GIORNI);
+	}
+	public static void verifyCheckOk(String esito) {
+		org.junit.Assert.assertTrue("Esito atteso OK: "+esito, esito!=null && esito.startsWith("OK"));
+	}
+	/** Keystore con valori definiti tramite parti dinamiche: non verificabile, segnalato come warning */
+	public static void verifyCheckDinamico(String esito, String valoreAtteso) {
+		org.junit.Assert.assertTrue("Esito atteso WARN: "+esito, esito!=null && esito.startsWith("WARN"));
+		org.junit.Assert.assertTrue("Esito: "+esito, esito.contains("contiene parti dinamiche risolte a runtime: la verifica non è effettuabile"));
+		if(valoreAtteso!=null) {
+			org.junit.Assert.assertTrue("Valore '"+valoreAtteso+"' non presente nell'esito: "+esito, esito.contains(valoreAtteso));
+		}
+	}
+	public static void verifyConnettivitaOk(String esito) {
+		org.junit.Assert.assertTrue("Esito: "+esito, esito!=null && esito.contains("Operazione effettuata con successo"));
+	}
+	public static void verifyConnettivitaDinamica(String esito, String valoreAtteso) {
+		org.junit.Assert.assertTrue("Esito: "+esito, esito!=null && esito.contains("contiene parti dinamiche risolte a runtime: la verifica della connettività non è effettuabile"));
+		if(valoreAtteso!=null) {
+			org.junit.Assert.assertTrue("Valore '"+valoreAtteso+"' non presente nell'esito: "+esito, esito.contains(valoreAtteso));
+		}
+	}
+
+	/** Identificativo del connettore di un applicativo erogatore */
+	public static String readIdConnettoreApplicativo(String nomeApplicativo) {
+		return ConfigLoader.getDbUtils().readValue("select id_connettore_inv from servizi_applicativi where nome = ?", Long.class, nomeApplicativo).toString();
+	}
+	/** Identificativo del connettore del fruitore 'SoggettoInternoTestFruitore' dell'API indicata */
+	public static String readIdConnettoreFruitore(String nomeServizio) {
+		return ConfigLoader.getDbUtils().readValue("select f.id_connettore from servizi_fruitori f, servizi s, soggetti sog where f.id_servizio = s.id and f.id_soggetto = sog.id and s.nome_servizio = ? and sog.nome_soggetto = ?",
+				Long.class, nomeServizio, "SoggettoInternoTestFruitore").toString();
+	}
+	/** Identificativo dell'API (accordo di servizio parte specifica) */
+	public static String readIdServizio(String nomeServizio) {
+		return ConfigLoader.getDbUtils().readValue("select id from servizi where nome_servizio = ?", Long.class, nomeServizio).toString();
+	}
+	/** Identificativo del fruitore 'SoggettoInternoTestFruitore' dell'API indicata */
+	public static String readIdFruitore(String nomeServizio) {
+		return ConfigLoader.getDbUtils().readValue("select f.id from servizi_fruitori f, servizi s, soggetti sog where f.id_servizio = s.id and f.id_soggetto = sog.id and s.nome_servizio = ? and sog.nome_soggetto = ?",
+				Long.class, nomeServizio, "SoggettoInternoTestFruitore").toString();
+	}
+
 	public static void resetAllCache(Logger log) {
 		
 		List<String> resource = new ArrayList<>();

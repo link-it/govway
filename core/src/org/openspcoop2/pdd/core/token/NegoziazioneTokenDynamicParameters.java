@@ -81,6 +81,9 @@ public class NegoziazioneTokenDynamicParameters extends AbstractDynamicParameter
 	private PolicyNegoziazioneToken policyNegoziazioneToken;
 	
 	private String endpoint;
+	/** path risolti dei keystore della policy, valorizzati solo se definiti con parti dinamiche */
+	private String signatureKeystore;
+	private String dpopKeystore;
 	private String basicUsername;
 	private String basicPassword;
 	private String bearerToken;
@@ -164,6 +167,12 @@ public class NegoziazioneTokenDynamicParameters extends AbstractDynamicParameter
 	private static boolean fruizioneCacheKey;
 	private static boolean dpopKeystoreFruizioneCacheKey;
 
+	// keystore della policy (firma del JWT e della prova DPoP) definiti con parti dinamiche
+	public static final String CACHE_KEY_SIGNATURE_KEYSTORE = "signatureKeystore";
+	public static final String CACHE_KEY_DPOP_KEYSTORE = "dpopKeystore";
+	private static boolean signatureKeystoreCacheKey;
+	private static boolean dpopKeystoreCacheKey;
+
 	// AWS Signature V4: per ogni campo dinamico della policy, se concorre alla chiave della cache
 	private static Map<String, Boolean> awsCacheKey;
 	
@@ -204,6 +213,9 @@ public class NegoziazioneTokenDynamicParameters extends AbstractDynamicParameter
 
 			fruizioneCacheKey = op2Properties.isGestioneRetrieveTokenCacheKey(CostantiPdD.HEADER_INTEGRAZIONE_TOKEN_FORM_OUTBOUND_INTERFACE);
 			dpopKeystoreFruizioneCacheKey = op2Properties.isGestioneRetrieveTokenCacheKey(CostantiPdD.HEADER_INTEGRAZIONE_TOKEN_DPOP_KEYSTORE_OUTBOUND_INTERFACE);
+
+			signatureKeystoreCacheKey = op2Properties.isGestioneRetrieveTokenCacheKey(CACHE_KEY_SIGNATURE_KEYSTORE);
+			dpopKeystoreCacheKey = op2Properties.isGestioneRetrieveTokenCacheKey(CACHE_KEY_DPOP_KEYSTORE);
 
 			Map<String, Boolean> aws = new java.util.HashMap<>();
 			for (String name : Costanti.getPolicyRetrieveTokenAwsDynamicProperties()) {
@@ -265,6 +277,8 @@ public class NegoziazioneTokenDynamicParameters extends AbstractDynamicParameter
 		if(this.endpoint!=null && !"".equals(this.endpoint)) {
 			this.endpoint = DynamicUtils.convertDynamicPropertyValue("endpoint.gwt", this.endpoint, dynamicMap, pddContext);	
 		}
+		
+		initKeystoreDinamici(policyNegoziazioneToken, dynamicMap, pddContext);
 		
 		boolean basic = policyNegoziazioneToken.isBasicAuthentication();
 		if(basic) {
@@ -1036,8 +1050,38 @@ public class NegoziazioneTokenDynamicParameters extends AbstractDynamicParameter
 			}
 			sb.append("dpopKeystoreOutboundInterface:").append(getDPoPKeystoreCacheKeyValue(this.keystoreDPoPFruizioneModI));
 		}
+		appendKeystoreDinamici(sb, separator, cacheKey);
 
 		return sb.toString();
+	}
+	
+	/**
+	 * I keystore della policy definiti con parti dinamiche concorrono alla chiave della cache tramite il path risolto:
+	 * richieste che risolvono keystore diversi non condividono il token negoziato (con DPoP il token è legato alla chiave della prova).
+	 */
+	private void initKeystoreDinamici(PolicyNegoziazioneToken policyNegoziazioneToken, Map<String, Object> dynamicMap, PdDContext pddContext) throws DynamicException {
+		String file = policyNegoziazioneToken.getJwtSignKeystoreFile();
+		if(GestoreTokenNegoziazioneUtilities.isDynamicValue(file)) {
+			this.signatureKeystore = DynamicUtils.convertDynamicPropertyValue("signatureKeystore.gwt", file, dynamicMap, pddContext);
+		}
+		String fileDPoP = policyNegoziazioneToken.isDpop() ? policyNegoziazioneToken.getDpopSignKeystoreFile() : null;
+		if(GestoreTokenNegoziazioneUtilities.isDynamicValue(fileDPoP)) {
+			this.dpopKeystore = DynamicUtils.convertDynamicPropertyValue("dpopKeystore.gwt", fileDPoP, dynamicMap, pddContext);
+		}
+	}
+	private void appendKeystoreDinamici(StringBuilder sb, String separator, boolean cacheKey) {
+		if(this.signatureKeystore!=null && (!cacheKey || signatureKeystoreCacheKey)) {
+			if(sb.length()>0) {
+				sb.append(separator);
+			}
+			sb.append("signatureKeystore:").append(this.signatureKeystore);
+		}
+		if(this.dpopKeystore!=null && (!cacheKey || dpopKeystoreCacheKey)) {
+			if(sb.length()>0) {
+				sb.append(separator);
+			}
+			sb.append("dpopKeystore:").append(this.dpopKeystore);
+		}
 	}
 	
 	public Map<String, Object> getPdndAsyncClaims() {

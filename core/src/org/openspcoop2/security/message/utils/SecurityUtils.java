@@ -194,42 +194,127 @@ public class SecurityUtils {
 			return;
 		}
 		
-		String pathKeystore = readProperty(list, prefix+org.apache.wss4j.common.crypto.Merlin.KEYSTORE_FILE);
+		// Lo stesso flusso può contenere più configurazioni (es. verifica della firma e decifratura), ognuna identificata dal proprio
+		// riferimento (es. signaturePropRefId, decryptionPropRefId) e con il proprio keystore, alias e password: vengono lette separatamente,
+		// altrimenti il path di una configurazione verrebbe associato all'alias e alla password di un'altra e l'altro keystore non verrebbe verificato.
+		List<String> riferimenti = readRiferimentiMerlin(list, prefix);
+		if(riferimenti.isEmpty()) {
+			// configurazione senza riferimenti: un unico keystore
+			readKeystoreParamsMerlin(listKP, list, null, prefix);
+		}
+		else {
+			for (String riferimento : riferimenti) {
+				readKeystoreParamsMerlin(listKP, list, riferimento, prefix);
+			}
+		}
+	}
+	private static List<String> readRiferimentiMerlin(List<MessageSecurityFlowParameter> list, String prefix) {
+		List<String> riferimenti = new ArrayList<>();
+		for (MessageSecurityFlowParameter p : list) {
+			String nome = p.getNome();
+			if(nome==null) {
+				continue;
+			}
+			for (String separatore : new String[] {CostantiProprieta.KEY_PROPERTIES_CUSTOM_SEPARATOR, CostantiProprieta.KEY_PROPERTIES_DEFAULT_SEPARATOR}) {
+				int index = nome.indexOf(separatore);
+				if(index>0 && nome.substring(index+separatore.length()).startsWith(prefix)) {
+					String riferimento = nome.substring(0, index);
+					if(!riferimenti.contains(riferimento)) {
+						riferimenti.add(riferimento);
+					}
+					break;
+				}
+			}
+		}
+		return riferimenti;
+	}
+	private static void readKeystoreParamsMerlin(List<KeystoreParams> listKP, List<MessageSecurityFlowParameter> list, String riferimento, String prefix) {
+		
+		String pathKeystore = readProperty(list, riferimento, prefix+org.apache.wss4j.common.crypto.Merlin.KEYSTORE_FILE);
 		if(pathKeystore==null || StringUtils.isEmpty(pathKeystore)) {
-			pathKeystore = readProperty(list, prefix+org.apache.wss4j.common.crypto.Merlin.OLD_KEYSTORE_FILE);
+			pathKeystore = readProperty(list, riferimento, prefix+org.apache.wss4j.common.crypto.Merlin.OLD_KEYSTORE_FILE);
+		}
+		if(pathKeystore==null || StringUtils.isEmpty(pathKeystore)) {
+			return;
 		}
 		
-		if(pathKeystore!=null && StringUtils.isNotEmpty(pathKeystore)) {
-			readKeystoreParamsMerlin(listKP, list, prefix, pathKeystore);
-		}    
-	}
-	private static void readKeystoreParamsMerlin(List<KeystoreParams> listKP, List<MessageSecurityFlowParameter> list, String prefix, String pathKeystore) {
 		KeystoreParams kp = new KeystoreParams();
 		kp.setPath(pathKeystore);
 		
-		String keyStoreType = readProperty(list, prefix+org.apache.wss4j.common.crypto.Merlin.KEYSTORE_TYPE);
+		String keyStoreType = readProperty(list, riferimento, prefix+org.apache.wss4j.common.crypto.Merlin.KEYSTORE_TYPE);
 		if (keyStoreType == null) {
 			keyStoreType = KeyStore.getDefaultType();
 		}
 		kp.setType(keyStoreType);
-		kp.setPassword(readProperty(list, prefix+org.apache.wss4j.common.crypto.Merlin.KEYSTORE_PASSWORD));
+		kp.setPassword(readProperty(list, riferimento, prefix+org.apache.wss4j.common.crypto.Merlin.KEYSTORE_PASSWORD));
 		
-		String crlLocations = readProperty(list, prefix+org.apache.wss4j.common.crypto.Merlin.X509_CRL_FILE);
-		if (crlLocations == null || StringUtils.isEmpty(crlLocations)) {
+		String crlLocations = readProperty(list, riferimento, prefix+org.apache.wss4j.common.crypto.Merlin.X509_CRL_FILE);
+		if ((crlLocations == null || StringUtils.isEmpty(crlLocations)) && isRiferimentoFirma(riferimento)) {
 			crlLocations = readProperty(list, SecurityConstants.SIGNATURE_CRL);
 		}
 		kp.setCrls(crlLocations);
-		kp.setOcspPolicy(readProperty(list, SecurityConstants.SIGNATURE_OCSP));
+		if(isRiferimentoFirma(riferimento)) {
+			kp.setOcspPolicy(readProperty(list, SecurityConstants.SIGNATURE_OCSP));
+		}
 		
-		String keyStoreByokPolicy = readProperty(list, prefix+org.apache.wss4j.common.crypto.Merlin.KEYSTORE_FILE+MerlinProvider.SUFFIX_BYOK);
+		String keyStoreByokPolicy = readProperty(list, riferimento, prefix+org.apache.wss4j.common.crypto.Merlin.KEYSTORE_FILE+MerlinProvider.SUFFIX_BYOK);
 		if (keyStoreByokPolicy == null || StringUtils.isEmpty(keyStoreByokPolicy)) {
-			keyStoreByokPolicy = readProperty(list, prefix+org.apache.wss4j.common.crypto.Merlin.OLD_KEYSTORE_FILE+MerlinProvider.SUFFIX_BYOK);
+			keyStoreByokPolicy = readProperty(list, riferimento, prefix+org.apache.wss4j.common.crypto.Merlin.OLD_KEYSTORE_FILE+MerlinProvider.SUFFIX_BYOK);
 		}
 		kp.setByokPolicy(keyStoreByokPolicy);
 		
 		listKP.add(kp);
 		
-		readKeystoreAliasParamsMerlin(list, kp);
+		if(riferimento==null || !readKeystoreAliasParamsMerlin(list, riferimento, kp)) {
+			readKeystoreAliasParamsMerlin(list, kp);
+		}
+	}
+	/** Configurazioni relative alla firma (o alla sua verifica), alle quali si applicano la CRL e la policy OCSP della firma */
+	private static boolean isRiferimentoFirma(String riferimento) {
+		return riferimento==null || 
+				SecurityConstants.SIGNATURE_PROPERTY_REF_ID.equals(riferimento) || 
+				SecurityConstants.SIGNATURE_TRUSTSTORE_PROPERTY_REF_ID.equals(riferimento) ||
+				SecurityConstants.SIGNATURE_VERIFICATION_PROPERTY_REF_ID.equals(riferimento);
+	}
+	/**
+	 * Alias e password della configurazione indicata: keystore con chiave privata (firma, decifratura) o truststore (verifica della firma,
+	 * certificato del destinatario della cifratura). Restituisce false se il riferimento non è tra quelli gestiti.
+	 */
+	private static boolean readKeystoreAliasParamsMerlin(List<MessageSecurityFlowParameter> list, String riferimento, KeystoreParams kp) {
+		String alias = null;
+		String pwd = null;
+		if(SecurityConstants.SIGNATURE_PROPERTY_REF_ID.equals(riferimento)) {
+			alias = SecurityConstants.SIGNATURE_USER;
+			pwd = SecurityConstants.SIGNATURE_PASSWORD;
+		}
+		else if(SecurityConstants.SIGNATURE_TRUSTSTORE_PROPERTY_REF_ID.equals(riferimento) || SecurityConstants.SIGNATURE_VERIFICATION_PROPERTY_REF_ID.equals(riferimento)) {
+			alias = SecurityConstants.SIGNATURE_USER;
+		}
+		else if(SecurityConstants.ENCRYPTION_PROPERTY_REF_ID.equals(riferimento)) {
+			alias = SecurityConstants.ENCRYPTION_USER;
+			pwd = SecurityConstants.ENCRYPTION_PASSWORD;
+		}
+		else if(SecurityConstants.ENCRYPTION_TRUSTSTORE_PROPERTY_REF_ID.equals(riferimento)) {
+			alias = SecurityConstants.ENCRYPTION_USER;
+		}
+		else if(SecurityConstants.DECRYPTION_PROPERTY_REF_ID.equals(riferimento)) {
+			alias = SecurityConstants.DECRYPTION_USER;
+			pwd = SecurityConstants.DECRYPTION_PASSWORD;
+		}
+		else if(SecurityConstants.DECRYPTION_TRUSTSTORE_PROPERTY_REF_ID.equals(riferimento)) {
+			alias = SecurityConstants.DECRYPTION_USER;
+		}
+		else {
+			return false;
+		}
+		String valoreAlias = readProperty(list, alias);
+		if(valoreAlias!=null && StringUtils.isNotEmpty(valoreAlias)) {
+			kp.setKeyAlias(valoreAlias);
+		}
+		if(pwd!=null) {
+			kp.setKeyPassword(readProperty(list, pwd));
+		}
+		return true;
 	}
 	private static void readKeystoreAliasParamsMerlin(List<MessageSecurityFlowParameter> list, KeystoreParams kp) {
 		if(readKeystoreSignatureAliasParamsMerlin(list,  kp)) {
@@ -329,6 +414,22 @@ public class SecurityUtils {
 						return messageSecurityFlowParameter.getValore();
 					}
 					return null;
+				}
+			}
+		}
+		return null;
+	}
+	/** Proprietà della configurazione indicata (riferimento + separatore + nome); senza riferimento come readProperty(list, name) */
+	private static String readProperty(List<MessageSecurityFlowParameter> list, String riferimento, String name) {
+		if(riferimento==null) {
+			return readProperty(list, name);
+		}
+		if(list!=null) {
+			for (MessageSecurityFlowParameter p : list) {
+				if(p.getNome()!=null && 
+						(p.getNome().equals(riferimento+CostantiProprieta.KEY_PROPERTIES_CUSTOM_SEPARATOR+name) || p.getNome().equals(riferimento+CostantiProprieta.KEY_PROPERTIES_DEFAULT_SEPARATOR+name)) &&
+						p.getValore()!=null && StringUtils.isNotEmpty(p.getValore())) {
+					return p.getValore();
 				}
 			}
 		}

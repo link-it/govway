@@ -389,6 +389,47 @@ public class CertificateUtils {
 
 	}
 	
+	/**
+	 * Path (o elenco di CRL) con parti dinamiche, risolte a runtime per ogni richiesta (es. ${header:NOME}):
+	 * il keystore non può essere verificato al di fuori di una richiesta.
+	 */
+	public static boolean isDynamicPath(String path) {
+		return path!=null && (path.contains("${") || path.contains("?{"));
+	}
+	/** Primo valore contenente parti dinamiche; null se nessuno */
+	private static String firstDynamic(String ... valori) {
+		for (String v : valori) {
+			if(isDynamicPath(v)) {
+				return v;
+			}
+		}
+		return null;
+	}
+	/**
+	 * Esito della verifica se uno dei valori (path, tipo, alias, algoritmi, ...) o delle password del keystore contiene parti dinamiche;
+	 * null se nessuno ne contiene. Il valore delle password non viene riportato.
+	 */
+	private static CertificateCheck checkDynamic(String[] valori, String ... password) {
+		String dinamico = firstDynamic(valori);
+		if(dinamico!=null) {
+			return checkDynamicPath(dinamico);
+		}
+		if(firstDynamic(password)!=null) {
+			return newCheckDynamic("password", "La password contiene parti dinamiche risolte a runtime: la verifica non è effettuabile");
+		}
+		return null;
+	}
+	/** Esito della verifica di un keystore con un valore contenente parti dinamiche: segnalato come warning, non come errore */
+	public static CertificateCheck checkDynamicPath(String valore) {
+		return newCheckDynamic(valore, "Il valore '"+valore+"' contiene parti dinamiche risolte a runtime: la verifica non è effettuabile");
+	}
+	private static CertificateCheck newCheckDynamic(String identita, String msg) {
+		CertificateCheck esito = new CertificateCheck();
+		esito.addWarning(identita, msg, null);
+		esito.setStatoCheck(StatoCheck.WARN);
+		return esito;
+	}
+	
 	public static CertificateCheck checkTrustStore(String trustStore, boolean classpathSupported, String type, String password, String trustStoreCrls, String ocspPolicy,
 			int sogliaWarningGiorni, 
 			boolean addCertificateDetails, String separator, String newLine,
@@ -402,6 +443,10 @@ public class CertificateUtils {
 			int sogliaWarningGiorni, 
 			boolean addCertificateDetails, String separator, String newLine,
 			Logger log) throws UtilsException{
+		CertificateCheck checkDinamico = checkDynamic(new String[] {trustStore, type, trustStoreCrls, ocspPolicy, certAlias}, password);
+		if(checkDinamico!=null) {
+			return checkDinamico;
+		}
 		
 		boolean hsm = HSMUtils.isKeystoreHSM(type);
 		byte [] keystoreBytes = null;
@@ -465,6 +510,10 @@ public class CertificateUtils {
 			int sogliaWarningGiorni, 
 			boolean addCertificateDetails, String separator, String newLine,
 			Logger log) throws UtilsException{
+		CertificateCheck checkDinamico = checkDynamic(new String[] {type, trustStoreCrls, ocspPolicy}, password);
+		if(checkDinamico!=null) {
+			return checkDinamico;
+		}
 		return checkStore(false, null, null, 
 				trustStoreCrls, ocspPolicy, null,
 				trustStorePath!=null ? trustStorePath : CostantiLabel.STORE_CARICATO_BASEDATI, trustStore, type, password, 
@@ -477,6 +526,10 @@ public class CertificateUtils {
 			int sogliaWarningGiorni, 
 			boolean addCertificateDetails, String separator, String newLine,
 			Logger log) throws UtilsException{
+		CertificateCheck checkDinamico = checkDynamic(new String[] {type, trustStoreCrls, ocspPolicy, alias}, password);
+		if(checkDinamico!=null) {
+			return checkDinamico;
+		}
 		return checkStore(false, alias, null, 
 				trustStoreCrls, ocspPolicy, null,
 				trustStorePath!=null ? trustStorePath : CostantiLabel.STORE_CARICATO_BASEDATI, trustStore, type, password, 
@@ -489,6 +542,10 @@ public class CertificateUtils {
 			int sogliaWarningGiorni, 
 			boolean addCertificateDetails, String separator, String newLine,
 			Logger log) throws UtilsException{
+		CertificateCheck checkDinamico = checkDynamic(new String[] {keyStore, type, aliasKey}, password, passwordKey);
+		if(checkDinamico!=null) {
+			return checkDinamico;
+		}
 		boolean hsm = HSMUtils.isKeystoreHSM(type);
 		byte [] keystoreBytes = null;
 		if(!hsm) {
@@ -552,6 +609,10 @@ public class CertificateUtils {
 			int sogliaWarningGiorni, 
 			boolean addCertificateDetails, String separator, String newLine,
 			Logger log) throws UtilsException{
+		CertificateCheck checkDinamico = checkDynamic(new String[] {type, aliasKey}, password, passwordKey);
+		if(checkDinamico!=null) {
+			return checkDinamico;
+		}
 		return checkStore(true, aliasKey, passwordKey, 
 				null, null, byokUnwrapManager,
 				keyStorePath!=null ? keyStorePath : CostantiLabel.STORE_CARICATO_BASEDATI, keyStore, type, password, 
@@ -989,6 +1050,10 @@ public class CertificateUtils {
 	}
 	public static CertificateCheck checkKeyPair(boolean classpathSupported, String privateKey, String publicKey, String passwordKey, String algorithm, IBYOKUnwrapManager byokUnwrapManager,
 			boolean addCertificateDetails, String separator, String newLine) throws UtilsException{
+		CertificateCheck checkDinamico = checkDynamic(new String[] {privateKey, publicKey, algorithm}, passwordKey);
+		if(checkDinamico!=null) {
+			return checkDinamico;
+		}
 		return checkKeyPairEngine(true,
 				classpathSupported, privateKey, publicKey, passwordKey, algorithm, byokUnwrapManager,
 				addCertificateDetails, separator, newLine);
@@ -1035,6 +1100,10 @@ public class CertificateUtils {
 	}
 	public static CertificateCheck checkPublicKey(boolean classpathSupported, String publicKey, String algorithm,
 			boolean addCertificateDetails, String separator, String newLine) throws UtilsException{
+		CertificateCheck checkDinamico = checkDynamic(new String[] {publicKey, algorithm});
+		if(checkDinamico!=null) {
+			return checkDinamico;
+		}
 		return checkKeyPairEngine(false,
 				classpathSupported, null, publicKey, null, algorithm, null,
 				addCertificateDetails, separator, newLine);
@@ -1245,6 +1314,10 @@ public class CertificateUtils {
 	
 	public static CertificateCheck checkKeystoreJWKs(boolean classpathSupported, String jwksPath, String keyAlias, IBYOKUnwrapManager byokUnwrapManager, 
 			boolean addCertificateDetails, String separator, String newLine) throws UtilsException{
+		CertificateCheck checkDinamico = checkDynamic(new String[] {jwksPath, keyAlias});
+		if(checkDinamico!=null) {
+			return checkDinamico;
+		}
 		return checkJWKsEngine(true,
 				classpathSupported, jwksPath, keyAlias,
 				byokUnwrapManager,
@@ -1265,6 +1338,10 @@ public class CertificateUtils {
 	}
 	public static CertificateCheck checkTruststoreJWKs(boolean classpathSupported, String jwksPath, String keyAlias, 
 			boolean addCertificateDetails, String separator, String newLine) throws UtilsException{
+		CertificateCheck checkDinamico = checkDynamic(new String[] {jwksPath, keyAlias});
+		if(checkDinamico!=null) {
+			return checkDinamico;
+		}
 		return checkJWKsEngine(false,
 				classpathSupported, jwksPath, keyAlias, null,
 				addCertificateDetails, separator, newLine);

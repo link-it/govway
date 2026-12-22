@@ -562,6 +562,11 @@ public class ConnettoreHTTPSUtils {
 				if(!consoleHelper.isShowGestioneWorkflowStatoDocumenti() || !StatiAccordo.finale.toString().equals(stato)){
 					de.setType(DataElementType.TEXT_AREA);
 					de.setRequired(true);	
+					// il path può contenere parti dinamiche, risolte per ogni richiesta
+					DataElementInfo dInfoPath = new DataElementInfo(ConnettoriCostanti.LABEL_PARAMETRO_CONNETTORE_HTTPS_TRUST_STORE_LOCATION);
+					dInfoPath.setHeaderBody(DynamicHelperCostanti.LABEL_CONFIGURAZIONE_INFO_TRASPORTO);
+					dInfoPath.setListBody(DynamicHelperCostanti.getLABEL_CONFIGURAZIONE_INFO_CONNETTORE_VALORI(modi, fruizione, forceNoSec));
+					de.setInfo(dInfoPath);
 				}else{
 					de.setType(DataElementType.TEXT_AREA_NO_EDIT);
 				}
@@ -837,6 +842,11 @@ public class ConnettoreHTTPSUtils {
 				if(!consoleHelper.isShowGestioneWorkflowStatoDocumenti() || !StatiAccordo.finale.toString().equals(stato)){
 					de.setType(DataElementType.TEXT_AREA);
 					de.setRequired(true);	
+					// il path può contenere parti dinamiche, risolte per ogni richiesta
+					DataElementInfo dInfoPath = new DataElementInfo(ConnettoriCostanti.LABEL_PARAMETRO_CONNETTORE_HTTPS_KEY_STORE_LOCATION);
+					dInfoPath.setHeaderBody(DynamicHelperCostanti.LABEL_CONFIGURAZIONE_INFO_TRASPORTO);
+					dInfoPath.setListBody(DynamicHelperCostanti.getLABEL_CONFIGURAZIONE_INFO_CONNETTORE_VALORI(modi, fruizione, forceNoSec));
+					de.setInfo(dInfoPath);
 				}else{
 					de.setType(DataElementType.TEXT_AREA_NO_EDIT);
 				}

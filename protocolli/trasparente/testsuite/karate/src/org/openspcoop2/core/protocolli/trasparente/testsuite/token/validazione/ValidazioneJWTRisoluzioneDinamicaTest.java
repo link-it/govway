@@ -19,7 +19,6 @@
  */
 package org.openspcoop2.core.protocolli.trasparente.testsuite.token.validazione;
 
-import static org.junit.Assert.assertTrue;
 import static org.openspcoop2.core.protocolli.trasparente.testsuite.token.validazione.RisoluzioneDinamicaUtils.*;
 
 import java.io.File;
@@ -30,7 +29,6 @@ import org.junit.Before;
 import org.junit.Test;
 import org.openspcoop2.core.protocolli.trasparente.testsuite.ConfigLoader;
 import org.openspcoop2.protocol.sdk.constants.EsitoTransazioneName;
-import org.openspcoop2.utils.transport.http.HttpResponse;
 
 /**
  * Validazione JWT (JWS e JWE) con i campi del keystore, della connessione https e dei timeout

@@ -529,6 +529,7 @@ public abstract class ConnettoreBaseHTTP extends ConnettoreBaseWithResponse {
 	protected void setSSLContext() throws ConnettoreException{
 		if(this.connettoreHttps){
 			this.sslContextProperties = ConnettoreHTTPSProperties.readProperties(this.properties);
+			resolveDynamicSSLContext();
 		}
 		else {
 			String location = this.properties.get(CostantiConnettori.CONNETTORE_LOCATION);
@@ -572,6 +573,46 @@ public abstract class ConnettoreBaseHTTP extends ConnettoreBaseWithResponse {
 		
 		this.setSecureRandomSSLContext();
 	}
+	/**
+	 * I keystore e il truststore del connettore https possono essere definiti con parti dinamiche: vengono risolti per la richiesta corrente.
+	 * La configurazione SSL viene letta dalle proprietà del connettore ad ogni richiesta e quindi non è condivisa con le altre richieste.
+	 */
+	private void resolveDynamicSSLContext() throws ConnettoreException {
+		SSLConfig c = this.sslContextProperties;
+		if(c==null) {
+			return;
+		}
+		List<SSLConfigValue> valori = List.of(
+				new SSLConfigValue(CostantiConnettori.CONNETTORE_HTTPS_TRUST_STORE_LOCATION, c::getTrustStoreLocation, c::setTrustStoreLocation),
+				new SSLConfigValue(CostantiConnettori.CONNETTORE_HTTPS_TRUST_STORE_TYPE, c::getTrustStoreType, c::setTrustStoreType),
+				new SSLConfigValue(CostantiConnettori.CONNETTORE_HTTPS_TRUST_STORE_PASSWORD, c::getTrustStorePassword, c::setTrustStorePassword),
+				new SSLConfigValue(CostantiConnettori.CONNETTORE_HTTPS_TRUST_MANAGEMENT_ALGORITHM, c::getTrustManagementAlgorithm, c::setTrustManagementAlgorithm),
+				new SSLConfigValue(CostantiConnettori.CONNETTORE_HTTPS_TRUST_STORE_CRLS, c::getTrustStoreCRLsLocation, c::setTrustStoreCRLsLocation),
+				new SSLConfigValue(CostantiConnettori.CONNETTORE_HTTPS_TRUST_STORE_OCSP_POLICY, c::getTrustStoreOCSPPolicy, c::setTrustStoreOCSPPolicy),
+				new SSLConfigValue(CostantiConnettori.CONNETTORE_HTTPS_KEY_STORE_LOCATION, c::getKeyStoreLocation, c::setKeyStoreLocation),
+				new SSLConfigValue(CostantiConnettori.CONNETTORE_HTTPS_KEY_STORE_TYPE, c::getKeyStoreType, c::setKeyStoreType),
+				new SSLConfigValue(CostantiConnettori.CONNETTORE_HTTPS_KEY_STORE_PASSWORD, c::getKeyStorePassword, c::setKeyStorePassword),
+				new SSLConfigValue(CostantiConnettori.CONNETTORE_HTTPS_KEY_ALIAS, c::getKeyAlias, c::setKeyAlias),
+				new SSLConfigValue(CostantiConnettori.CONNETTORE_HTTPS_KEY_PASSWORD, c::getKeyPassword, c::setKeyPassword),
+				new SSLConfigValue(CostantiConnettori.CONNETTORE_HTTPS_KEY_MANAGEMENT_ALGORITHM, c::getKeyManagementAlgorithm, c::setKeyManagementAlgorithm));
+		Map<String,Object> dynamicMapSSL = null;
+		for (SSLConfigValue valore : valori) {
+			String v = valore.getter().get();
+			if(v!=null && v.contains("{") && v.contains("}")) {
+				if(dynamicMapSSL==null) {
+					dynamicMapSSL = this.dynamicMap!=null ? this.dynamicMap :
+						DynamicMapBuilderUtils.buildDynamicMap(this.busta, this.requestInfo, this.getPddContext(), this.logger!=null ? this.logger.getLogger() : null);
+				}
+				try {
+					valore.setter().accept(DynamicUtils.convertDynamicPropertyValue(valore.nome(), v, dynamicMapSSL, this.getPddContext()));
+				}catch(Exception e) {
+					throw new ConnettoreException("Risoluzione della proprietà '"+valore.nome()+"' del connettore https non riuscita: "+e.getMessage(),e);
+				}
+			}
+		}
+	}
+	private record SSLConfigValue(String nome, java.util.function.Supplier<String> getter, java.util.function.Consumer<String> setter) {}
+	
 	private void setSecureRandomSSLContext() {
 		if(this.sslContextProperties!=null &&
 				!this.sslContextProperties.isSecureRandomSet() &&

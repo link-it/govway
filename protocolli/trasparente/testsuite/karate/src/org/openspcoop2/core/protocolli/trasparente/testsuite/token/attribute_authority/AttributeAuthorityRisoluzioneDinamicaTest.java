@@ -83,17 +83,33 @@ public class AttributeAuthorityRisoluzioneDinamicaTest extends ConfigLoader {
 		attributeAuthority("aa-proxy", SOGGETTO1);
 	}
 
+	// *** Truststore della chiamata https all'Attribute Authority (connettore) ***
+
+	@Test
+	public void httpsTruststore() throws Exception {
+		java.io.File a = copy(TRUSTSTORE_SSL);
+		java.io.File b = copy(TRUSTSTORE_SSL);
+		verifyOk(invoke("aa-https", https(a.getAbsolutePath())), null);
+		verifyOk(invoke("aa-https", https(b.getAbsolutePath())), null);
+		verifyKo(invoke("aa-https", https(pathInesistente(".jks"))), 403, EsitoTransazioneName.ERRORE_AUTORIZZAZIONE, "Recupero attributi dall'Authority");
+		org.openspcoop2.core.protocolli.trasparente.testsuite.Utils.verifyKeystoreCacheResolved(java.util.List.of(a.getAbsolutePath(), b.getAbsolutePath()));
+	}
+	private static java.util.Map<String, String> https(String truststore) throws Exception {
+		return headers(HDR_AA_RESPONSE, risposta(jws(EROGATORE, attributi())), HDR_KEYSTORE, jwks(EROGATORE).getAbsolutePath(),
+				HDR_SSL_LOCATION, truststore, HDR_SSL_PS, TRUSTSTORE_SSL_PS, HDR_SSL_TYPE, JKS);
+	}
+
 	/** Risposta dell'attribute authority firmata con la chiave indicata, validata con il JWKSet della stessa chiave */
 	private static void attributeAuthority(String azione, Chiave chiave) throws Exception {
 		verifyOk(invoke(azione, headers(HDR_AA_RESPONSE, risposta(jws(chiave, attributi())), HDR_KEYSTORE, jwks(chiave).getAbsolutePath())), null);
 	}
 	/** Attributi a1 e a2 verificati dall'autorizzazione per contenuti della porta */
-	private static String attributi() {
+	static String attributi() {
 		long now = System.currentTimeMillis()/1000;
 		return "{\"iss\":\"rd-aa\",\"a1\":\"v1\",\"a2\":\"v2\",\"iat\":"+now+",\"exp\":"+(now+3600)+",\"jti\":\""+java.util.UUID.randomUUID().toString()+"\"}";
 	}
 	/** File contenente la risposta restituita dal servizio dell'attribute authority */
-	private static String risposta(String jws) throws Exception {
+	static String risposta(String jws) throws Exception {
 		return newFile(".jwt", jws).getAbsolutePath();
 	}
 

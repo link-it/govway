@@ -75,6 +75,7 @@ import org.openspcoop2.pdd.core.token.parser.Claims;
 import org.openspcoop2.pdd.core.token.parser.ClaimsNegoziazione;
 import org.openspcoop2.pdd.core.token.parser.INegoziazioneTokenParser;
 import org.openspcoop2.protocol.sdk.Busta;
+import org.openspcoop2.protocol.sdk.Context;
 import org.openspcoop2.protocol.sdk.IProtocolFactory;
 import org.openspcoop2.protocol.sdk.state.IState;
 import org.openspcoop2.protocol.sdk.state.RequestInfo;
@@ -1074,6 +1075,38 @@ public class GestoreTokenNegoziazioneUtilities {
 		}
 	}
 	
+	/**
+	 * Il keystore della policy (firma del JWT o della prova DPoP) può essere definito con parti dinamiche:
+	 * i parametri vengono risolti per la richiesta corrente (l'oggetto KeystoreParams viene creato ad ogni lettura e non è condiviso).
+	 */
+	public static void resolveDynamicKeystoreParams(KeystoreParams kp, Busta busta, RequestInfo requestInfo, Context context, Logger log) throws TokenException {
+		if(kp==null) {
+			return;
+		}
+		List<KeystoreParam> valori = List.of(
+				new KeystoreParam("path", kp::getPath, kp::setPath),
+				new KeystoreParam("keyPairPublicKeyPath", kp::getKeyPairPublicKeyPath, kp::setKeyPairPublicKeyPath),
+				new KeystoreParam("type", kp::getType, kp::setType),
+				new KeystoreParam("password", kp::getPassword, kp::setPassword),
+				new KeystoreParam("keyAlias", kp::getKeyAlias, kp::setKeyAlias),
+				new KeystoreParam("keyPassword", kp::getKeyPassword, kp::setKeyPassword),
+				new KeystoreParam("keyPairAlgorithm", kp::getKeyPairAlgorithm, kp::setKeyPairAlgorithm));
+		Map<String, Object> dynamicMap = null;
+		for (KeystoreParam valore : valori) {
+			String v = valore.getter().get();
+			if(isDynamicValue(v)) {
+				if(dynamicMap==null) {
+					dynamicMap = TokenUtilities.buildDynamicMap(busta, requestInfo, context, log);
+				}
+				valore.setter().accept(TokenUtilities.convertDynamicPropertyValue(v, valore.nome(), dynamicMap, context));
+			}
+		}
+	}
+	static boolean isDynamicValue(String v) {
+		return v!=null && v.contains("{") && v.contains("}");
+	}
+	private record KeystoreParam(String nome, java.util.function.Supplier<String> getter, java.util.function.Consumer<String> setter) {}
+	
 	public static KeystoreParams readKeystoreParams(PolicyNegoziazioneToken policyNegoziazioneToken) throws TokenException {
 		
 		KeystoreParams kp = new KeystoreParams();
@@ -1278,6 +1311,7 @@ public class GestoreTokenNegoziazioneUtilities {
 			}
 			else {
 				KeystoreParams kp = readKeystoreParams(policyNegoziazioneToken);
+				resolveDynamicKeystoreParams(kp, busta, requestInfo, dynamicParameters.getPddContext(), log);
 
 				String keystoreType = kp.getType();	
 				String keystoreFile = kp.getPath();
@@ -1705,6 +1739,7 @@ public class GestoreTokenNegoziazioneUtilities {
 		else {
 			// Use keystore from negotiation policy
 			KeystoreParams kp = readDPoPKeystoreParams(policyNegoziazioneToken);
+			resolveDynamicKeystoreParams(kp, busta, requestInfo, (dynamicParameters != null) ? dynamicParameters.getPddContext() : params.getPddContext(), log);
 
 			String keystoreType = kp.getType();
 			String keystoreFile = kp.getPath();

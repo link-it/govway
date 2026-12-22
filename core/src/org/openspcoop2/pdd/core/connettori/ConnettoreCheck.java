@@ -813,6 +813,22 @@ public class ConnettoreCheck {
 		}
 	}
 		
+	/** I keystore definiti con parti dinamiche vengono risolti solo durante una richiesta: al di fuori di essa la connettività non è verificabile */
+	private static void checkDynamicSSLPaths(SSLConfig sslConfig) throws ConnettoreException {
+		for (String valore : new String[] {sslConfig.getTrustStoreLocation(), sslConfig.getTrustStoreType(), sslConfig.getTrustStoreCRLsLocation(), 
+				sslConfig.getTrustStoreOCSPPolicy(), sslConfig.getTrustManagementAlgorithm(),
+				sslConfig.getKeyStoreLocation(), sslConfig.getKeyStoreType(), sslConfig.getKeyAlias(), sslConfig.getKeyManagementAlgorithm()}) {
+			if(org.openspcoop2.protocol.registry.CertificateUtils.isDynamicPath(valore)) {
+				throw new ConnettoreException("Il valore '"+valore+"' contiene parti dinamiche risolte a runtime: la verifica della connettività non è effettuabile");
+			}
+		}
+		for (String ps : new String[] {sslConfig.getTrustStorePassword(), sslConfig.getKeyStorePassword(), sslConfig.getKeyPassword()}) {
+			if(org.openspcoop2.protocol.registry.CertificateUtils.isDynamicPath(ps)) {
+				throw new ConnettoreException("La password contiene parti dinamiche risolte a runtime: la verifica della connettività non è effettuabile");
+			}
+		}
+	}
+	
 	private static void checkHTTPEngine(TipiConnettore tipoConnettore, Connettore connettore, Logger log) throws ConnettoreException, UtilsException, MalformedURLException {
 		
 		SSLConfig sslContextProperties = null;
@@ -822,6 +838,7 @@ public class ConnettoreCheck {
 		
 		if(TipiConnettore.HTTPS.equals(tipoConnettore)){
 			sslContextProperties = ConnettoreHTTPSProperties.readProperties(properties);
+			checkDynamicSSLPaths(sslContextProperties);
 			dynamicMap = DynamicMapBuilderUtils.buildDynamicMap(null, null, null, 
 					log);
 			sslContextProperties.setDynamicMap(dynamicMap);

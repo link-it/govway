@@ -535,6 +535,8 @@ public class ModIImbustamento {
 							PolicyNegoziazioneToken pnt = ImbustamentoUtils.readPolicyNegoziazioneToken(this.log, state, idSoggettoMittente, idServizio, azione, requestInfo, sbRequired);
 							if(pnt!=null) {
 								tokenPolicyKeystore = ImbustamentoUtils.readKeystoreParams(this.log, pnt, sbRequired);
+								// il keystore della token policy può essere definito con parti dinamiche, risolte per la richiesta corrente
+								resolveDynamicKeystoreParams(tokenPolicyKeystore, busta, requestInfo, context);
 								if(sbRequired.length()<=0) {
 									tokenPolicyClientId = ImbustamentoUtils.readClientId(this.log, pnt, sbRequired);
 								}
@@ -1073,6 +1075,14 @@ public class ModIImbustamento {
 		return msg;
 	}
 
+	private void resolveDynamicKeystoreParams(KeystoreParams kp, Busta busta, RequestInfo requestInfo, Context context) throws ProtocolException {
+		try {
+			org.openspcoop2.pdd.core.token.GestoreTokenNegoziazioneUtilities.resolveDynamicKeystoreParams(kp, busta, requestInfo, context, this.log);
+		}catch(Exception e) {
+			throw new ProtocolException(e.getMessage(),e);
+		}
+	}
+	
 	private boolean isPseudonymizationEnabled(Context context) throws ProtocolException {
 		// Ottiene le protocol properties dal context
 		List<ProtocolProperty> eServiceProperties = SignalHubUtils.obtainSignalHubProtocolProperty(context);

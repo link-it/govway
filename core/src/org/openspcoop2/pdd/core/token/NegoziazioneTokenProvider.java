@@ -918,7 +918,12 @@ public class NegoziazioneTokenProvider implements IProvider {
 			Costanti.ID_RETRIEVE_HTTP_CONTENT_TYPE.equals(id) ||
 			Costanti.ID_RETRIEVE_HTTP_HEADERS.equals(id) ||
 			Costanti.ID_RETRIEVE_HTTP_TEMPLATE_PAYLOAD.equals(id) ||
-			Costanti.isIdRetrieveAwsDynamicItem(id);
+			Costanti.isIdRetrieveAwsDynamicItem(id) ||
+			// path dei keystore che possono contenere parti dinamiche
+			Costanti.ID_NEGOZIAZIONE_JWT_KEYSTORE_FILE.equals(id) ||
+			Costanti.ID_NEGOZIAZIONE_DPOP_KEYSTORE_FILE.equals(id) ||
+			Costanti.ID_HTTPS_TRUSTSTORE_FILE.equals(id) ||
+			Costanti.ID_HTTPS_KEYSTORE_FILE.equals(id);
 	}
 	@Override
 	public ProviderInfo getProviderInfo(String id) throws ProviderException{

@@ -1,5 +1,17 @@
 2026-12-22  Andrea Poli <apoli@link.it>
 
+	* [GovWayCore, GovWayConsole, ProtocolloModIPA]
+	Risolto Bug #1879
+	I path dei keystore e del truststore dei connettori https e dei keystore di firma e DPoP delle token policy di negoziazione
+	non ammettevano parti dinamiche: vengono adesso risolte per ogni richiesta, anche nelle chiamate https di negoziazione e verso le Attribute Authority,
+	e i path risolti dei keystore di negoziazione concorrono alla chiave della cache dei token
+	(proprietà 'org.openspcoop2.pdd.retrieveToken.cacheKey.signatureKeystore' e 'dpopKeystore').
+	Nella console i campi Path ne riportano l'elenco; la verifica dei certificati e della connettività segnala come non verificabili i keystore con path dinamici, invece di un errore.
+	Inoltre, nei flussi WS-Security con più keystore (es. verifica della firma e decifratura) la verifica dei certificati associava il path di un keystore
+	all'alias e alla password di un altro, segnalando un errore su configurazioni corrette e ignorando gli altri keystore: ognuno viene adesso verificato con i propri parametri.
+
+2026-12-22  Andrea Poli <apoli@link.it>
+
 	* [GovWayCore, GovWayConsole]
 	Risolto Bug #1879
 	Nelle token policy di validazione e nelle Attribute Authority i valori definiti con parti dinamiche
