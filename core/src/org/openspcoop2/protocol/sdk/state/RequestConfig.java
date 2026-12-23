@@ -38,6 +38,7 @@ import org.openspcoop2.core.id.IDServizio;
 import org.openspcoop2.core.id.IDSoggetto;
 import org.openspcoop2.core.mapping.MappingErogazionePortaApplicativa;
 import org.openspcoop2.core.mapping.MappingFruizionePortaDelegata;
+import org.openspcoop2.core.observability.MetricsConfig;
 import org.openspcoop2.core.registry.AccordoServizioParteComune;
 import org.openspcoop2.core.registry.AccordoServizioParteSpecifica;
 import org.openspcoop2.core.registry.Documento;
@@ -197,6 +198,10 @@ public class RequestConfig implements java.io.Serializable {
 
 	/** Label delle metriche di dettaglio per gruppo e azione: costruite una sola volta e invalidate insieme alla RequestConfig */
 	private Map<String, Map<String,String>> metricsLabels = null;
+
+	/** Configurazione effettiva (immutabile) delle metriche del servizio, ovvero i default globali con gli override letti
+	 *  dalle proprieta' della porta: calcolata una sola volta e invalidata insieme alla RequestConfig */
+	private MetricsConfig metricsConfig = null;
 	
 	
 	
@@ -478,6 +483,9 @@ public class RequestConfig implements java.io.Serializable {
 	private void copyMetricsLabelsFrom(RequestConfig source) {
 		if(source.metricsLabels!=null) {
 			this.metricsLabels = source.metricsLabels;
+		}
+		if(source.metricsConfig!=null) {
+			this.metricsConfig = source.metricsConfig;
 		}
 	}
 	
@@ -1712,6 +1720,15 @@ public class RequestConfig implements java.io.Serializable {
 			return null;
 		}
 		return m.get(key);
+	}
+
+	/** Configurazione effettiva (immutabile) delle metriche del servizio; {@code null} finche' non e' stata calcolata. */
+	public MetricsConfig getMetricsConfig() {
+		return this.metricsConfig;
+	}
+	/** Registra la configurazione effettiva (immutabile) delle metriche del servizio; acceduta in lettura senza lock. */
+	public void setMetricsConfig(MetricsConfig metricsConfig) {
+		this.metricsConfig = metricsConfig;
 	}
 
 }

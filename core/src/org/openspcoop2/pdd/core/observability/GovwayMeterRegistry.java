@@ -57,6 +57,13 @@ import java.util.concurrent.ThreadFactory;
 
 import org.openspcoop2.core.controllo_traffico.ConfigurazioneGenerale;
 import org.openspcoop2.pdd.config.ConfigurazionePdDManager;
+import org.openspcoop2.core.observability.MetricFamily;
+import org.openspcoop2.core.observability.MetricFamily.Scope;
+import org.openspcoop2.core.observability.MetricLabel;
+import org.openspcoop2.core.observability.MeterSpec;
+import org.openspcoop2.core.observability.MeterType;
+import org.openspcoop2.core.observability.MetricsConfig;
+import org.openspcoop2.core.observability.MetricsConfig.LabelFilter;
 import org.openspcoop2.pdd.config.DBConsegneMessageBoxManager;
 import org.openspcoop2.pdd.config.DBConsegnePreseInCaricoManager;
 import org.openspcoop2.pdd.config.DBManager;
@@ -91,7 +98,7 @@ import org.slf4j.Logger;
  *
  * Accesso tramite {@link #getInstance()}.
  *
- * @author Burlon Tommaso
+ * @author Burlon Tommaso (tommaso.burlon@link.it)
  * @author $Author$
  * @version $Rev$, $Date$
  */
@@ -181,14 +188,8 @@ public class GovwayMeterRegistry {
 	/** MultiGauge per le connessioni allocate su ciascun datasource, aggiornato ad ogni scrape */
 	private MultiGauge datasourceConnections = null;
 
-	/** SLO per gli istogrammi di persistenza tracciamento: costruiti all'avvio */
-	private Duration[] persistenceSlo = null;
-
-	/** Bucket SLO per la latenza, popolati all'init dalla property 'observability.metrics.latency-slotMs' */
-	private Duration[] latencySlo = null;
-
-	/** Bucket SLO per la dimensione messaggi, popolati all'init dalla property 'observability.metrics.size-slotByte' */
-	private double[] sizeSlo = null;
+	/** Configurazione delle famiglie di metriche (abilitazione, tipo/bucket/percentili): letta all'init dalle property */
+	private MetricsConfig metricsConfig = null;
 
 	private final Logger log;
 
@@ -238,8 +239,11 @@ public class GovwayMeterRegistry {
 			addMetricsCollector(composite, collector, startupLog);
 		}
 
-		// Metriche di sistema: binder di default JVM/process (attivabili via property)
-		if(ObservabilityProperties.getInstance().isMetricsSystemEnabled()) {
+		// Configurazione delle famiglie di metriche (abilitazione, tipo/bucket/percentili)
+		this.metricsConfig = ObservabilityProperties.getInstance().getMetricsConfig();
+
+		// Famiglia 'jvm': binder di default JVM/process
+		if(this.metricsConfig.isEnabled(MetricFamily.JVM, Scope.GLOBAL)) {
 			new ClassLoaderMetrics().bindTo(composite);
 			new JvmMemoryMetrics().bindTo(composite);
 			this.jvmGcMetrics = new JvmGcMetrics();
@@ -250,39 +254,43 @@ public class GovwayMeterRegistry {
 			new FileDescriptorMetrics().bindTo(composite);
 		}
 
-		// Bucket SLO degli istogrammi latenza/dimensione (da property)
-		this.latencySlo = buildLatencySlo();
-		this.sizeSlo = buildSizeSlo();
+		// Famiglia 'gateway': gauge interni di GovWay e MultiGauge (cache/pool/datasource), letti live allo scrape
+		if(this.metricsConfig.isEnabled(MetricFamily.GATEWAY, Scope.GLOBAL)) {
+			bindGovwayGauges(composite);
 
-		// Bucket SLO per gli istogrammi di persistenza tracciamento (da property)
-		this.persistenceSlo = buildPersistenceSlo();
+			// MultiGauge per il numero di elementi delle cache (popolato ad ogni scrape via refreshCacheMetrics)
+			this.cacheElements = MultiGauge.builder(METRIC_CACHE_ELEMENTS)
+				.description("Number of elements in each cache")
+				.register(composite);
 
-		// Gauge già campionati da GovWay, letti live al momento dello scrape
-		bindGovwayGauges(composite);
+			// MultiGauge per lo stato dei pool di connessioni HTTP client (popolato ad ogni scrape)
+			this.httpPoolConnections = MultiGauge.builder(METRIC_HTTP_POOL_CONNECTIONS)
+				.description("HTTP client connection pool state")
+				.register(composite);
 
-		// MultiGauge per il numero di elementi delle cache (popolato ad ogni scrape via refreshCacheMetrics)
-		this.cacheElements = MultiGauge.builder(METRIC_CACHE_ELEMENTS)
-			.description("Number of elements in each cache")
-			.register(composite);
-
-		// MultiGauge per lo stato dei pool di connessioni HTTP client (popolato ad ogni scrape)
-		this.httpPoolConnections = MultiGauge.builder(METRIC_HTTP_POOL_CONNECTIONS)
-			.description("HTTP client connection pool state")
-			.register(composite);
-
-		// MultiGauge per le connessioni allocate su ciascun datasource (popolato ad ogni scrape)
-		this.datasourceConnections = MultiGauge.builder(METRIC_DATASOURCE_ALLOCATED_CONNECTIONS)
-			.description("Allocated connections per datasource")
-			.register(composite);
+			// MultiGauge per le connessioni allocate su ciascun datasource (popolato ad ogni scrape)
+			this.datasourceConnections = MultiGauge.builder(METRIC_DATASOURCE_ALLOCATED_CONNECTIONS)
+				.description("Allocated connections per datasource")
+				.register(composite);
+		}
 
 		this.registry = composite;
 		this.active = true;
+	}
+
+	/**
+	 * Configura un registry Prometheus come quello del collettore: con piu' tipi per famiglia il nome
+	 * della metrica termina con il tipo ({@code <nome>_<tipo>}) senza ripetere l'unita' di misura.
+	 */
+	public static void configurePrometheusRegistry(PrometheusMeterRegistry prom) {
+		prom.config().namingConvention(new GovwayPrometheusNamingConvention());
 	}
 
 	/** Crea e aggiunge al composite il registry corrispondente al collettore (segnale metrics). */
 	private void addMetricsCollector(CompositeMeterRegistry composite, CollectorProperties collector, Logger startupLog) {
 		if(collector.isPrometheus()) {
 			PrometheusMeterRegistry prom = new PrometheusMeterRegistry(PrometheusConfig.DEFAULT);
+			configurePrometheusRegistry(prom);
 			composite.add(prom);
 			this.prometheusRegistry = prom; // usato da scrape() per l'endpoint /metrics
 			startupLog.info("Observability: prometheus collector '{}' active (endpoint '/{}')", collector.getName(), URLProtocolContext.METRICS_FUNCTION);
@@ -356,41 +364,6 @@ public class GovwayMeterRegistry {
 		return versione;
 	}
 
-	/** Bucket SLO per la persistenza del tracciamento: dalla property 'observability.metrics.persistence-slotMs' (ms), sempre presente nel file base. */
-	private static Duration[] buildPersistenceSlo() throws UtilsException {
-		long[] ms = ObservabilityProperties.getInstance().getMetricsPersistenceSlotMs();
-		if(ms==null || ms.length==0) {
-			throw new UtilsException("Proprieta' 'observability.metrics.persistence-slotMs' non valorizzata");
-		}
-		Duration[] slo = new Duration[ms.length];
-		for (int i=0; i<ms.length; i++) {
-			slo[i] = Duration.ofMillis(ms[i]);
-		}
-		return slo;
-	}
-
-	/** Bucket SLO per la latenza: dalla property 'observability.metrics.latency-slotMs' (ms), sempre presente nel file base. */
-	private static Duration[] buildLatencySlo() throws UtilsException {
-		long[] ms = ObservabilityProperties.getInstance().getMetricsLatencySlotMs();
-		if(ms==null || ms.length==0) {
-			throw new UtilsException("Proprieta' 'observability.metrics.latency-slotMs' non valorizzata");
-		}
-		Duration[] slo = new Duration[ms.length];
-		for (int i=0; i<ms.length; i++) {
-			slo[i] = Duration.ofMillis(ms[i]);
-		}
-		return slo;
-	}
-
-	/** Bucket SLO per la dimensione messaggi: dalla property 'observability.metrics.size-slotByte' (byte), sempre presente nel file base. */
-	private static double[] buildSizeSlo() throws UtilsException {
-		double[] bytes = ObservabilityProperties.getInstance().getMetricsSizeSlotByte();
-		if(bytes==null || bytes.length==0) {
-			throw new UtilsException("Proprieta' 'observability.metrics.size-slotByte' non valorizzata");
-		}
-		return bytes;
-	}
-	
 	private boolean isActive() {
 		// Dopo l'inizializzazione la verifica avviene senza lock (flag volatile): il metodo e' invocato piu' volte per ogni transazione
 		if(this.active) {
@@ -539,7 +512,7 @@ public class GovwayMeterRegistry {
 	}
 
 	/** Nome della proprieta (su erogazione/fruizione) che abilita l'esposizione delle metriche di dettaglio (per servizio e per fase). */
-	public static final String PROPRIETA_METRICHE_DETAILS = "observability.metrics.details";
+	public static final String PROPRIETA_METRICHE_DETAILS = MetricsConfig.KEY_DETAILS;
 
 	/**
 	 * Registra le metriche per-transazione (Gruppo B): conteggio richieste, istogramma latenza
@@ -554,6 +527,16 @@ public class GovwayMeterRegistry {
 	 * Difensivo: eventuali errori vengono loggati e non propagati.
 	 */
 	public void recordTransazione(MisurazioniTransazione m, int httpStatus, Map<String,String> serviceLabels) {
+		recordTransazione(m, httpStatus, serviceLabels, null);
+	}
+
+	/**
+	 * Come {@link #recordTransazione(MisurazioniTransazione, int, Map)}, ma con la configurazione
+	 * effettiva per-servizio (override di porta): le metriche govway_service_* (scope {@code SERVICE})
+	 * usano {@code serviceConfig}, mentre l'aggregata usa sempre la configurazione globale. Se
+	 * {@code serviceConfig} e' null si ricade sulla configurazione globale.
+	 */
+	public void recordTransazione(MisurazioniTransazione m, int httpStatus, Map<String,String> serviceLabels, MetricsConfig serviceConfig) {
 		MeterRegistry r = this.registry;
 		if(r==null || m==null) {
 			return;
@@ -573,17 +556,18 @@ public class GovwayMeterRegistry {
 			Long latServizio = diff(m.getDataIngressoRisposta(), m.getDataUscitaRichiesta());
 			Long latPorta = latenzaPorta(m);
 
-			// --- Aggregato ---
-			counter(r, METRIC_REQUESTS_TOTAL, "Number of handled requests", concat(base, result)).increment();
-			emitLatenze(r, METRIC_REQUEST_DURATION_SECONDS, base, latTotale, latServizio, latPorta);
-			emitDimensioni(r, METRIC_REQUEST_SIZE_BYTES, base, m);
+			// --- Aggregato (sempre configurazione globale) ---
+			emitRequests(r, this.metricsConfig, Scope.GLOBAL, base, result, m, latTotale, latServizio, latPorta,
+					METRIC_REQUESTS_TOTAL, "Number of handled requests",
+					METRIC_REQUEST_DURATION_SECONDS, METRIC_REQUEST_SIZE_BYTES);
 
-			// --- Per servizio (opt-in via proprieta, label costruite da ServiceMetricsLabels) ---
+			// --- Per servizio (opt-in via proprieta, label costruite da ServiceMetricsLabels, override di porta) ---
 			if(serviceLabels!=null && !serviceLabels.isEmpty()) {
+				MetricsConfig svcConfig = serviceConfig!=null ? serviceConfig : this.metricsConfig;
 				String [] svc = concat(base, toKeyValues(serviceLabels));
-				counter(r, METRIC_SERVICE_REQUESTS_TOTAL, "Number of handled requests per service", concat(svc, result)).increment();
-				emitLatenze(r, METRIC_SERVICE_REQUEST_DURATION_SECONDS, svc, latTotale, latServizio, latPorta);
-				emitDimensioni(r, METRIC_SERVICE_REQUEST_SIZE_BYTES, svc, m);
+				emitRequests(r, svcConfig, Scope.SERVICE, svc, result, m, latTotale, latServizio, latPorta,
+						METRIC_SERVICE_REQUESTS_TOTAL, "Number of handled requests per service",
+						METRIC_SERVICE_REQUEST_DURATION_SECONDS, METRIC_SERVICE_REQUEST_SIZE_BYTES);
 			}
 
 		}catch(Exception t) {
@@ -591,34 +575,62 @@ public class GovwayMeterRegistry {
 		}
 	}
 
-	private void emitLatenze(MeterRegistry r, String metricName, String[] tags, Long latTotale, Long latServizio, Long latPorta) {
+	/** Emette le metriche richieste/durata/dimensione per uno scope (aggregata o per-servizio), con gating e filtri per famiglia. */
+	private void emitRequests(MeterRegistry r, MetricsConfig config, Scope scope,
+			String[] baseTags, String[] result, MisurazioniTransazione m,
+			Long latTotale, Long latServizio, Long latPorta,
+			String requestsMetric, String requestsDescription, String durationMetric, String sizeMetric) {
+
+		if(config.isEnabled(MetricFamily.REQUESTS, scope)) {
+			String[] t = applyLabelFilter(concat(baseTags, result), config.getLabelFilter(MetricFamily.REQUESTS, scope));
+			if(t!=null) {
+				counter(r, requestsMetric, requestsDescription, t).increment();
+			}
+		}
+		if(config.isEnabled(MetricFamily.DURATION, scope)) {
+			emitLatenze(r, durationMetric, baseTags, latTotale, latServizio, latPorta,
+					config.getSpec(MetricFamily.DURATION, scope), config.getLabelFilter(MetricFamily.DURATION, scope));
+		}
+		if(config.isEnabled(MetricFamily.SIZE, scope)) {
+			emitDimensioni(r, sizeMetric, baseTags, m,
+					config.getSpec(MetricFamily.SIZE, scope), config.getLabelFilter(MetricFamily.SIZE, scope));
+		}
+	}
+
+	private void emitLatenze(MeterRegistry r, String metricName, String[] tags, Long latTotale, Long latServizio, Long latPorta, MeterSpec spec, LabelFilter filter) {
 		// fase 'totale' = tempo di elaborazione totale; 'servizio'/'porta' = latenza
-		recordLatenza(r, metricName, tags, "total", latTotale);
-		recordLatenza(r, metricName, tags, "service", latServizio);
-		recordLatenza(r, metricName, tags, "gateway", latPorta);
+		recordLatenza(r, metricName, tags, "total", latTotale, spec, filter);
+		recordLatenza(r, metricName, tags, "service", latServizio, spec, filter);
+		recordLatenza(r, metricName, tags, "gateway", latPorta, spec, filter);
 	}
 
-	private void emitDimensioni(MeterRegistry r, String metricName, String[] tags, MisurazioniTransazione m) {
-		recordDimensione(r, metricName, tags, "in_req", m.getRichiestaIngressoBytes());
-		recordDimensione(r, metricName, tags, "out_req", m.getRichiestaUscitaBytes());
-		recordDimensione(r, metricName, tags, "in_resp", m.getRispostaIngressoBytes());
-		recordDimensione(r, metricName, tags, "out_resp", m.getRispostaUscitaBytes());
+	private void emitDimensioni(MeterRegistry r, String metricName, String[] tags, MisurazioniTransazione m, MeterSpec spec, LabelFilter filter) {
+		recordDimensione(r, metricName, tags, "in_req", m.getRichiestaIngressoBytes(), spec, filter);
+		recordDimensione(r, metricName, tags, "out_req", m.getRichiestaUscitaBytes(), spec, filter);
+		recordDimensione(r, metricName, tags, "in_resp", m.getRispostaIngressoBytes(), spec, filter);
+		recordDimensione(r, metricName, tags, "out_resp", m.getRispostaUscitaBytes(), spec, filter);
 	}
 
-	private void recordLatenza(MeterRegistry r, String metricName, String[] tags, String fase, Long ms) {
+	private void recordLatenza(MeterRegistry r, String metricName, String[] tags, String fase, Long ms, MeterSpec spec, LabelFilter filter) {
 		if(ms==null || ms.longValue()<0) {
 			return;
 		}
-		timer(r, metricName, "Request processing latency", this.latencySlo, concat(tags, PHASE, fase))
-			.record(Duration.ofMillis(ms.longValue()));
+		String[] t = applyLabelFilter(concat(tags, PHASE, fase), filter);
+		if(t==null) {
+			return;
+		}
+		recordTimer(r, metricName, "Request processing latency", spec, t, Duration.ofMillis(ms.longValue()));
 	}
 
-	private void recordDimensione(MeterRegistry r, String metricName, String[] tags, String direzione, Long bytes) {
+	private void recordDimensione(MeterRegistry r, String metricName, String[] tags, String direzione, Long bytes, MeterSpec spec, LabelFilter filter) {
 		if(bytes==null || bytes.longValue()<0) {
 			return;
 		}
-		distributionSummary(r, metricName, "Message size", "bytes", this.sizeSlo, concat(tags, DIRECTION, direzione))
-			.record(bytes.doubleValue());
+		String[] t = applyLabelFilter(concat(tags, DIRECTION, direzione), filter);
+		if(t==null) {
+			return;
+		}
+		recordDistributionSummary(r, metricName, "Message size", "bytes", spec, t, bytes.doubleValue());
 	}
 
 	private static String nz(String s) {
@@ -670,71 +682,78 @@ public class GovwayMeterRegistry {
 
 	/**
 	 * Registra come istogrammi (govway_fase_elaborazione_seconds) le 33 fasi dei tempi di
-	 * elaborazione, secondo quanto indicato dall'aggregazione (label da applicare e fasi da
-	 * esporre). Invocato dalla persistenza del tracciamento solo quando abilitato via proprietà
-	 * del servizio. Difensivo: non propaga eccezioni.
+	 * elaborazione, con le label indicate. Le singole fasi da escludere si configurano come valori
+	 * esclusi dell'etichetta {@code phase} (proprieta' {@code ...family.processing.labels.phase.exclude-value}),
+	 * gestiti dal {@link LabelFilter}. Invocato dalla persistenza del tracciamento solo quando abilitato
+	 * via proprietà del servizio; usa la configurazione effettiva per-servizio ({@code serviceConfig}),
+	 * con fallback alla globale. Difensivo: non propaga eccezioni.
 	 */
-	public void recordTempiElaborazione(TempiElaborazione te, TempiElaborazioneAggregation aggregation) {
+	public void recordTempiElaborazione(TempiElaborazione te, Map<String,String> labels, MetricsConfig serviceConfig) {
 		MeterRegistry r = this.registry;
-		if(r==null || te==null || aggregation==null) {
+		if(r==null || te==null) {
+			return;
+		}
+		MetricsConfig config = serviceConfig!=null ? serviceConfig : this.metricsConfig;
+		if(!config.isEnabled(MetricFamily.PROCESSING, Scope.SERVICE)) {
 			return;
 		}
 		try {
-			String [] base = toKeyValues(aggregation.getLabels());
-			List<String> fasi = aggregation.getFasi();
+			String [] base = toKeyValues(labels);
+			MeterSpec spec = config.getSpec(MetricFamily.PROCESSING, Scope.SERVICE);
+			LabelFilter filter = config.getLabelFilter(MetricFamily.PROCESSING, Scope.SERVICE);
 
-			recordFase(r, base, fasi, "token", te.getToken());
-			recordFase(r, base, fasi, "authentication", te.getAutenticazione());
-			recordFase(r, base, fasi, "tokenAuthentication", te.getAutenticazioneToken());
-			recordFase(r, base, fasi, "tokenApplicationAuthentication", te.getAutenticazioneApplicativoToken());
-			recordFase(r, base, fasi, "authorization", te.getAutorizzazione());
-			recordFase(r, base, fasi, "contentAuthorization", te.getAutorizzazioneContenuti());
-			recordFase(r, base, fasi, "requestValidation", te.getValidazioneRichiesta());
-			recordFase(r, base, fasi, "responseValidation", te.getValidazioneRisposta());
-			recordFase(r, base, fasi, "trafficControl_maxRequests", te.getControlloTraffico_maxRequests());
-			recordFase(r, base, fasi, "trafficControl_rateLimiting", te.getControlloTraffico_rateLimiting());
-			recordFase(r, base, fasi, "requestMessageSecurity", te.getSicurezzaMessaggioRichiesta());
-			recordFase(r, base, fasi, "responseMessageSecurity", te.getSicurezzaMessaggioRisposta());
-			recordFase(r, base, fasi, "requestAttachmentsHandling", te.getGestioneAttachmentsRichiesta());
-			recordFase(r, base, fasi, "responseAttachmentsHandling", te.getGestioneAttachmentsRisposta());
-			recordFase(r, base, fasi, "requestApplicationCorrelation", te.getCorrelazioneApplicativaRichiesta());
-			recordFase(r, base, fasi, "responseApplicationCorrelation", te.getCorrelazioneApplicativaRisposta());
-			recordFase(r, base, fasi, "requestTracing", te.getTracciamentoRichiesta());
-			recordFase(r, base, fasi, "responseTracing", te.getTracciamentoRisposta());
-			recordFase(r, base, fasi, "dumpRequestInbound", te.getDumpRichiestaIngresso());
-			recordFase(r, base, fasi, "dumpRequestOutbound", te.getDumpRichiestaUscita());
-			recordFase(r, base, fasi, "dumpResponseInbound", te.getDumpRispostaIngresso());
-			recordFase(r, base, fasi, "dumpResponseOutbound", te.getDumpRispostaUscita());
-			recordFase(r, base, fasi, "dumpBinaryRequestInbound", te.getDumpBinarioRichiestaIngresso());
-			recordFase(r, base, fasi, "dumpBinaryRequestOutbound", te.getDumpBinarioRichiestaUscita());
-			recordFase(r, base, fasi, "dumpBinaryResponseInbound", te.getDumpBinarioRispostaIngresso());
-			recordFase(r, base, fasi, "dumpBinaryResponseOutbound", te.getDumpBinarioRispostaUscita());
-			recordFase(r, base, fasi, "dumpIntegrationManager", te.getDumpIntegrationManager());
-			recordFase(r, base, fasi, "responseCachingDigestComputation", te.getResponseCachingCalcoloDigest());
-			recordFase(r, base, fasi, "responseCachingReadFromCache", te.getResponseCachingReadFromCache());
-			recordFase(r, base, fasi, "responseCachingSaveInCache", te.getResponseCachingSaveInCache());
-			recordFase(r, base, fasi, "requestTransformation", te.getTrasformazioneRichiesta());
-			recordFase(r, base, fasi, "responseTransformation", te.getTrasformazioneRisposta());
-			recordFase(r, base, fasi, "attributeAuthority", te.getAttributeAuthority());
+			recordFase(r, base, "token", te.getToken(), spec, filter);
+			recordFase(r, base, "authentication", te.getAutenticazione(), spec, filter);
+			recordFase(r, base, "tokenAuthentication", te.getAutenticazioneToken(), spec, filter);
+			recordFase(r, base, "tokenApplicationAuthentication", te.getAutenticazioneApplicativoToken(), spec, filter);
+			recordFase(r, base, "authorization", te.getAutorizzazione(), spec, filter);
+			recordFase(r, base, "contentAuthorization", te.getAutorizzazioneContenuti(), spec, filter);
+			recordFase(r, base, "requestValidation", te.getValidazioneRichiesta(), spec, filter);
+			recordFase(r, base, "responseValidation", te.getValidazioneRisposta(), spec, filter);
+			recordFase(r, base, "trafficControl_maxRequests", te.getControlloTraffico_maxRequests(), spec, filter);
+			recordFase(r, base, "trafficControl_rateLimiting", te.getControlloTraffico_rateLimiting(), spec, filter);
+			recordFase(r, base, "requestMessageSecurity", te.getSicurezzaMessaggioRichiesta(), spec, filter);
+			recordFase(r, base, "responseMessageSecurity", te.getSicurezzaMessaggioRisposta(), spec, filter);
+			recordFase(r, base, "requestAttachmentsHandling", te.getGestioneAttachmentsRichiesta(), spec, filter);
+			recordFase(r, base, "responseAttachmentsHandling", te.getGestioneAttachmentsRisposta(), spec, filter);
+			recordFase(r, base, "requestApplicationCorrelation", te.getCorrelazioneApplicativaRichiesta(), spec, filter);
+			recordFase(r, base, "responseApplicationCorrelation", te.getCorrelazioneApplicativaRisposta(), spec, filter);
+			recordFase(r, base, "requestTracing", te.getTracciamentoRichiesta(), spec, filter);
+			recordFase(r, base, "responseTracing", te.getTracciamentoRisposta(), spec, filter);
+			recordFase(r, base, "dumpRequestInbound", te.getDumpRichiestaIngresso(), spec, filter);
+			recordFase(r, base, "dumpRequestOutbound", te.getDumpRichiestaUscita(), spec, filter);
+			recordFase(r, base, "dumpResponseInbound", te.getDumpRispostaIngresso(), spec, filter);
+			recordFase(r, base, "dumpResponseOutbound", te.getDumpRispostaUscita(), spec, filter);
+			recordFase(r, base, "dumpBinaryRequestInbound", te.getDumpBinarioRichiestaIngresso(), spec, filter);
+			recordFase(r, base, "dumpBinaryRequestOutbound", te.getDumpBinarioRichiestaUscita(), spec, filter);
+			recordFase(r, base, "dumpBinaryResponseInbound", te.getDumpBinarioRispostaIngresso(), spec, filter);
+			recordFase(r, base, "dumpBinaryResponseOutbound", te.getDumpBinarioRispostaUscita(), spec, filter);
+			recordFase(r, base, "dumpIntegrationManager", te.getDumpIntegrationManager(), spec, filter);
+			recordFase(r, base, "responseCachingDigestComputation", te.getResponseCachingCalcoloDigest(), spec, filter);
+			recordFase(r, base, "responseCachingReadFromCache", te.getResponseCachingReadFromCache(), spec, filter);
+			recordFase(r, base, "responseCachingSaveInCache", te.getResponseCachingSaveInCache(), spec, filter);
+			recordFase(r, base, "requestTransformation", te.getTrasformazioneRichiesta(), spec, filter);
+			recordFase(r, base, "responseTransformation", te.getTrasformazioneRisposta(), spec, filter);
+			recordFase(r, base, "attributeAuthority", te.getAttributeAuthority(), spec, filter);
 
 		}catch(Exception t) {
 			this.log.debug("Error while recording processing-times metrics: "+t.getMessage(), t);
 		}
 	}
 
-	private void recordFase(MeterRegistry r, String[] base, List<String> fasi, String fase, TempiElaborazioneFunzionalita f) {
+	private void recordFase(MeterRegistry r, String[] base, String fase, TempiElaborazioneFunzionalita f, MeterSpec spec, LabelFilter filter) {
 		if(f==null) {
-			return;
-		}
-		if(fasi!=null && !fasi.isEmpty() && !fasi.contains(fase)) {
 			return;
 		}
 		long lat = f.getLatenza();
 		if(lat<0) {
 			return;
 		}
-		timer(r, METRIC_PROCESSING_PHASE_SECONDS, "Latency per processing phase", this.latencySlo, concat(base, PHASE, fase))
-			.record(Duration.ofMillis(lat));
+		String[] t = applyLabelFilter(concat(base, PHASE, fase), filter);
+		if(t==null) {
+			return;
+		}
+		recordTimer(r, METRIC_PROCESSING_PHASE_SECONDS, "Latency per processing phase", spec, t, Duration.ofMillis(lat));
 	}
 
 	/** Label nella forma chiave1, valore1, chiave2, valore2, ... */
@@ -799,30 +818,152 @@ public class GovwayMeterRegistry {
 		}
 		return (Counter) m;
 	}
-	private Timer timer(MeterRegistry r, String name, String description, Duration[] slo, String[] tags) {
+	/**
+	 * Registra la durata su ciascun tipo di esposizione della spec: con un solo tipo un unico Timer con il nome
+	 * originale, con piu' tipi un Timer per tipo di nome {@code <nome>_<tipo>}.
+	 */
+	private void recordTimer(MeterRegistry r, String name, String description, MeterSpec spec, String[] tags, Duration value) {
+		if(spec==null) {
+			timer(r, name, description, null, MeterType.HISTOGRAM, tags).record(value);
+			return;
+		}
+		for (MeterType type : spec.getTypes()) {
+			timer(r, spec.meterName(name, type), description, spec, type, tags).record(value);
+		}
+	}
+	/** Come {@link #recordTimer} per le distribuzioni non temporali (byte). */
+	private void recordDistributionSummary(MeterRegistry r, String name, String description, String baseUnit, MeterSpec spec, String[] tags, double value) {
+		if(spec==null) {
+			distributionSummary(r, name, description, baseUnit, null, MeterType.HISTOGRAM, tags).record(value);
+			return;
+		}
+		for (MeterType type : spec.getTypes()) {
+			distributionSummary(r, spec.meterName(name, type), description, baseUnit, spec, type, tags).record(value);
+		}
+	}
+	private Timer timer(MeterRegistry r, String name, String description, MeterSpec spec, MeterType type, String[] tags) {
 		MeterKey key = new MeterKey(name, tags);
 		Meter m = this.meters.get(key);
 		if(m==null) {
-			m = this.meters.computeIfAbsent(key, k -> Timer.builder(name)
-					.description(description)
-					.tags(tags)
-					.serviceLevelObjectives(slo)
-					.register(r));
+			m = this.meters.computeIfAbsent(key, k -> {
+				Timer.Builder builder = Timer.builder(name)
+						.description(description)
+						.tags(tags);
+				applyDistribution(builder, spec, type);
+				return builder.register(r);
+			});
 		}
 		return (Timer) m;
 	}
-	private DistributionSummary distributionSummary(MeterRegistry r, String name, String description, String baseUnit, double[] slo, String[] tags) {
+	private DistributionSummary distributionSummary(MeterRegistry r, String name, String description, String baseUnit, MeterSpec spec, MeterType type, String[] tags) {
 		MeterKey key = new MeterKey(name, tags);
 		Meter m = this.meters.get(key);
 		if(m==null) {
-			m = this.meters.computeIfAbsent(key, k -> DistributionSummary.builder(name)
-					.description(description)
-					.baseUnit(baseUnit)
-					.tags(tags)
-					.serviceLevelObjectives(slo)
-					.register(r));
+			m = this.meters.computeIfAbsent(key, k -> {
+				DistributionSummary.Builder builder = DistributionSummary.builder(name)
+						.description(description)
+						.baseUnit(baseUnit)
+						.tags(tags);
+				applyDistribution(builder, spec, type);
+				return builder.register(r);
+			});
 		}
 		return (DistributionSummary) m;
+	}
+
+	/** Applica tipo, bucket (ms), percentili e statistica al Timer: histogram=SLO, quantile=percentili, summary=count/sum. */
+	private static void applyDistribution(Timer.Builder builder, MeterSpec spec, MeterType type) {
+		if(type==MeterType.QUANTILE) {
+			if(spec!=null && spec.hasPercentiles()) {
+				builder.publishPercentiles(spec.getPercentiles());
+			}
+		}
+		else if(type==MeterType.HISTOGRAM && spec!=null && spec.hasBuckets()) {
+			builder.serviceLevelObjectives(toDurations(spec.getBuckets()));
+		}
+		// SUMMARY: solo count+sum, nessun bucket/percentile
+
+		// Statistica di distribuzione (finestra dei percentili e del _max): solo se configurata, altrimenti default Micrometer
+		if(spec!=null) {
+			if(spec.getExpirySeconds()!=null) {
+				builder.distributionStatisticExpiry(Duration.ofSeconds(spec.getExpirySeconds().longValue()));
+			}
+			if(spec.getBufferLength()!=null) {
+				builder.distributionStatisticBufferLength(spec.getBufferLength());
+			}
+			if(spec.getPercentilePrecision()!=null) {
+				builder.percentilePrecision(spec.getPercentilePrecision());
+			}
+		}
+	}
+
+	/** Applica tipo, bucket (byte), percentili e statistica al DistributionSummary. */
+	private static void applyDistribution(DistributionSummary.Builder builder, MeterSpec spec, MeterType type) {
+		if(type==MeterType.QUANTILE) {
+			if(spec!=null && spec.hasPercentiles()) {
+				builder.publishPercentiles(spec.getPercentiles());
+			}
+		}
+		else if(type==MeterType.HISTOGRAM && spec!=null && spec.hasBuckets()) {
+			builder.serviceLevelObjectives(spec.getBuckets());
+		}
+		// SUMMARY: solo count+sum, nessun bucket/percentile
+
+		// Statistica di distribuzione (finestra dei percentili e del _max): solo se configurata, altrimenti default Micrometer
+		if(spec!=null) {
+			if(spec.getExpirySeconds()!=null) {
+				builder.distributionStatisticExpiry(Duration.ofSeconds(spec.getExpirySeconds().longValue()));
+			}
+			if(spec.getBufferLength()!=null) {
+				builder.distributionStatisticBufferLength(spec.getBufferLength());
+			}
+			if(spec.getPercentilePrecision()!=null) {
+				builder.percentilePrecision(spec.getPercentilePrecision());
+			}
+		}
+	}
+
+	/**
+	 * Applica il filtro delle etichette all'array di tag (coppie chiave,valore):
+	 * <ul>
+	 *   <li>se un valore di un'etichetta enumerabile e' tra quelli esclusi ({@code exclude-value}),
+	 *       la serie non va registrata e si restituisce {@code null};</li>
+	 *   <li>le etichette azzerate ({@code labels.exclude}) vengono portate a {@code ""}.</li>
+	 * </ul>
+	 * Percorso caldo: con filtro {@link LabelFilter#EMPTY} ritorna l'array originale senza costi.
+	 *
+	 * @return i tag (eventualmente con valori azzerati), oppure {@code null} se la serie va scartata.
+	 */
+	private static String[] applyLabelFilter(String[] tags, LabelFilter filter) {
+		if(filter==null || filter==LabelFilter.EMPTY || tags==null) {
+			return tags;
+		}
+		String[] out = null;
+		for (int i=0; i+1<tags.length; i+=2) {
+			MetricLabel label = MetricLabel.fromName(tags[i]);
+			if(label==null) {
+				continue;
+			}
+			if(filter.isValueDropped(label, tags[i+1])) {
+				return null;
+			}
+			if(filter.isLabelBlanked(label)) {
+				if(out==null) {
+					out = tags.clone();
+				}
+				out[i+1] = "";
+			}
+		}
+		return (out!=null) ? out : tags;
+	}
+
+	/** Converte una lista di bucket in millisecondi in {@link Duration}. */
+	private static Duration[] toDurations(double[] ms) {
+		Duration[] slo = new Duration[ms.length];
+		for (int i=0; i<ms.length; i++) {
+			slo[i] = Duration.ofMillis((long) ms[i]);
+		}
+		return slo;
 	}
 
 	// Invocata sia dallo scrape '/metrics' sia dal ciclo di publish di ogni collettore OTLP:
@@ -1009,35 +1150,45 @@ public class GovwayMeterRegistry {
 		if(r==null) {
 			return;
 		}
+		if(!this.metricsConfig.isEnabled(MetricFamily.PERSISTENCE, Scope.GLOBAL)) {
+			return;
+		}
 		try {
 			String [] base = {PHASE, nz(phase)};
+			MeterSpec spec = this.metricsConfig.getSpec(MetricFamily.PERSISTENCE, Scope.GLOBAL);
+			LabelFilter filter = this.metricsConfig.getLabelFilter(MetricFamily.PERSISTENCE, Scope.GLOBAL);
 
 			if(totalMs>=0) {
-				timer(r, METRIC_TRACING_PERSISTENCE_SECONDS, "Total duration of the tracing persistence to DB", this.persistenceSlo, base)
-					.record(Duration.ofMillis(totalMs));
+				String[] t = applyLabelFilter(base, filter);
+				if(t!=null) {
+					recordTimer(r, METRIC_TRACING_PERSISTENCE_SECONDS, "Total duration of the tracing persistence to DB", spec, t,
+							Duration.ofMillis(totalMs));
+				}
 			}
 
 			// Componenti aggregate (fillTransaction, checkTraffic, writeDatabase)
 			emitTracingComponents(r, METRIC_TRACING_PERSISTENCE_COMPONENTS_SECONDS,
-				"Duration of the aggregated tracing persistence components", base, aggregatedComponents);
+				"Duration of the aggregated tracing persistence components", base, aggregatedComponents, spec, filter);
 
 			// Componenti di dettaglio (tutte le componenti non aggregate)
 			emitTracingComponents(r, METRIC_TRACING_PERSISTENCE_COMPONENTS_DETAILS_SECONDS,
-				"Duration of the detailed tracing persistence components", base, detailComponents);
+				"Duration of the detailed tracing persistence components", base, detailComponents, spec, filter);
 		}catch(Exception t) {
 			this.log.debug("Error while recording tracing persistence metrics: "+t.getMessage(), t);
 		}
 	}
 
 	/** Registra un istogramma per ciascuna componente misurata (tag 'component' = nome componente). */
-	private void emitTracingComponents(MeterRegistry r, String metricName, String description, String[] base, Map<String,Long> components) {
+	private void emitTracingComponents(MeterRegistry r, String metricName, String description, String[] base, Map<String,Long> components, MeterSpec spec, LabelFilter filter) {
 		if(components==null) {
 			return;
 		}
 		for (Map.Entry<String,Long> e : components.entrySet()) {
 			if(e.getValue()!=null && e.getValue().longValue()>=0) {
-				timer(r, metricName, description, this.persistenceSlo, concat(base, COMPONENT, e.getKey()))
-					.record(Duration.ofMillis(e.getValue().longValue()));
+				String[] t = applyLabelFilter(concat(base, COMPONENT, e.getKey()), filter);
+				if(t!=null) {
+					recordTimer(r, metricName, description, spec, t, Duration.ofMillis(e.getValue().longValue()));
+				}
 			}
 		}
 	}
@@ -1059,16 +1210,16 @@ public class GovwayMeterRegistry {
 		if(r==null) {
 			return;
 		}
+		if(!this.metricsConfig.isEnabled(MetricFamily.EVENTS, Scope.GLOBAL)) {
+			return;
+		}
 		try {
 			String sev = convertSeverity(severita);
-			Counter.builder(METRIC_EVENTS_TOTAL)
-				.description("Number of recorded events")
-				.tag("type", nz(tipo))
-				.tag("code", nz(codice))
-				.tag("severity", nz(sev))
-				.tag("cluster_id", nz(clusterId))
-				.register(r)
-				.increment();
+			String[] tags = {"type", nz(tipo), "code", nz(codice), "severity", nz(sev), "cluster_id", nz(clusterId)};
+			String[] t = applyLabelFilter(tags, this.metricsConfig.getLabelFilter(MetricFamily.EVENTS, Scope.GLOBAL));
+			if(t!=null) {
+				counter(r, METRIC_EVENTS_TOTAL, "Number of recorded events", t).increment();
+			}
 		}catch(Exception t) {
 			this.log.debug("Error while recording event metric: "+t.getMessage(), t);
 		}

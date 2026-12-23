@@ -243,6 +243,55 @@ Su tomcat 11, essendo i controlli più rigidi, è necessario aggiungere anche qu
   e 'http://localhost:8080/TestService/otlp/custom/v1/metrics':
   è necessario che sia deployata la versione aggiornata della webapp TestService (example/pdd/server/testService).
 
+  Se in /etc/govway è già presente un 'govway_local.observability.properties' da mantenere, vi vanno aggiunte almeno
+  le seguenti proprietà (i valori sono quelli del file della testsuite, che resta il riferimento):
+
+	# collettori: prometheus (endpoint '/govway/metrics') e due collettori OTLP verso la webapp TestService
+	observability.collectors=prometheus,otel,otelcustom
+	observability.metrics.enabled=true
+	observability.metrics.system-metrics.enabled=true
+	observability.collector.prometheus.type=prometheus
+	observability.collector.otel.type=otel
+	observability.collector.otel.metrics.endpoint=http://localhost:8080/TestService/otlp/v1/metrics
+	observability.collector.otel.metrics.stepS=5
+	observability.collector.otel.metrics.credential.username=otlpUser
+	observability.collector.otel.metrics.credential.password=otlpPassword
+	observability.collector.otelcustom.type=otel
+	observability.collector.otelcustom.metrics.endpoint=http://localhost:8080/TestService/otlp${file.separator}custom/v1/metrics
+	observability.collector.otelcustom.metrics.stepS=5
+	observability.collector.otelcustom.resource.service.name=govway${path.separator}testsuite
+	observability.collector.otelcustom.resource.service.version=1.0-testsuite
+	observability.collector.otelcustom.resource.service.instance.id=testsuite${file.separator}otelcustom
+
+	# metriche di dettaglio solo sui servizi con la proprietà 'observability.metrics.details=true'
+	# (i test verificano anche servizi senza la proprietà, che non devono produrre metriche per servizio)
+	observability.metrics.details=false
+
+	# bucket: i test verificano questi confini
+	observability.metrics.latency-slotMs=5,10,25,50,100,250,500,1000,2500,5000,10000
+	observability.metrics.size-slotByte=256,1024,4096,16384,65536,262144,1048576,4194304,16777216
+	observability.metrics.persistence-slotMs=5,10,25,50,100,250,500,1000,2500,5000,10000
+
+	# 'processing' è disabilitata nel file base: i test la verificano e va riabilitata
+	observability.metrics.family.processing.enabled=true
+
+	# tutte le famiglie a distribuzione esposte con i tre tipi (nomi '<nome>_histogram', '_summary', '_quantile')
+	observability.metrics.family.duration.type=histogram,summary,quantile
+	observability.metrics.family.size.type=histogram,summary,quantile
+	observability.metrics.family.persistence.type=histogram,summary,quantile
+	observability.metrics.family.processing.service.type=histogram,summary,quantile
+	observability.metrics.duration-percentileMs=0.5,0.95,0.99
+	observability.metrics.size-percentileByte=0.5,0.95,0.99
+	observability.metrics.persistence-percentileMs=0.5,0.95,0.99
+	observability.metrics.processing-percentileMs=0.5,0.95,0.99
+
+	# il file base registra la persistenza del tracciamento solo per POST_OUT_RESPONSE: il valore vuoto
+	# riattiva tutte le fasi, verificate dai test
+	observability.metrics.family.persistence.labels.phase.exclude-value=
+
+  Gli altri default per servizio del file base (summary, label 'action' vuota, fasi e direzioni ridotte) NON vanno
+  ridefiniti: i test ne verificano il comportamento. Dopo la modifica del file è necessario riavviare GovWay.
+
 - Configurare l'application server in modo tale da supportare connessioni ssl sulla porta 8444, 8445, 8450 e 8451 utilizzando le configurazioni presenti nella directory https:
   a) un connettore HTTPS che esegue autenticazione client (La configurazione di default della testsuite, assume questo connettore attivo sulla porta 8444)
         Esempio in https/base/ConnettoreHTTPS_withClientAuth.xml

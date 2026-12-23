@@ -1,5 +1,6 @@
 RisultatiTestSuite
 target
 build
+log
 .settings
 .vscode

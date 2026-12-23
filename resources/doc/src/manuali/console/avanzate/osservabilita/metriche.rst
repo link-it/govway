@@ -73,7 +73,8 @@ sempre presenti; quelle non applicabili hanno valore vuoto.
    * - ``service``, ``service_type``, ``service_version``
      - Nome, tipo e versione del servizio (erogazione/fruizione).
    * - ``action``
-     - Risorsa (API REST) o azione (API SOAP) invocata.
+     - Risorsa (API REST) o azione (API SOAP) invocata. Per default è esposta vuota, per contenere il
+       numero di serie (sezione :ref:`Default delle metriche per servizio <osservabilitaDefaultServizio>`).
    * - ``api``, ``api_version``
      - Nome e versione dell'API implementata dall'erogazione o dalla fruizione.
    * - ``api_provider``, ``api_provider_type``
@@ -171,7 +172,7 @@ dettaglio per servizio).
      - Latenza di elaborazione della richiesta, in secondi. Label: ``role``, ``result_class``,
        ``protocol`` e ``phase`` con valori: ``total`` (tempo totale di attraversamento del
        gateway), ``service`` (latenza del servizio di backend), ``gateway`` (tempo speso
-       internamente dal gateway). Bucket: ``latency-slotMs``.
+       internamente dal gateway). Bucket: ``duration-slotMs``.
    * - ``govway_request_size_bytes``
      - histogram
      - Dimensione dei messaggi, in byte. Label: ``role``, ``result_class``, ``protocol`` e
@@ -202,19 +203,21 @@ Rispetto alle metriche di transazione aggiungono le label descritte nella sezion
      - Come ``govway_requests_total`` ma con il dettaglio per servizio. Label: ``role``,
        ``result_class``, ``result_code``, ``http_status``, ``protocol`` e le label di dettaglio.
    * - ``govway_service_request_duration_seconds``
-     - histogram
+     - summary (default per servizio)
      - Come ``govway_request_duration_seconds`` ma con il dettaglio per servizio. Label:
        ``role``, ``result_class``, ``protocol``, ``phase`` (``total``/``service``/``gateway``) e le
-       label di dettaglio. Bucket: ``latency-slotMs``.
+       label di dettaglio. Bucket: ``duration-slotMs``.
    * - ``govway_service_request_size_bytes``
-     - histogram
+     - summary (default per servizio)
      - Come ``govway_request_size_bytes`` ma con il dettaglio per servizio. Label: ``role``,
        ``result_class``, ``protocol``, ``direction`` (``in_req``/``out_req``/``in_resp``/``out_resp``) e
        le label di dettaglio. Bucket: ``size-slotByte``.
    * - ``govway_processing_phase_seconds``
-     - histogram
+     - summary (default per servizio)
      - Latenza delle singole fasi funzionali di elaborazione, in secondi. Label: ``role``, ``phase``
-       = fase funzionale (vedi elenco sotto) e le label di dettaglio. Bucket: ``latency-slotMs``.
+       = fase funzionale (vedi elenco sotto) e le label di dettaglio. Bucket: ``processing-slotMs``.
+       Disabilitata per default: si abilita con ``observability.metrics.family.processing.enabled=true``
+       (vedi :ref:`Default delle metriche per servizio <osservabilitaDefaultServizio>`).
 
 I valori possibili della label ``phase`` per ``govway_processing_phase_seconds`` corrispondono alle
 fasi di elaborazione di GovWay: ``token``, ``authentication``, ``tokenAuthentication``,
@@ -281,7 +284,8 @@ vengono prodotte.
 
 **Metriche di sistema JVM/process**
 
-Se abilitate (``observability.metrics.system-metrics.enabled=true``, sezione
+Se abilitate (``observability.metrics.family.jvm.enabled=true``, o la scorciatoia
+``observability.metrics.system-metrics.enabled=true``; sezione
 :ref:`osservabilitaConfigurazioneAvanzata`), vengono esposte le metriche
 standard dei binder JVM/process di Micrometer, tra cui:
 

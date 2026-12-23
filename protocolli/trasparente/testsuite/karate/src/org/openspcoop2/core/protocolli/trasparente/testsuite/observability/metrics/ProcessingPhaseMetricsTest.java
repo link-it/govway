@@ -39,7 +39,7 @@ import org.openspcoop2.utils.Utilities;
  * (govway_processing_phase_seconds). Questo test verifica SOLO la presenza di tali metriche
  * (per erogazione e per fruizione); l'assenza per le altre risorse e' verificata da altri test.
  *
- * @author Burlon Tommaso
+ * @author Burlon Tommaso (tommaso.burlon@link.it)
  * @author $Author$
  * @version $Rev$, $Date$
  */
@@ -48,7 +48,8 @@ public class ProcessingPhaseMetricsTest extends ConfigLoader {
 	private static final String OP_PHASES = "phases";
 	private static final int CALLS = 3;
 
-	private static final String METRIC_PROCESSING_PHASE_COUNT = "govway_processing_phase_seconds_count";
+	// Testsuite: 'processing' esposta con tre tipi sullo scope 'service' (govway_local.observability.properties)
+	private static final String METRIC_PROCESSING_PHASE_COUNT = "govway_processing_phase_seconds_histogram_count";
 
 	// Polling: fino a ~15s con backoff, in linea con l'approccio dei test su fase PostOutResponse
 	private static final int[] POLL_BACKOFF_MS = { 200, 300, 500, 1000, 1000, 2000, 2000, 3000, 5000 };

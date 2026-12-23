@@ -18,14 +18,20 @@ Ogni proprietà definisce le soglie di un gruppo di metriche:
 
    * - Proprietà
      - Metriche
-   * - ``observability.metrics.latency-slotMs``
-     - ``govway_request_duration_seconds``, ``govway_service_request_duration_seconds``,
-       ``govway_processing_phase_seconds``
+   * - ``observability.metrics.duration-slotMs``
+     - ``govway_request_duration_seconds``, ``govway_service_request_duration_seconds``
    * - ``observability.metrics.size-slotByte``
      - ``govway_request_size_bytes``, ``govway_service_request_size_bytes``
+   * - ``observability.metrics.processing-slotMs``
+     - ``govway_processing_phase_seconds``
    * - ``observability.metrics.persistence-slotMs``
      - ``govway_tracing_persistence_seconds``, ``govway_tracing_persistence_components_seconds``,
        ``govway_tracing_persistence_components_details_seconds``
+
+.. note::
+   Il tipo di esposizione di queste metriche (``histogram`` per default, oppure ``summary`` o
+   ``quantile``) è configurabile per famiglia e per scope, come descritto nella sezione
+   :ref:`osservabilitaConfigurazioneAvanzata`.
 
 **Dalla proprietà all'output**
 
@@ -100,5 +106,5 @@ incrementa proporzionalmente il numero di serie da memorizzare nel sistema di mo
 
 Si consiglia quindi di concentrare le soglie attorno ai valori di interesse: ad esempio, se
 l'obiettivo di servizio di un'API è di rispondere entro 200 millisecondi, conviene aggiungere il
-valore ``200`` alla proprietà ``observability.metrics.latency-slotMs``, così da poter misurare
+valore ``200`` alla proprietà ``observability.metrics.duration-slotMs``, così da poter misurare
 esattamente la quota di richieste che lo rispettano.

@@ -3,6 +3,7 @@ build
 dist
 doc
 bin
+log
 local_env.xml
 .ant-targets-build.xml
 RisultatiTestSuite/

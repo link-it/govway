@@ -2,6 +2,7 @@
 build
 dist
 doc
+log
 bin
 local_env.xml
 .ant-targets-build.xml

@@ -109,7 +109,6 @@ import org.openspcoop2.protocol.sdk.dump.Messaggio;
 import org.openspcoop2.protocol.sdk.state.RequestInfo;
 import org.openspcoop2.pdd.core.observability.GovwayMeterRegistry;
 import org.openspcoop2.pdd.core.observability.ServiceMetricsLabels;
-import org.openspcoop2.pdd.core.observability.TempiElaborazioneAggregation;
 import org.openspcoop2.protocol.sdk.tracciamento.Traccia;
 import org.openspcoop2.protocol.utils.EsitiProperties;
 import org.openspcoop2.utils.MapKey;
@@ -2033,8 +2032,9 @@ public class TransazioneUtilities {
 			labels.put("role", mapPddRuolo(transactionDTO.getPddRuolo()));
 			labels.putAll(ServiceMetricsLabels.build(transaction.getRequestInfo(), transactionDTO.getAzione(),
 					getIdAccordo(transactionDTO.getUriAccordoServizio())));
-			// per adesso: tutte le 33 fasi (fasi=null); in futuro pilotabile via proprieta locali/globali
-			GovwayMeterRegistry.getInstance().recordTempiElaborazione(transaction.getTempiElaborazione(), new TempiElaborazioneAggregation(labels, null));
+			// Le singole fasi da escludere si configurano come valori esclusi dell'etichetta 'phase' (famiglia 'processing')
+			GovwayMeterRegistry.getInstance().recordTempiElaborazione(transaction.getTempiElaborazione(), labels,
+					ServiceMetricsLabels.effectiveConfig(transaction.getRequestInfo()));
 		}catch(Exception t) {
 			this.logger.debug("Registrazione metriche tempi di elaborazione fallita: "+t.getMessage(), t);
 		}

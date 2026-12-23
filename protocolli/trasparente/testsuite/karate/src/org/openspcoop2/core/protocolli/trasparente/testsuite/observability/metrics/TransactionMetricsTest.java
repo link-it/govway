@@ -48,7 +48,7 @@ import org.openspcoop2.utils.Utilities;
  * Poiche' l'endpoint puo' esporre gia' dei dati all'inizio del test, si confrontano
  * due scrape (before/after) valutando solo il delta prodotto dalle chiamate.
  *
- * @author Burlon Tommaso
+ * @author Burlon Tommaso (tommaso.burlon@link.it)
  * @author $Author$
  * @version $Rev$, $Date$
  */
@@ -59,11 +59,6 @@ public class TransactionMetricsTest extends ConfigLoader {
 	private static final String OP_INFO_2 = "info2";
 	private static final String OP_DETAILS = "metricsDetails";
 
-	// Valore della label 'action' (operationId) associato alle risorse
-	private static final String ACTION_INFO_1 = "info1";
-	private static final String ACTION_INFO_2 = "info2";
-	private static final String ACTION_DETAILS = "details";
-
 	// Numero di invocazioni per risorsa (valori distinti per rendere i delta significativi)
 	private static final int CALLS_INFO_1 = 2;
 	private static final int CALLS_INFO_2 = 3;
@@ -71,12 +66,14 @@ public class TransactionMetricsTest extends ConfigLoader {
 
 	// Metriche
 	private static final String METRIC_REQUESTS_TOTAL = "govway_requests_total";
-	private static final String METRIC_REQUEST_DURATION_COUNT = "govway_request_duration_seconds_count";
-	private static final String METRIC_REQUEST_SIZE_COUNT = "govway_request_size_bytes_count";
-	private static final String METRIC_REQUEST_SIZE_SUM = "govway_request_size_bytes_sum";
+	// Testsuite: le aggregate 'duration' e 'size' sono esposte con tre tipi (variante '_histogram' qui verificata),
+	// le per-servizio restano 'summary' (default di scope 'service') con il nome originale
+	private static final String METRIC_REQUEST_DURATION_COUNT = "govway_request_duration_seconds_histogram_count";
+	private static final String METRIC_REQUEST_SIZE_COUNT = "govway_request_size_bytes_histogram_count";
+	private static final String METRIC_REQUEST_SIZE_SUM = "govway_request_size_bytes_histogram_sum";
 	private static final String METRIC_SERVICE_REQUEST_DURATION_COUNT = "govway_service_request_duration_seconds_count";
 	private static final String METRIC_SERVICE_REQUEST_SIZE_COUNT = "govway_service_request_size_bytes_count";
-	private static final String METRIC_PROCESSING_PHASE_COUNT = "govway_processing_phase_seconds_count";
+	private static final String METRIC_PROCESSING_PHASE_COUNT = "govway_processing_phase_seconds_histogram_count";
 
 	@Test
 	public void metricheAggiornateErogazione() throws Exception {
@@ -141,15 +138,16 @@ public class TransactionMetricsTest extends ConfigLoader {
 				(double) ErogazioneTestMetricsUtils.BODY.length, deltaSizeSum / deltaSizeCount, 0.0);
 
 		// --- Metriche di dettaglio per servizio: SOLO 'metricsDetails' (action='details') ha la proprieta' abilitata ---
-		// Il count delle metriche per-servizio (fase 'total') deve aumentare solo per le chiamate a metricsDetails,
-		// con action corretta e le versioni distinte: service_version (2 erogazione / 1 fruizione) e api_version (1).
+		// Per default l'etichetta 'action' e' azzerata sulle metriche per-servizio (una serie per servizio, non per
+		// operazione): il count (fase 'total') deve aumentare solo delle chiamate a metricsDetails, con le versioni
+		// distinte service_version (2 erogazione / 1 fruizione) e api_version (1).
 		String serviceVersion = ErogazioneTestMetricsUtils.serviceVersion(tipo);
 		String apiVersion = ErogazioneTestMetricsUtils.apiVersion(tipo);
 		Map<String,String> servizioTotale = labels("service", api, "service_version", serviceVersion,
-				"role", pddRole, "action", ACTION_DETAILS, "api_version", apiVersion, "phase", "total");
+				"role", pddRole, "api_version", apiVersion, "phase", "total");
 		double deltaServizio = PrometheusMetricsUtils.delta(before, after, METRIC_SERVICE_REQUEST_DURATION_COUNT, servizioTotale);
 		assertEquals("["+tipo+"] Le metriche per-servizio devono essere prodotte solo dalla risorsa con '"
-				+"observability.metrics.details' abilitata (service+service_version+action+api_version)",
+				+"observability.metrics.details' abilitata (service+service_version+api_version)",
 				(double) CALLS_DETAILS, deltaServizio, 0.0);
 
 		// La label 'api' (nome accordo) deve essere presente e non vuota sulle metriche di dettaglio
@@ -157,32 +155,30 @@ public class TransactionMetricsTest extends ConfigLoader {
 		assertFalse("["+tipo+"] La label 'api' deve essere presente sulle metriche di dettaglio", apiValues.isEmpty());
 		assertFalse("["+tipo+"] La label 'api' non deve essere vuota", apiValues.contains(""));
 
+		// Default per-servizio: la label 'action' resta esposta ma sempre vuota
+		for (String metrica : new String[] {METRIC_SERVICE_REQUEST_DURATION_COUNT, METRIC_SERVICE_REQUEST_SIZE_COUNT, METRIC_PROCESSING_PHASE_COUNT}) {
+			assertEquals("["+tipo+"] La label 'action' di '"+metrica+"' deve essere azzerata per default sulle metriche per-servizio",
+					Set.of(""), after.labelValues(metrica, "action", Map.of("service", api, "role", pddRole)));
+		}
+
 		// Anche la dimensione per-servizio (direction=in_req) deve arrivare solo da metricsDetails
 		double deltaServizioSize = PrometheusMetricsUtils.delta(before, after, METRIC_SERVICE_REQUEST_SIZE_COUNT,
 				labels("service", api, "service_version", serviceVersion, "role", pddRole,
-						"action", ACTION_DETAILS, "api_version", apiVersion, "direction", "in_req"));
+						"api_version", apiVersion, "direction", "in_req"));
 		assertEquals("["+tipo+"] La dimensione per-servizio deve essere prodotta solo dalla risorsa metricsDetails",
 				(double) CALLS_DETAILS, deltaServizioSize, 0.0);
 
-		// Controprova: filtrando per servizio (senza action) il totale deve restare CALLS_DETAILS,
+		// Controprova: filtrando solo per servizio il totale deve restare CALLS_DETAILS,
 		// cioe' nessun'altra risorsa (info1/info2) ha prodotto metriche per-servizio.
 		double deltaServizioAllActions = PrometheusMetricsUtils.delta(before, after, METRIC_SERVICE_REQUEST_DURATION_COUNT,
 				Map.of("service", api, "role", pddRole, "phase", "total"));
 		assertEquals("["+tipo+"] Le metriche per-servizio devono provenire esclusivamente da metricsDetails",
 				(double) CALLS_DETAILS, deltaServizioAllActions, 0.0);
 
-		// info1/info2 NON devono produrre metriche per-servizio con la propria action
-		assertEquals("["+tipo+"] La risorsa 'info1' non deve produrre metriche per-servizio",
-				0.0, PrometheusMetricsUtils.delta(before, after, METRIC_SERVICE_REQUEST_DURATION_COUNT,
-						Map.of("service", api, "role", pddRole, "action", ACTION_INFO_1)), 0.0);
-		assertEquals("["+tipo+"] La risorsa 'info2' non deve produrre metriche per-servizio",
-				0.0, PrometheusMetricsUtils.delta(before, after, METRIC_SERVICE_REQUEST_DURATION_COUNT,
-						Map.of("service", api, "role", pddRole, "action", ACTION_INFO_2)), 0.0);
-
-		// --- Istogrammi per-fase di elaborazione: presenti solo per metricsDetails (service+action+versioni) ---
+		// --- Istogrammi per-fase di elaborazione: presenti solo per metricsDetails (service+versioni) ---
 		double deltaFasi = PrometheusMetricsUtils.delta(before, after, METRIC_PROCESSING_PHASE_COUNT,
 				labels("service", api, "service_version", serviceVersion, "role", pddRole,
-						"action", ACTION_DETAILS, "api_version", apiVersion));
+						"api_version", apiVersion));
 		assertTrue("["+tipo+"] Gli istogrammi per-fase ('"+METRIC_PROCESSING_PHASE_COUNT+"') devono essere aggiornati dalla risorsa metricsDetails",
 				deltaFasi > 0);
 	}

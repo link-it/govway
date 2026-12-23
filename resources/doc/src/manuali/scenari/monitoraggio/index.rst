@@ -24,8 +24,11 @@ A titolo esemplificativo vengono riportati di seguito due tipici scenari di inda
 
 - :ref:`scenari_monitoraggio_transazione_corretta`: illustra le informazioni mostrate nel dettaglio di una transazione con esito positivo, comprese quelle relative al token presentato dal mittente.
 
+Infine lo scenario :ref:`scenari_monitoraggio_metriche` mostra come osservare l'andamento complessivo del traffico tramite le metriche esposte da Govway, raccolte da Prometheus e visualizzate in Grafana.
+
 .. toctree::
    :maxdepth: 2
 
    transazione_errore
    transazione_corretta
+   metriche

@@ -38,16 +38,20 @@ import org.openspcoop2.core.mapping.MappingErogazionePortaApplicativa;
 import org.openspcoop2.core.mapping.MappingFruizionePortaDelegata;
 import org.openspcoop2.core.registry.AccordoServizioParteComune;
 import org.openspcoop2.core.registry.GruppoAccordo;
+import org.openspcoop2.core.observability.MetricsConfig;
 import org.openspcoop2.core.registry.driver.DriverRegistroServiziException;
 import org.openspcoop2.core.registry.driver.DriverRegistroServiziNotFound;
 import org.openspcoop2.pdd.config.ConfigurazionePdDManager;
+import org.openspcoop2.pdd.logger.OpenSPCoop2Logger;
 import org.openspcoop2.protocol.registry.RegistroServiziManager;
 import org.openspcoop2.protocol.sdk.IProtocolFactory;
 import org.openspcoop2.protocol.sdk.ProtocolException;
 import org.openspcoop2.protocol.sdk.state.RequestConfig;
 import org.openspcoop2.protocol.sdk.state.RequestInfo;
 import org.openspcoop2.protocol.utils.PorteNamingUtils;
+import org.openspcoop2.utils.LoggerWrapperFactory;
 import org.openspcoop2.utils.UtilsException;
+import org.slf4j.Logger;
 
 /**
  * ServiceMetricsLabels
@@ -87,7 +91,9 @@ public class ServiceMetricsLabels {
 	/**
 	 * Indica se le metriche di dettaglio sono abilitate tramite la proprietà
 	 * {@link GovwayMeterRegistry#PROPRIETA_METRICHE_DETAILS} definita sulla configurazione
-	 * (gruppo) dell'erogazione o della fruizione che ha gestito la richiesta.
+	 * (gruppo) dell'erogazione o della fruizione che ha gestito la richiesta. Se la porta non la
+	 * definisce vale il default globale (stessa proprieta' in govway.observability.properties, default false):
+	 * con il default a true una porta si esclude impostando la proprieta' a false.
 	 */
 	public static boolean isEnabled(RequestInfo requestInfo) {
 		if(requestInfo==null || requestInfo.getRequestConfig()==null) {
@@ -104,11 +110,74 @@ public class ServiceMetricsLabels {
 		if(props!=null) {
 			for(Proprieta p : props) {
 				if(p!=null && GovwayMeterRegistry.PROPRIETA_METRICHE_DETAILS.equals(p.getNome())) {
-					return "true".equalsIgnoreCase(p.getValore());
+					return "true".equalsIgnoreCase(p.getValore()!=null ? p.getValore().trim() : null);
 				}
 			}
 		}
-		return false;
+		if(requestConfig.getPortaApplicativa()==null && requestConfig.getPortaDelegata()==null) {
+			// richiesta non associata a un'erogazione/fruizione: nessuna label di servizio disponibile
+			return false;
+		}
+		try {
+			return ObservabilityProperties.getInstance().getMetricsConfig().isDetailsDefault();
+		}catch(UtilsException e) {
+			return false;
+		}
+	}
+
+	/**
+	 * Configurazione effettiva delle metriche per il servizio che ha gestito la richiesta: i default
+	 * globali con gli override (abilitazione delle famiglie e filtri delle etichette) letti dalle
+	 * proprieta' della porta di erogazione/fruizione. La configurazione e' immutabile e, come le label,
+	 * viene calcolata una sola volta e mantenuta nella {@link RequestConfig} (stessa cache, invalidata
+	 * ad ogni modifica di configurazione). Non lancia mai per override non validi: vengono loggati a
+	 * livello {@code warn} e si mantiene il valore globale.
+	 *
+	 * @return la configurazione effettiva; quella globale se la richiesta non ha una {@link RequestConfig}.
+	 */
+	public static MetricsConfig effectiveConfig(RequestInfo requestInfo) throws UtilsException {
+		MetricsConfig global = ObservabilityProperties.getInstance().getMetricsConfig();
+		RequestConfig requestConfig = requestInfo!=null ? requestInfo.getRequestConfig() : null;
+		if(requestConfig==null) {
+			return global;
+		}
+		MetricsConfig cached = requestConfig.getMetricsConfig();
+		if(cached!=null) {
+			return cached;
+		}
+		List<Proprieta> props = portaProprieta(requestConfig);
+		MetricsConfig effective = global.withOverrides(observabilityLogger(), key -> propertyValue(props, key));
+		requestConfig.setMetricsConfig(effective);
+		return effective;
+	}
+
+	/** Proprieta' della porta (applicativa o delegata) che ha gestito la richiesta; null se non disponibile. */
+	private static List<Proprieta> portaProprieta(RequestConfig requestConfig) {
+		if(requestConfig.getPortaApplicativa()!=null) {
+			return requestConfig.getPortaApplicativa().getProprietaList();
+		}
+		if(requestConfig.getPortaDelegata()!=null) {
+			return requestConfig.getPortaDelegata().getProprietaList();
+		}
+		return null;
+	}
+
+	/** Valore della proprieta' della porta con quel nome; null se assente. */
+	private static String propertyValue(List<Proprieta> props, String key) {
+		if(props==null || key==null) {
+			return null;
+		}
+		for(Proprieta p : props) {
+			if(p!=null && key.equals(p.getNome())) {
+				return p.getValore();
+			}
+		}
+		return null;
+	}
+
+	private static Logger observabilityLogger() {
+		Logger log = OpenSPCoop2Logger.getLoggerOpenSPCoopCore();
+		return log!=null ? log : LoggerWrapperFactory.getLogger(ServiceMetricsLabels.class);
 	}
 
 	/**

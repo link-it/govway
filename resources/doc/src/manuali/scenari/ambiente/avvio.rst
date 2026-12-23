@@ -32,6 +32,10 @@ I componenti avviati sono i seguenti:
 
     * nginx: il server web
 
+    * prometheus: il server che raccoglie le metriche esposte da Govway
+
+    * grafana: lo strumento di visualizzazione delle metriche raccolte da Prometheus
+
 .. note::
 
 	Lo script '*starttest.sh*' si occupa di inizializzare due variabili di ambiente prima di avviare l'ambiente tramite il comando '*docker-compose up*':
@@ -85,3 +89,33 @@ Dopo aver avviato l'ambiente è possibile verificare l'accesso alle seguenti con
     :name: accesso_keycloak_fig
 
     Accesso alla console dell'authorization server
+
+- *Grafana - Dashboard delle metriche*: permette di visualizzare la dashboard "GovWay - Metriche", già configurata, che riporta l'andamento di alcune delle metriche di base esposte da Govway (:numref:`accesso_grafana_fig`). La dashboard è consultabile anche senza autenticazione; l'accesso come amministratore è necessario solo per modificarla.
+
+   ::
+
+        endpoint: https://govway.localdomain/grafana/
+	username: admin
+	password: admin
+
+   .. figure:: ../_figure_scenari/scenari_grafana_login.png
+    :scale: 80%
+    :align: center
+    :name: accesso_grafana_fig
+
+    Accesso a Grafana
+
+- *Prometheus*: permette di verificare la raccolta delle metriche da Govway e di interrogarle in PromQL; la pagina "Status > Target health" mostra lo stato della raccolta (:numref:`accesso_prometheus_fig`). Non richiede autenticazione.
+
+   ::
+
+        endpoint: https://govway.localdomain/prometheus/
+
+   .. figure:: ../_figure_scenari/scenari_prometheus_targets.png
+    :scale: 70%
+    :align: center
+    :name: accesso_prometheus_fig
+
+    Stato della raccolta delle metriche in Prometheus
+
+L'utilizzo delle metriche nell'ambiente è descritto nello scenario :ref:`scenari_monitoraggio_metriche`.

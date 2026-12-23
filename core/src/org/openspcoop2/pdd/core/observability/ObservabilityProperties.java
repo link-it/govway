@@ -27,6 +27,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Properties;
 
+import org.openspcoop2.core.observability.MetricsConfig;
 import org.openspcoop2.pdd.config.OpenSPCoop2Properties;
 import org.openspcoop2.utils.LoggerWrapperFactory;
 import org.openspcoop2.utils.UtilsException;
@@ -48,7 +49,7 @@ import org.slf4j.Logger;
  * con default (validi per tutti i collettori) a livello di segnale:
  *   observability.<signal>.<prop>=<value>
  *
- * @author Burlon Tommaso
+ * @author Burlon Tommaso (tommaso.burlon@link.it)
 * @author $Author$
 * @version $Rev$, $Date$
  */
@@ -66,25 +67,26 @@ public class ObservabilityProperties extends InstanceProperties {
 	/** Prefisso dei default (validi per tutti i collettori), a livello di segnale */
 	static final String DEFAULT_PREFIX = "observability.";
 
-	/** Abilitazione delle metriche di sistema (binder JVM/process di default) */
+	/** Alias deprecato di 'family.jvm.enabled' + 'family.gateway.enabled' */
 	static final String METRICS_SYSTEM_ENABLED = "observability.metrics.system-metrics.enabled";
-	/** Bucket SLO degli istogrammi (metrics): liste separate da virgola */
+	/** Alias deprecato di 'observability.metrics.duration-slotMs' (bucket della famiglia 'duration') */
 	static final String METRICS_LATENCY_SLO = "observability.metrics.latency-slotMs";
-	static final String METRICS_SIZE_SLO = "observability.metrics.size-slotByte";
-	static final String METRICS_PERSISTENCE_SLO = "observability.metrics.persistence-slotMs";
 
 	/** Collettori parsati e validati all'init (chiave = nome, ordine preservato) */
 	private final Map<String, CollectorProperties> collectors;
 
-	/** Metriche di sistema abilitate (default true) */
-	private final boolean metricsSystemEnabled;
+	/** Bucket della famiglia 'duration' (con alias deprecato 'latency-slotMs') */
+	private static final String METRICS_DURATION_SLO = "observability.metrics.duration-slotMs";
 
-	/** Bucket SLO parsati e validati all'init ({@code null} se non configurati) */
-	private final long[] metricsLatencySlotMs;
-	private final double[] metricsSizeSlotByte;
-	private final long[] metricsPersistenceSlotMs;
+	/** Chiavi di abilitazione jvm/gateway, con fallback sull'alias 'system-metrics.enabled' */
+	private static final String METRICS_FAMILY_JVM_ENABLED = "observability.metrics.family.jvm.enabled";
+	private static final String METRICS_FAMILY_GATEWAY_ENABLED = "observability.metrics.family.gateway.enabled";
 
-	private static ObservabilityProperties instance = null;
+	/** Configurazione delle famiglie di metriche, risolta e validata all'init (fail-fast). */
+	private final MetricsConfig metricsConfig;
+
+	/** volatile: letta senza lock da {@link #getInstance()} sul data plane (double-checked locking). */
+	private static volatile ObservabilityProperties instance = null;
 	/** Lock privato per l'inizializzazione (evita di esporre il monitor della classe: SEI CERT LCK00-J) */
 	private static final Object INIT_LOCK = new Object();
 
@@ -96,13 +98,21 @@ public class ObservabilityProperties extends InstanceProperties {
 		}
 	}
 
+	/**
+	 * Istanza inizializzata. Invocato per ogni transazione: dopo l'inizializzazione e' una semplice lettura
+	 * del campo volatile, il lock e' acquisito solo finche' l'istanza non e' stata creata.
+	 */
 	public static ObservabilityProperties getInstance() throws UtilsException {
-		synchronized (INIT_LOCK) {
-			if(instance==null) {
-				initialize(LoggerWrapperFactory.getLogger(ObservabilityProperties.class));
+		ObservabilityProperties i = instance;
+		if(i==null) {
+			synchronized (INIT_LOCK) {
+				if(instance==null) {
+					initialize(LoggerWrapperFactory.getLogger(ObservabilityProperties.class));
+				}
+				i = instance;
 			}
-			return instance;
 		}
+		return i;
 	}
 
 	private ObservabilityProperties(Logger log) throws UtilsException {
@@ -124,13 +134,9 @@ public class ObservabilityProperties extends InstanceProperties {
 		// Parsing + validazione + cache dei collettori (fail-fast all'inizializzazione)
 		this.collectors = parseAndValidateCollectors();
 
-		// Abilitazione delle metriche di sistema (default true se non valorizzata)
-		this.metricsSystemEnabled = parseBooleanDefaultTrue(METRICS_SYSTEM_ENABLED);
-
-		// Parsing + validazione + cache dei bucket SLO degli istogrammi (metrics)
-		this.metricsLatencySlotMs = parseLongList(METRICS_LATENCY_SLO);
-		this.metricsSizeSlotByte = parseDoubleList(METRICS_SIZE_SLO);
-		this.metricsPersistenceSlotMs = parseLongList(METRICS_PERSISTENCE_SLO);
+		// Configurazione delle famiglie di metriche (abilitazione, tipo/bucket/percentili, filtri label):
+		// risolta e validata all'init, fail-fast (un errore interrompe l'avvio).
+		this.metricsConfig = MetricsConfig.fromGlobal(log, this::resolveObservabilityProperty);
 	}
 
 	private static Properties loadBaseProperties(Logger log) throws UtilsException {
@@ -176,24 +182,9 @@ public class ObservabilityProperties extends InstanceProperties {
 		return list;
 	}
 
-	/** Indica se le metriche di sistema (binder JVM/process di default) sono abilitate. */
-	public boolean isMetricsSystemEnabled() {
-		return this.metricsSystemEnabled;
-	}
-
-	/** Bucket SLO per gli istogrammi di latenza, in millisecondi ({@code null} se non configurati). */
-	public long[] getMetricsLatencySlotMs() {
-		return this.metricsLatencySlotMs;
-	}
-
-	/** Bucket SLO per gli istogrammi di dimensione, in byte ({@code null} se non configurati). */
-	public double[] getMetricsSizeSlotByte() {
-		return this.metricsSizeSlotByte;
-	}
-
-	/** Bucket SLO per gli istogrammi di persistenza del tracciamento, in millisecondi ({@code null} se non configurati). */
-	public long[] getMetricsPersistenceSlotMs() {
-		return this.metricsPersistenceSlotMs;
+	/** Configurazione delle famiglie di metriche (abilitazione, tipo/bucket/percentili, filtri label). */
+	public MetricsConfig getMetricsConfig() {
+		return this.metricsConfig;
 	}
 
 	// ---- Parsing / validazione (eseguiti una sola volta all'init) ----
@@ -224,77 +215,33 @@ public class ObservabilityProperties extends InstanceProperties {
 		return map;
 	}
 
-	/** Parsa un booleano; ritorna {@code true} se la chiave non e' valorizzata. */
-	private boolean parseBooleanDefaultTrue(String key) throws UtilsException {
-		String v = super.getValueConvertEnvProperties(key);
-		if(v==null || v.trim().isEmpty()) {
-			return true;
-		}
-		return "true".equalsIgnoreCase(v.trim());
-	}
-
-	/** Parsa una lista di interi positivi separati da virgola ({@code null} se la chiave non e' valorizzata). */
-	private long[] parseLongList(String key) throws UtilsException {
-		String v = super.getValueConvertEnvProperties(key);
-		if(v==null || v.trim().isEmpty()) {
-			return new long[0];
-		}
-		List<Long> values = new ArrayList<>();
-		for (String s : v.split(",")) {
-			String t = s.trim();
-			if(t.isEmpty()) {
-				continue;
-			}
-			try {
-				long n = Long.parseLong(t);
-				if(n<=0) {
-					throw new UtilsException("Proprieta' ' "+key+"': i valori devono essere > 0 (valore: "+t+")");
+	/**
+	 * Risolutore chiave -&gt; valore per {@link MetricsConfig} (le Function non propagano eccezioni checked:
+	 * un errore di lettura viene rilanciato come RuntimeException e fa fallire l'init).
+	 * Gestisce l'alias deprecato 'observability.metrics.latency-slotMs' per i bucket della famiglia 'duration'
+	 * (con precedenza su 'duration-slotMs') e 'system-metrics.enabled' per l'abilitazione di jvm/gateway.
+	 */
+	private String resolveObservabilityProperty(String key) {
+		try {
+			// retrocompatibilita': l'alias deprecato 'latency-slotMs', se valorizzato, ha precedenza su 'duration-slotMs'.
+			// Il file base definisce 'duration-slotMs': controllandolo per primo, un 'latency-slotMs' personalizzato
+			// nel file locale verrebbe ignorato.
+			if(METRICS_DURATION_SLO.equals(key)) {
+				String alias = super.getValueConvertEnvProperties(METRICS_LATENCY_SLO);
+				if(alias!=null && !alias.trim().isEmpty()) {
+					return alias;
 				}
-				values.add(n);
-			}catch(NumberFormatException e) {
-				throw new UtilsException("Proprieta' ' "+key+"': valore non numerico '"+t+"'");
 			}
-		}
-		if(values.isEmpty()) {
-			return new long[0];
-		}
-		long[] result = new long[values.size()];
-		for (int i=0; i<result.length; i++) {
-			result[i] = values.get(i);
-		}
-		return result;
-	}
-
-	/** Parsa una lista di numeri positivi separati da virgola ({@code null} se la chiave non e' valorizzata). */
-	private double[] parseDoubleList(String key) throws UtilsException {
-		String v = super.getValueConvertEnvProperties(key);
-		if(v==null || v.trim().isEmpty()) {
-			return new double[0];
-		}
-		List<Double> values = new ArrayList<>();
-		for (String s : v.split(",")) {
-			String t = s.trim();
-			if(t.isEmpty()) {
-				continue;
+			String value = super.getValueConvertEnvProperties(key);
+			// retrocompatibilita': se l'abilitazione di jvm/gateway non e' valorizzata, si usa 'system-metrics.enabled'
+			if((value==null || value.trim().isEmpty()) &&
+					(METRICS_FAMILY_JVM_ENABLED.equals(key) || METRICS_FAMILY_GATEWAY_ENABLED.equals(key))) {
+				value = super.getValueConvertEnvProperties(METRICS_SYSTEM_ENABLED);
 			}
-			try {
-				double n = Double.parseDouble(t);
-				if(n<=0) {
-					throw new UtilsException("Proprieta' '"+key+"': i valori devono essere > 0 (valore: "+t+")");
-				}
-				values.add(n);
-			}catch(NumberFormatException e) {
-				throw new UtilsException("Proprieta' '"+key+"': valore non numerico '"+t+"'");
-			}
+			return value;
+		}catch(UtilsException e) {
+			throw new IllegalStateException("Errore lettura della proprieta' '"+key+"': "+e.getMessage(), e);
 		}
-		if(values.isEmpty()) {
-			return new double[0];
-		}
-		double[] result = new double[values.size()];
-		for (int i=0; i<result.length; i++) {
-			result[i] = values.get(i);
-		}
-		return result;
 	}
 
 	private List<String> readCollectorNames() throws UtilsException {

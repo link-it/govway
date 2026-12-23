@@ -144,7 +144,7 @@ public class OtlpMetricsTest extends ConfigLoader {
 		Map<String,String> labels = new HashMap<>();
 		labels.put("role", ErogazioneTestMetricsUtils.PDD_ROLE_EROGAZIONE);
 		labels.put("interface_id", ErogazioneTestMetricsUtils.SOGGETTO_INTERNO + "/" + SERVICE_SIMPLE + "/v1");
-		labels.put("action", "info1");
+		// 'action' non filtrata: per default e' azzerata sulle metriche per-servizio
 		labels.put("result_class", "OK");
 		labels.put("http_status", "200");
 
@@ -172,15 +172,16 @@ public class OtlpMetricsTest extends ConfigLoader {
 	public void istogrammiInSecondi() throws Exception {
 		Payload p = attendiNuovoInvio(RECEIVER_OTEL, 0);
 
-		Metric latenza = metrica(p, "govway_request_duration_seconds");
-		assertTrue("La metrica 'govway_request_duration_seconds' deve essere un istogramma", latenza.hasHistogram());
+		// Testsuite: 'duration' e 'size' esposte con tre tipi: la variante istogramma ha suffisso '_histogram'
+		Metric latenza = metrica(p, "govway_request_duration_seconds_histogram");
+		assertTrue("La metrica 'govway_request_duration_seconds_histogram' deve essere un istogramma", latenza.hasHistogram());
 		for (HistogramDataPoint dp : latenza.getHistogram().getDataPointsList()) {
 			assertEquals("Confini dei bucket di latenza (attesi in secondi come sull'endpoint Prometheus)",
 					LATENCY_BOUNDS_SECONDS, dp.getExplicitBoundsList());
 		}
 
-		Metric dimensione = metrica(p, "govway_request_size_bytes");
-		assertTrue("La metrica 'govway_request_size_bytes' deve essere un istogramma", dimensione.hasHistogram());
+		Metric dimensione = metrica(p, "govway_request_size_bytes_histogram");
+		assertTrue("La metrica 'govway_request_size_bytes_histogram' deve essere un istogramma", dimensione.hasHistogram());
 		for (HistogramDataPoint dp : dimensione.getHistogram().getDataPointsList()) {
 			assertEquals("Confini dei bucket di dimensione (in byte)", SIZE_BOUNDS_BYTES, dp.getExplicitBoundsList());
 		}

@@ -842,9 +842,12 @@ public class TracciamentoManager {
 				this.logError("["+idTransazione+"] "+msg,e);
 				he = new HandlerException(msg,e);
 			}
-			finally {	
+			finally {
 
-				if(times!=null) {
+				// timeStart resta -1 quando il metodo esce con il return anticipato (fase senza tracciamento
+				// DB ne' file): in quel caso 'fillTransaction' non e' stato eseguito e NON va registrato,
+				// altrimenti si misurerebbe 'timeEnd-(-1)', cioe' il timestamp epoch (vedi #1861).
+				if(times!=null && timeStart>=0) {
 					long timeEnd =  DateManager.getTimeMillis();
 					long timeProcess = timeEnd-timeStart;
 					times.fillTransaction = timeProcess;

@@ -1,6 +1,7 @@
 # Ignore everything in this directory
 build
 dist
+dist_java11
 doc
 log
 .ant-targets-build.xml
