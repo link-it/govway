@@ -143,6 +143,29 @@ public enum Charset implements Serializable , Cloneable {
 		return res;
 	}
 	
+	/**
+	 * Come {@link #toEnumConstant(String)}, senza distinguere maiuscole e minuscole e ignorando i caratteri '-' e '_'
+	 * (es. 'utf8', 'UTF_8', 'iso88591').
+	 *
+	 * @param value nome del set di caratteri
+	 * @return il set di caratteri corrispondente, null se non riconosciuto
+	 */
+	public static Charset toEnumConstantIgnoreCaseAndSeparators(String value){
+		if(value==null) {
+			return null;
+		}
+		String v = normalizeName(value);
+		for (Charset tmp : values()) {
+			if(normalizeName(tmp.getValue()).equals(v)) {
+				return tmp;
+			}
+		}
+		return null;
+	}
+	private static String normalizeName(String value) {
+		return value.trim().toLowerCase(java.util.Locale.ROOT).replace("-", "").replace("_", "");
+	}
+
 	public static Charset toEnumConstantFromString(String value){
 		Charset res = null;
 		if(Charset.ISO_8859_1.toString().equals(value)){

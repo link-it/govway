@@ -71,6 +71,12 @@ public class HttpConstants {
 	public static final String CONTENT_ENCODING_VALUE_BROTLI = "br";
 	public static final String CONTENT_ENCODING_VALUE_ZSTD = "zstd";
 	public static final String CONTENT_ENCODING_VALUE_COMPRESS = "compress";
+	public static final String CONTENT_ENCODING_VALUE_X_COMPRESS = "x-compress";
+	public static final String CONTENT_ENCODING_VALUE_AES128GCM = "aes128gcm";
+	public static final String CONTENT_ENCODING_VALUE_EXI = "exi";
+	public static final String CONTENT_ENCODING_VALUE_PACK200_GZIP = "pack200-gzip";
+	public static final String CONTENT_ENCODING_VALUE_DCB = "dcb";
+	public static final String CONTENT_ENCODING_VALUE_DCZ = "dcz";
 
 	/** Accept Encoding */
 	public static final String ACCEPT_ENCODING = "Accept-Encoding";

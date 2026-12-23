@@ -25,7 +25,6 @@ import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 import static org.openspcoop2.core.protocolli.trasparente.testsuite.connettori.opzioni_avanzate.ContentEncodingTestUtils.clientDecode;
 import static org.openspcoop2.core.protocolli.trasparente.testsuite.connettori.opzioni_avanzate.ContentEncodingTestUtils.encodeForRequest;
-import static org.openspcoop2.core.protocolli.trasparente.testsuite.connettori.opzioni_avanzate.ContentEncodingTestUtils.requestDeclaredEncoding;
 import static org.openspcoop2.core.protocolli.trasparente.testsuite.connettori.opzioni_avanzate.ContentEncodingTestUtils.verifyBackendRicevutoIdentico;
 import static org.openspcoop2.core.protocolli.trasparente.testsuite.connettori.opzioni_avanzate.ContentEncodingTestUtils.verifyBackendRicevutoInChiaro;
 import static org.openspcoop2.core.protocolli.trasparente.testsuite.connettori.opzioni_avanzate.ContentEncodingTestUtils.verifyBodyIdentico;
@@ -107,7 +106,6 @@ public class ContentTypeContentEncodingEngine extends ConfigLoader {
 	private static final String RES_RESPONSE = "response";
 
 	private static final String DIAG_DECOMPRESSED = "applicata decompressione automatica";
-	private static final String DIAG_UNSUPPORTED = "non gestibile dalla decompressione automatica";
 
 	private static final String BOUNDARY = "govwayTestBoundaryContentEncoding";
 	/** Risposta in chiaro restituita dal mock negli scenari lato richiesta. */
@@ -115,7 +113,7 @@ public class ContentTypeContentEncodingEngine extends ConfigLoader {
 
 	/** Tipi di contenuto verificati. */
 	enum Tipo {
-		JSON, XML, TEXT, BINARY, MULTIPART_MIXED, MULTIPART_RELATED, MULTIPART_FORM_DATA;
+		JSON, XML, TEXT, BINARY, MULTIPART_MIXED, MULTIPART_RELATED, MULTIPART_FORM_DATA, FORM_URLENCODED;
 
 		String contentType() {
 			switch (this) {
@@ -125,6 +123,7 @@ public class ContentTypeContentEncodingEngine extends ConfigLoader {
 			case BINARY: return "application/octet-stream";
 			case MULTIPART_MIXED: return "multipart/mixed; boundary=\"" + BOUNDARY + "\"";
 			case MULTIPART_RELATED: return "multipart/related; type=\"application/json\"; boundary=\"" + BOUNDARY + "\"";
+			case FORM_URLENCODED: return "application/x-www-form-urlencoded";
 			default: return "multipart/form-data; boundary=" + BOUNDARY;
 			}
 		}
@@ -135,6 +134,7 @@ public class ContentTypeContentEncodingEngine extends ConfigLoader {
 			case XML: return "<?xml version=\"1.0\" encoding=\"UTF-8\"?><documento><tipo>xml</tipo><valore>contenuto àèìòù €</valore></documento>".getBytes(StandardCharsets.UTF_8);
 			case TEXT: return "contenuto testuale àèìòù €\nseconda riga".getBytes(StandardCharsets.UTF_8);
 			case BINARY: return binario();
+			case FORM_URLENCODED: return "id=id-form&valore=contenuto+%C3%A0%C3%A8%C3%AC+%E2%82%AC".getBytes(StandardCharsets.UTF_8);
 			default: return multipart(this);
 			}
 		}
@@ -182,6 +182,9 @@ public class ContentTypeContentEncodingEngine extends ConfigLoader {
 	@Test public void erogazioneJsonRispostaPassthroughBr() throws Exception { _testRispostaPassthrough(TipoServizio.EROGAZIONE, Tipo.JSON, Enc.BR); }
 	@Test public void erogazioneJsonRispostaPassthroughDeflateGzip() throws Exception { _testRispostaPassthrough(TipoServizio.EROGAZIONE, Tipo.JSON, Enc.DEFLATE_GZIP); }
 	@Test public void erogazioneJsonRispostaPassthroughGzipInvalid() throws Exception { _testRispostaPassthrough(TipoServizio.EROGAZIONE, Tipo.JSON, Enc.GZIP_INVALID); }
+	@Test public void erogazioneJsonRispostaPassthroughCharset() throws Exception { _testRispostaPassthrough(TipoServizio.EROGAZIONE, Tipo.JSON, Enc.CHARSET); }
+	@Test public void erogazioneJsonRispostaPassthroughUnknown() throws Exception { _testRispostaPassthrough(TipoServizio.EROGAZIONE, Tipo.JSON, Enc.UNKNOWN); }
+	@Test public void erogazioneJsonRispostaPassthroughMultipleHeaders() throws Exception { _testRispostaPassthrough(TipoServizio.EROGAZIONE, Tipo.JSON, Enc.MULTIPLE_HEADERS); }
 	@Test public void erogazioneJsonRispostaDecompressNone() throws Exception { _testRispostaDecompress(TipoServizio.EROGAZIONE, Tipo.JSON, Enc.NONE); }
 	@Test public void erogazioneJsonRispostaDecompressIdentity() throws Exception { _testRispostaDecompress(TipoServizio.EROGAZIONE, Tipo.JSON, Enc.IDENTITY); }
 	@Test public void erogazioneJsonRispostaDecompressGzip() throws Exception { _testRispostaDecompress(TipoServizio.EROGAZIONE, Tipo.JSON, Enc.GZIP); }
@@ -192,6 +195,9 @@ public class ContentTypeContentEncodingEngine extends ConfigLoader {
 	@Test public void erogazioneJsonRispostaDecompressBr() throws Exception { _testRispostaDecompress(TipoServizio.EROGAZIONE, Tipo.JSON, Enc.BR); }
 	@Test public void erogazioneJsonRispostaDecompressDeflateGzip() throws Exception { _testRispostaDecompress(TipoServizio.EROGAZIONE, Tipo.JSON, Enc.DEFLATE_GZIP); }
 	@Test public void erogazioneJsonRispostaDecompressGzipInvalid() throws Exception { _testRispostaDecompress(TipoServizio.EROGAZIONE, Tipo.JSON, Enc.GZIP_INVALID); }
+	@Test public void erogazioneJsonRispostaDecompressCharset() throws Exception { _testRispostaDecompress(TipoServizio.EROGAZIONE, Tipo.JSON, Enc.CHARSET); }
+	@Test public void erogazioneJsonRispostaDecompressUnknown() throws Exception { _testRispostaDecompress(TipoServizio.EROGAZIONE, Tipo.JSON, Enc.UNKNOWN); }
+	@Test public void erogazioneJsonRispostaDecompressMultipleHeaders() throws Exception { _testRispostaDecompress(TipoServizio.EROGAZIONE, Tipo.JSON, Enc.MULTIPLE_HEADERS); }
 	@Test public void erogazioneJsonRichiestaPassthroughNone() throws Exception { _testRichiestaPassthrough(TipoServizio.EROGAZIONE, Tipo.JSON, Enc.NONE); }
 	@Test public void erogazioneJsonRichiestaPassthroughIdentity() throws Exception { _testRichiestaPassthrough(TipoServizio.EROGAZIONE, Tipo.JSON, Enc.IDENTITY); }
 	@Test public void erogazioneJsonRichiestaPassthroughGzip() throws Exception { _testRichiestaPassthrough(TipoServizio.EROGAZIONE, Tipo.JSON, Enc.GZIP); }
@@ -202,6 +208,9 @@ public class ContentTypeContentEncodingEngine extends ConfigLoader {
 	@Test public void erogazioneJsonRichiestaPassthroughBr() throws Exception { _testRichiestaPassthrough(TipoServizio.EROGAZIONE, Tipo.JSON, Enc.BR); }
 	@Test public void erogazioneJsonRichiestaPassthroughDeflateGzip() throws Exception { _testRichiestaPassthrough(TipoServizio.EROGAZIONE, Tipo.JSON, Enc.DEFLATE_GZIP); }
 	@Test public void erogazioneJsonRichiestaPassthroughGzipInvalid() throws Exception { _testRichiestaPassthrough(TipoServizio.EROGAZIONE, Tipo.JSON, Enc.GZIP_INVALID); }
+	@Test public void erogazioneJsonRichiestaPassthroughCharset() throws Exception { _testRichiestaPassthrough(TipoServizio.EROGAZIONE, Tipo.JSON, Enc.CHARSET); }
+	@Test public void erogazioneJsonRichiestaPassthroughUnknown() throws Exception { _testRichiestaPassthrough(TipoServizio.EROGAZIONE, Tipo.JSON, Enc.UNKNOWN); }
+	@Test public void erogazioneJsonRichiestaPassthroughMultipleHeaders() throws Exception { _testRichiestaPassthrough(TipoServizio.EROGAZIONE, Tipo.JSON, Enc.MULTIPLE_HEADERS); }
 	@Test public void erogazioneJsonRichiestaDecompressNone() throws Exception { _testRichiestaDecompress(TipoServizio.EROGAZIONE, Tipo.JSON, Enc.NONE); }
 	@Test public void erogazioneJsonRichiestaDecompressIdentity() throws Exception { _testRichiestaDecompress(TipoServizio.EROGAZIONE, Tipo.JSON, Enc.IDENTITY); }
 	@Test public void erogazioneJsonRichiestaDecompressGzip() throws Exception { _testRichiestaDecompress(TipoServizio.EROGAZIONE, Tipo.JSON, Enc.GZIP); }
@@ -212,6 +221,9 @@ public class ContentTypeContentEncodingEngine extends ConfigLoader {
 	@Test public void erogazioneJsonRichiestaDecompressBr() throws Exception { _testRichiestaDecompress(TipoServizio.EROGAZIONE, Tipo.JSON, Enc.BR); }
 	@Test public void erogazioneJsonRichiestaDecompressDeflateGzip() throws Exception { _testRichiestaDecompress(TipoServizio.EROGAZIONE, Tipo.JSON, Enc.DEFLATE_GZIP); }
 	@Test public void erogazioneJsonRichiestaDecompressGzipInvalid() throws Exception { _testRichiestaDecompress(TipoServizio.EROGAZIONE, Tipo.JSON, Enc.GZIP_INVALID); }
+	@Test public void erogazioneJsonRichiestaDecompressCharset() throws Exception { _testRichiestaDecompress(TipoServizio.EROGAZIONE, Tipo.JSON, Enc.CHARSET); }
+	@Test public void erogazioneJsonRichiestaDecompressUnknown() throws Exception { _testRichiestaDecompress(TipoServizio.EROGAZIONE, Tipo.JSON, Enc.UNKNOWN); }
+	@Test public void erogazioneJsonRichiestaDecompressMultipleHeaders() throws Exception { _testRichiestaDecompress(TipoServizio.EROGAZIONE, Tipo.JSON, Enc.MULTIPLE_HEADERS); }
 
 	/* ---- erogazione XML ---- */
 	@Test public void erogazioneXmlRispostaPassthroughNone() throws Exception { _testRispostaPassthrough(TipoServizio.EROGAZIONE, Tipo.XML, Enc.NONE); }
@@ -224,6 +236,9 @@ public class ContentTypeContentEncodingEngine extends ConfigLoader {
 	@Test public void erogazioneXmlRispostaPassthroughBr() throws Exception { _testRispostaPassthrough(TipoServizio.EROGAZIONE, Tipo.XML, Enc.BR); }
 	@Test public void erogazioneXmlRispostaPassthroughDeflateGzip() throws Exception { _testRispostaPassthrough(TipoServizio.EROGAZIONE, Tipo.XML, Enc.DEFLATE_GZIP); }
 	@Test public void erogazioneXmlRispostaPassthroughGzipInvalid() throws Exception { _testRispostaPassthrough(TipoServizio.EROGAZIONE, Tipo.XML, Enc.GZIP_INVALID); }
+	@Test public void erogazioneXmlRispostaPassthroughCharset() throws Exception { _testRispostaPassthrough(TipoServizio.EROGAZIONE, Tipo.XML, Enc.CHARSET); }
+	@Test public void erogazioneXmlRispostaPassthroughUnknown() throws Exception { _testRispostaPassthrough(TipoServizio.EROGAZIONE, Tipo.XML, Enc.UNKNOWN); }
+	@Test public void erogazioneXmlRispostaPassthroughMultipleHeaders() throws Exception { _testRispostaPassthrough(TipoServizio.EROGAZIONE, Tipo.XML, Enc.MULTIPLE_HEADERS); }
 	@Test public void erogazioneXmlRispostaDecompressNone() throws Exception { _testRispostaDecompress(TipoServizio.EROGAZIONE, Tipo.XML, Enc.NONE); }
 	@Test public void erogazioneXmlRispostaDecompressIdentity() throws Exception { _testRispostaDecompress(TipoServizio.EROGAZIONE, Tipo.XML, Enc.IDENTITY); }
 	@Test public void erogazioneXmlRispostaDecompressGzip() throws Exception { _testRispostaDecompress(TipoServizio.EROGAZIONE, Tipo.XML, Enc.GZIP); }
@@ -234,6 +249,9 @@ public class ContentTypeContentEncodingEngine extends ConfigLoader {
 	@Test public void erogazioneXmlRispostaDecompressBr() throws Exception { _testRispostaDecompress(TipoServizio.EROGAZIONE, Tipo.XML, Enc.BR); }
 	@Test public void erogazioneXmlRispostaDecompressDeflateGzip() throws Exception { _testRispostaDecompress(TipoServizio.EROGAZIONE, Tipo.XML, Enc.DEFLATE_GZIP); }
 	@Test public void erogazioneXmlRispostaDecompressGzipInvalid() throws Exception { _testRispostaDecompress(TipoServizio.EROGAZIONE, Tipo.XML, Enc.GZIP_INVALID); }
+	@Test public void erogazioneXmlRispostaDecompressCharset() throws Exception { _testRispostaDecompress(TipoServizio.EROGAZIONE, Tipo.XML, Enc.CHARSET); }
+	@Test public void erogazioneXmlRispostaDecompressUnknown() throws Exception { _testRispostaDecompress(TipoServizio.EROGAZIONE, Tipo.XML, Enc.UNKNOWN); }
+	@Test public void erogazioneXmlRispostaDecompressMultipleHeaders() throws Exception { _testRispostaDecompress(TipoServizio.EROGAZIONE, Tipo.XML, Enc.MULTIPLE_HEADERS); }
 	@Test public void erogazioneXmlRichiestaPassthroughNone() throws Exception { _testRichiestaPassthrough(TipoServizio.EROGAZIONE, Tipo.XML, Enc.NONE); }
 	@Test public void erogazioneXmlRichiestaPassthroughIdentity() throws Exception { _testRichiestaPassthrough(TipoServizio.EROGAZIONE, Tipo.XML, Enc.IDENTITY); }
 	@Test public void erogazioneXmlRichiestaPassthroughGzip() throws Exception { _testRichiestaPassthrough(TipoServizio.EROGAZIONE, Tipo.XML, Enc.GZIP); }
@@ -244,6 +262,9 @@ public class ContentTypeContentEncodingEngine extends ConfigLoader {
 	@Test public void erogazioneXmlRichiestaPassthroughBr() throws Exception { _testRichiestaPassthrough(TipoServizio.EROGAZIONE, Tipo.XML, Enc.BR); }
 	@Test public void erogazioneXmlRichiestaPassthroughDeflateGzip() throws Exception { _testRichiestaPassthrough(TipoServizio.EROGAZIONE, Tipo.XML, Enc.DEFLATE_GZIP); }
 	@Test public void erogazioneXmlRichiestaPassthroughGzipInvalid() throws Exception { _testRichiestaPassthrough(TipoServizio.EROGAZIONE, Tipo.XML, Enc.GZIP_INVALID); }
+	@Test public void erogazioneXmlRichiestaPassthroughCharset() throws Exception { _testRichiestaPassthrough(TipoServizio.EROGAZIONE, Tipo.XML, Enc.CHARSET); }
+	@Test public void erogazioneXmlRichiestaPassthroughUnknown() throws Exception { _testRichiestaPassthrough(TipoServizio.EROGAZIONE, Tipo.XML, Enc.UNKNOWN); }
+	@Test public void erogazioneXmlRichiestaPassthroughMultipleHeaders() throws Exception { _testRichiestaPassthrough(TipoServizio.EROGAZIONE, Tipo.XML, Enc.MULTIPLE_HEADERS); }
 	@Test public void erogazioneXmlRichiestaDecompressNone() throws Exception { _testRichiestaDecompress(TipoServizio.EROGAZIONE, Tipo.XML, Enc.NONE); }
 	@Test public void erogazioneXmlRichiestaDecompressIdentity() throws Exception { _testRichiestaDecompress(TipoServizio.EROGAZIONE, Tipo.XML, Enc.IDENTITY); }
 	@Test public void erogazioneXmlRichiestaDecompressGzip() throws Exception { _testRichiestaDecompress(TipoServizio.EROGAZIONE, Tipo.XML, Enc.GZIP); }
@@ -254,6 +275,9 @@ public class ContentTypeContentEncodingEngine extends ConfigLoader {
 	@Test public void erogazioneXmlRichiestaDecompressBr() throws Exception { _testRichiestaDecompress(TipoServizio.EROGAZIONE, Tipo.XML, Enc.BR); }
 	@Test public void erogazioneXmlRichiestaDecompressDeflateGzip() throws Exception { _testRichiestaDecompress(TipoServizio.EROGAZIONE, Tipo.XML, Enc.DEFLATE_GZIP); }
 	@Test public void erogazioneXmlRichiestaDecompressGzipInvalid() throws Exception { _testRichiestaDecompress(TipoServizio.EROGAZIONE, Tipo.XML, Enc.GZIP_INVALID); }
+	@Test public void erogazioneXmlRichiestaDecompressCharset() throws Exception { _testRichiestaDecompress(TipoServizio.EROGAZIONE, Tipo.XML, Enc.CHARSET); }
+	@Test public void erogazioneXmlRichiestaDecompressUnknown() throws Exception { _testRichiestaDecompress(TipoServizio.EROGAZIONE, Tipo.XML, Enc.UNKNOWN); }
+	@Test public void erogazioneXmlRichiestaDecompressMultipleHeaders() throws Exception { _testRichiestaDecompress(TipoServizio.EROGAZIONE, Tipo.XML, Enc.MULTIPLE_HEADERS); }
 
 	/* ---- erogazione TEXT ---- */
 	@Test public void erogazioneTextRispostaPassthroughNone() throws Exception { _testRispostaPassthrough(TipoServizio.EROGAZIONE, Tipo.TEXT, Enc.NONE); }
@@ -266,6 +290,9 @@ public class ContentTypeContentEncodingEngine extends ConfigLoader {
 	@Test public void erogazioneTextRispostaPassthroughBr() throws Exception { _testRispostaPassthrough(TipoServizio.EROGAZIONE, Tipo.TEXT, Enc.BR); }
 	@Test public void erogazioneTextRispostaPassthroughDeflateGzip() throws Exception { _testRispostaPassthrough(TipoServizio.EROGAZIONE, Tipo.TEXT, Enc.DEFLATE_GZIP); }
 	@Test public void erogazioneTextRispostaPassthroughGzipInvalid() throws Exception { _testRispostaPassthrough(TipoServizio.EROGAZIONE, Tipo.TEXT, Enc.GZIP_INVALID); }
+	@Test public void erogazioneTextRispostaPassthroughCharset() throws Exception { _testRispostaPassthrough(TipoServizio.EROGAZIONE, Tipo.TEXT, Enc.CHARSET); }
+	@Test public void erogazioneTextRispostaPassthroughUnknown() throws Exception { _testRispostaPassthrough(TipoServizio.EROGAZIONE, Tipo.TEXT, Enc.UNKNOWN); }
+	@Test public void erogazioneTextRispostaPassthroughMultipleHeaders() throws Exception { _testRispostaPassthrough(TipoServizio.EROGAZIONE, Tipo.TEXT, Enc.MULTIPLE_HEADERS); }
 	@Test public void erogazioneTextRispostaDecompressNone() throws Exception { _testRispostaDecompress(TipoServizio.EROGAZIONE, Tipo.TEXT, Enc.NONE); }
 	@Test public void erogazioneTextRispostaDecompressIdentity() throws Exception { _testRispostaDecompress(TipoServizio.EROGAZIONE, Tipo.TEXT, Enc.IDENTITY); }
 	@Test public void erogazioneTextRispostaDecompressGzip() throws Exception { _testRispostaDecompress(TipoServizio.EROGAZIONE, Tipo.TEXT, Enc.GZIP); }
@@ -276,6 +303,9 @@ public class ContentTypeContentEncodingEngine extends ConfigLoader {
 	@Test public void erogazioneTextRispostaDecompressBr() throws Exception { _testRispostaDecompress(TipoServizio.EROGAZIONE, Tipo.TEXT, Enc.BR); }
 	@Test public void erogazioneTextRispostaDecompressDeflateGzip() throws Exception { _testRispostaDecompress(TipoServizio.EROGAZIONE, Tipo.TEXT, Enc.DEFLATE_GZIP); }
 	@Test public void erogazioneTextRispostaDecompressGzipInvalid() throws Exception { _testRispostaDecompress(TipoServizio.EROGAZIONE, Tipo.TEXT, Enc.GZIP_INVALID); }
+	@Test public void erogazioneTextRispostaDecompressCharset() throws Exception { _testRispostaDecompress(TipoServizio.EROGAZIONE, Tipo.TEXT, Enc.CHARSET); }
+	@Test public void erogazioneTextRispostaDecompressUnknown() throws Exception { _testRispostaDecompress(TipoServizio.EROGAZIONE, Tipo.TEXT, Enc.UNKNOWN); }
+	@Test public void erogazioneTextRispostaDecompressMultipleHeaders() throws Exception { _testRispostaDecompress(TipoServizio.EROGAZIONE, Tipo.TEXT, Enc.MULTIPLE_HEADERS); }
 	@Test public void erogazioneTextRichiestaPassthroughNone() throws Exception { _testRichiestaPassthrough(TipoServizio.EROGAZIONE, Tipo.TEXT, Enc.NONE); }
 	@Test public void erogazioneTextRichiestaPassthroughIdentity() throws Exception { _testRichiestaPassthrough(TipoServizio.EROGAZIONE, Tipo.TEXT, Enc.IDENTITY); }
 	@Test public void erogazioneTextRichiestaPassthroughGzip() throws Exception { _testRichiestaPassthrough(TipoServizio.EROGAZIONE, Tipo.TEXT, Enc.GZIP); }
@@ -286,6 +316,9 @@ public class ContentTypeContentEncodingEngine extends ConfigLoader {
 	@Test public void erogazioneTextRichiestaPassthroughBr() throws Exception { _testRichiestaPassthrough(TipoServizio.EROGAZIONE, Tipo.TEXT, Enc.BR); }
 	@Test public void erogazioneTextRichiestaPassthroughDeflateGzip() throws Exception { _testRichiestaPassthrough(TipoServizio.EROGAZIONE, Tipo.TEXT, Enc.DEFLATE_GZIP); }
 	@Test public void erogazioneTextRichiestaPassthroughGzipInvalid() throws Exception { _testRichiestaPassthrough(TipoServizio.EROGAZIONE, Tipo.TEXT, Enc.GZIP_INVALID); }
+	@Test public void erogazioneTextRichiestaPassthroughCharset() throws Exception { _testRichiestaPassthrough(TipoServizio.EROGAZIONE, Tipo.TEXT, Enc.CHARSET); }
+	@Test public void erogazioneTextRichiestaPassthroughUnknown() throws Exception { _testRichiestaPassthrough(TipoServizio.EROGAZIONE, Tipo.TEXT, Enc.UNKNOWN); }
+	@Test public void erogazioneTextRichiestaPassthroughMultipleHeaders() throws Exception { _testRichiestaPassthrough(TipoServizio.EROGAZIONE, Tipo.TEXT, Enc.MULTIPLE_HEADERS); }
 	@Test public void erogazioneTextRichiestaDecompressNone() throws Exception { _testRichiestaDecompress(TipoServizio.EROGAZIONE, Tipo.TEXT, Enc.NONE); }
 	@Test public void erogazioneTextRichiestaDecompressIdentity() throws Exception { _testRichiestaDecompress(TipoServizio.EROGAZIONE, Tipo.TEXT, Enc.IDENTITY); }
 	@Test public void erogazioneTextRichiestaDecompressGzip() throws Exception { _testRichiestaDecompress(TipoServizio.EROGAZIONE, Tipo.TEXT, Enc.GZIP); }
@@ -296,6 +329,9 @@ public class ContentTypeContentEncodingEngine extends ConfigLoader {
 	@Test public void erogazioneTextRichiestaDecompressBr() throws Exception { _testRichiestaDecompress(TipoServizio.EROGAZIONE, Tipo.TEXT, Enc.BR); }
 	@Test public void erogazioneTextRichiestaDecompressDeflateGzip() throws Exception { _testRichiestaDecompress(TipoServizio.EROGAZIONE, Tipo.TEXT, Enc.DEFLATE_GZIP); }
 	@Test public void erogazioneTextRichiestaDecompressGzipInvalid() throws Exception { _testRichiestaDecompress(TipoServizio.EROGAZIONE, Tipo.TEXT, Enc.GZIP_INVALID); }
+	@Test public void erogazioneTextRichiestaDecompressCharset() throws Exception { _testRichiestaDecompress(TipoServizio.EROGAZIONE, Tipo.TEXT, Enc.CHARSET); }
+	@Test public void erogazioneTextRichiestaDecompressUnknown() throws Exception { _testRichiestaDecompress(TipoServizio.EROGAZIONE, Tipo.TEXT, Enc.UNKNOWN); }
+	@Test public void erogazioneTextRichiestaDecompressMultipleHeaders() throws Exception { _testRichiestaDecompress(TipoServizio.EROGAZIONE, Tipo.TEXT, Enc.MULTIPLE_HEADERS); }
 
 	/* ---- erogazione BINARY ---- */
 	@Test public void erogazioneBinaryRispostaPassthroughNone() throws Exception { _testRispostaPassthrough(TipoServizio.EROGAZIONE, Tipo.BINARY, Enc.NONE); }
@@ -308,6 +344,9 @@ public class ContentTypeContentEncodingEngine extends ConfigLoader {
 	@Test public void erogazioneBinaryRispostaPassthroughBr() throws Exception { _testRispostaPassthrough(TipoServizio.EROGAZIONE, Tipo.BINARY, Enc.BR); }
 	@Test public void erogazioneBinaryRispostaPassthroughDeflateGzip() throws Exception { _testRispostaPassthrough(TipoServizio.EROGAZIONE, Tipo.BINARY, Enc.DEFLATE_GZIP); }
 	@Test public void erogazioneBinaryRispostaPassthroughGzipInvalid() throws Exception { _testRispostaPassthrough(TipoServizio.EROGAZIONE, Tipo.BINARY, Enc.GZIP_INVALID); }
+	@Test public void erogazioneBinaryRispostaPassthroughCharset() throws Exception { _testRispostaPassthrough(TipoServizio.EROGAZIONE, Tipo.BINARY, Enc.CHARSET); }
+	@Test public void erogazioneBinaryRispostaPassthroughUnknown() throws Exception { _testRispostaPassthrough(TipoServizio.EROGAZIONE, Tipo.BINARY, Enc.UNKNOWN); }
+	@Test public void erogazioneBinaryRispostaPassthroughMultipleHeaders() throws Exception { _testRispostaPassthrough(TipoServizio.EROGAZIONE, Tipo.BINARY, Enc.MULTIPLE_HEADERS); }
 	@Test public void erogazioneBinaryRispostaDecompressNone() throws Exception { _testRispostaDecompress(TipoServizio.EROGAZIONE, Tipo.BINARY, Enc.NONE); }
 	@Test public void erogazioneBinaryRispostaDecompressIdentity() throws Exception { _testRispostaDecompress(TipoServizio.EROGAZIONE, Tipo.BINARY, Enc.IDENTITY); }
 	@Test public void erogazioneBinaryRispostaDecompressGzip() throws Exception { _testRispostaDecompress(TipoServizio.EROGAZIONE, Tipo.BINARY, Enc.GZIP); }
@@ -318,6 +357,9 @@ public class ContentTypeContentEncodingEngine extends ConfigLoader {
 	@Test public void erogazioneBinaryRispostaDecompressBr() throws Exception { _testRispostaDecompress(TipoServizio.EROGAZIONE, Tipo.BINARY, Enc.BR); }
 	@Test public void erogazioneBinaryRispostaDecompressDeflateGzip() throws Exception { _testRispostaDecompress(TipoServizio.EROGAZIONE, Tipo.BINARY, Enc.DEFLATE_GZIP); }
 	@Test public void erogazioneBinaryRispostaDecompressGzipInvalid() throws Exception { _testRispostaDecompress(TipoServizio.EROGAZIONE, Tipo.BINARY, Enc.GZIP_INVALID); }
+	@Test public void erogazioneBinaryRispostaDecompressCharset() throws Exception { _testRispostaDecompress(TipoServizio.EROGAZIONE, Tipo.BINARY, Enc.CHARSET); }
+	@Test public void erogazioneBinaryRispostaDecompressUnknown() throws Exception { _testRispostaDecompress(TipoServizio.EROGAZIONE, Tipo.BINARY, Enc.UNKNOWN); }
+	@Test public void erogazioneBinaryRispostaDecompressMultipleHeaders() throws Exception { _testRispostaDecompress(TipoServizio.EROGAZIONE, Tipo.BINARY, Enc.MULTIPLE_HEADERS); }
 	@Test public void erogazioneBinaryRichiestaPassthroughNone() throws Exception { _testRichiestaPassthrough(TipoServizio.EROGAZIONE, Tipo.BINARY, Enc.NONE); }
 	@Test public void erogazioneBinaryRichiestaPassthroughIdentity() throws Exception { _testRichiestaPassthrough(TipoServizio.EROGAZIONE, Tipo.BINARY, Enc.IDENTITY); }
 	@Test public void erogazioneBinaryRichiestaPassthroughGzip() throws Exception { _testRichiestaPassthrough(TipoServizio.EROGAZIONE, Tipo.BINARY, Enc.GZIP); }
@@ -328,6 +370,9 @@ public class ContentTypeContentEncodingEngine extends ConfigLoader {
 	@Test public void erogazioneBinaryRichiestaPassthroughBr() throws Exception { _testRichiestaPassthrough(TipoServizio.EROGAZIONE, Tipo.BINARY, Enc.BR); }
 	@Test public void erogazioneBinaryRichiestaPassthroughDeflateGzip() throws Exception { _testRichiestaPassthrough(TipoServizio.EROGAZIONE, Tipo.BINARY, Enc.DEFLATE_GZIP); }
 	@Test public void erogazioneBinaryRichiestaPassthroughGzipInvalid() throws Exception { _testRichiestaPassthrough(TipoServizio.EROGAZIONE, Tipo.BINARY, Enc.GZIP_INVALID); }
+	@Test public void erogazioneBinaryRichiestaPassthroughCharset() throws Exception { _testRichiestaPassthrough(TipoServizio.EROGAZIONE, Tipo.BINARY, Enc.CHARSET); }
+	@Test public void erogazioneBinaryRichiestaPassthroughUnknown() throws Exception { _testRichiestaPassthrough(TipoServizio.EROGAZIONE, Tipo.BINARY, Enc.UNKNOWN); }
+	@Test public void erogazioneBinaryRichiestaPassthroughMultipleHeaders() throws Exception { _testRichiestaPassthrough(TipoServizio.EROGAZIONE, Tipo.BINARY, Enc.MULTIPLE_HEADERS); }
 	@Test public void erogazioneBinaryRichiestaDecompressNone() throws Exception { _testRichiestaDecompress(TipoServizio.EROGAZIONE, Tipo.BINARY, Enc.NONE); }
 	@Test public void erogazioneBinaryRichiestaDecompressIdentity() throws Exception { _testRichiestaDecompress(TipoServizio.EROGAZIONE, Tipo.BINARY, Enc.IDENTITY); }
 	@Test public void erogazioneBinaryRichiestaDecompressGzip() throws Exception { _testRichiestaDecompress(TipoServizio.EROGAZIONE, Tipo.BINARY, Enc.GZIP); }
@@ -338,6 +383,9 @@ public class ContentTypeContentEncodingEngine extends ConfigLoader {
 	@Test public void erogazioneBinaryRichiestaDecompressBr() throws Exception { _testRichiestaDecompress(TipoServizio.EROGAZIONE, Tipo.BINARY, Enc.BR); }
 	@Test public void erogazioneBinaryRichiestaDecompressDeflateGzip() throws Exception { _testRichiestaDecompress(TipoServizio.EROGAZIONE, Tipo.BINARY, Enc.DEFLATE_GZIP); }
 	@Test public void erogazioneBinaryRichiestaDecompressGzipInvalid() throws Exception { _testRichiestaDecompress(TipoServizio.EROGAZIONE, Tipo.BINARY, Enc.GZIP_INVALID); }
+	@Test public void erogazioneBinaryRichiestaDecompressCharset() throws Exception { _testRichiestaDecompress(TipoServizio.EROGAZIONE, Tipo.BINARY, Enc.CHARSET); }
+	@Test public void erogazioneBinaryRichiestaDecompressUnknown() throws Exception { _testRichiestaDecompress(TipoServizio.EROGAZIONE, Tipo.BINARY, Enc.UNKNOWN); }
+	@Test public void erogazioneBinaryRichiestaDecompressMultipleHeaders() throws Exception { _testRichiestaDecompress(TipoServizio.EROGAZIONE, Tipo.BINARY, Enc.MULTIPLE_HEADERS); }
 
 	/* ---- erogazione MULTIPART_MIXED ---- */
 	@Test public void erogazioneMultipartMixedRispostaPassthroughNone() throws Exception { _testRispostaPassthrough(TipoServizio.EROGAZIONE, Tipo.MULTIPART_MIXED, Enc.NONE); }
@@ -350,6 +398,9 @@ public class ContentTypeContentEncodingEngine extends ConfigLoader {
 	@Test public void erogazioneMultipartMixedRispostaPassthroughBr() throws Exception { _testRispostaPassthrough(TipoServizio.EROGAZIONE, Tipo.MULTIPART_MIXED, Enc.BR); }
 	@Test public void erogazioneMultipartMixedRispostaPassthroughDeflateGzip() throws Exception { _testRispostaPassthrough(TipoServizio.EROGAZIONE, Tipo.MULTIPART_MIXED, Enc.DEFLATE_GZIP); }
 	@Test public void erogazioneMultipartMixedRispostaPassthroughGzipInvalid() throws Exception { _testRispostaPassthrough(TipoServizio.EROGAZIONE, Tipo.MULTIPART_MIXED, Enc.GZIP_INVALID); }
+	@Test public void erogazioneMultipartMixedRispostaPassthroughCharset() throws Exception { _testRispostaPassthrough(TipoServizio.EROGAZIONE, Tipo.MULTIPART_MIXED, Enc.CHARSET); }
+	@Test public void erogazioneMultipartMixedRispostaPassthroughUnknown() throws Exception { _testRispostaPassthrough(TipoServizio.EROGAZIONE, Tipo.MULTIPART_MIXED, Enc.UNKNOWN); }
+	@Test public void erogazioneMultipartMixedRispostaPassthroughMultipleHeaders() throws Exception { _testRispostaPassthrough(TipoServizio.EROGAZIONE, Tipo.MULTIPART_MIXED, Enc.MULTIPLE_HEADERS); }
 	@Test public void erogazioneMultipartMixedRispostaDecompressNone() throws Exception { _testRispostaDecompress(TipoServizio.EROGAZIONE, Tipo.MULTIPART_MIXED, Enc.NONE); }
 	@Test public void erogazioneMultipartMixedRispostaDecompressIdentity() throws Exception { _testRispostaDecompress(TipoServizio.EROGAZIONE, Tipo.MULTIPART_MIXED, Enc.IDENTITY); }
 	@Test public void erogazioneMultipartMixedRispostaDecompressGzip() throws Exception { _testRispostaDecompress(TipoServizio.EROGAZIONE, Tipo.MULTIPART_MIXED, Enc.GZIP); }
@@ -360,6 +411,9 @@ public class ContentTypeContentEncodingEngine extends ConfigLoader {
 	@Test public void erogazioneMultipartMixedRispostaDecompressBr() throws Exception { _testRispostaDecompress(TipoServizio.EROGAZIONE, Tipo.MULTIPART_MIXED, Enc.BR); }
 	@Test public void erogazioneMultipartMixedRispostaDecompressDeflateGzip() throws Exception { _testRispostaDecompress(TipoServizio.EROGAZIONE, Tipo.MULTIPART_MIXED, Enc.DEFLATE_GZIP); }
 	@Test public void erogazioneMultipartMixedRispostaDecompressGzipInvalid() throws Exception { _testRispostaDecompress(TipoServizio.EROGAZIONE, Tipo.MULTIPART_MIXED, Enc.GZIP_INVALID); }
+	@Test public void erogazioneMultipartMixedRispostaDecompressCharset() throws Exception { _testRispostaDecompress(TipoServizio.EROGAZIONE, Tipo.MULTIPART_MIXED, Enc.CHARSET); }
+	@Test public void erogazioneMultipartMixedRispostaDecompressUnknown() throws Exception { _testRispostaDecompress(TipoServizio.EROGAZIONE, Tipo.MULTIPART_MIXED, Enc.UNKNOWN); }
+	@Test public void erogazioneMultipartMixedRispostaDecompressMultipleHeaders() throws Exception { _testRispostaDecompress(TipoServizio.EROGAZIONE, Tipo.MULTIPART_MIXED, Enc.MULTIPLE_HEADERS); }
 	@Test public void erogazioneMultipartMixedRichiestaPassthroughNone() throws Exception { _testRichiestaPassthrough(TipoServizio.EROGAZIONE, Tipo.MULTIPART_MIXED, Enc.NONE); }
 	@Test public void erogazioneMultipartMixedRichiestaPassthroughIdentity() throws Exception { _testRichiestaPassthrough(TipoServizio.EROGAZIONE, Tipo.MULTIPART_MIXED, Enc.IDENTITY); }
 	@Test public void erogazioneMultipartMixedRichiestaPassthroughGzip() throws Exception { _testRichiestaPassthrough(TipoServizio.EROGAZIONE, Tipo.MULTIPART_MIXED, Enc.GZIP); }
@@ -370,6 +424,9 @@ public class ContentTypeContentEncodingEngine extends ConfigLoader {
 	@Test public void erogazioneMultipartMixedRichiestaPassthroughBr() throws Exception { _testRichiestaPassthrough(TipoServizio.EROGAZIONE, Tipo.MULTIPART_MIXED, Enc.BR); }
 	@Test public void erogazioneMultipartMixedRichiestaPassthroughDeflateGzip() throws Exception { _testRichiestaPassthrough(TipoServizio.EROGAZIONE, Tipo.MULTIPART_MIXED, Enc.DEFLATE_GZIP); }
 	@Test public void erogazioneMultipartMixedRichiestaPassthroughGzipInvalid() throws Exception { _testRichiestaPassthrough(TipoServizio.EROGAZIONE, Tipo.MULTIPART_MIXED, Enc.GZIP_INVALID); }
+	@Test public void erogazioneMultipartMixedRichiestaPassthroughCharset() throws Exception { _testRichiestaPassthrough(TipoServizio.EROGAZIONE, Tipo.MULTIPART_MIXED, Enc.CHARSET); }
+	@Test public void erogazioneMultipartMixedRichiestaPassthroughUnknown() throws Exception { _testRichiestaPassthrough(TipoServizio.EROGAZIONE, Tipo.MULTIPART_MIXED, Enc.UNKNOWN); }
+	@Test public void erogazioneMultipartMixedRichiestaPassthroughMultipleHeaders() throws Exception { _testRichiestaPassthrough(TipoServizio.EROGAZIONE, Tipo.MULTIPART_MIXED, Enc.MULTIPLE_HEADERS); }
 	@Test public void erogazioneMultipartMixedRichiestaDecompressNone() throws Exception { _testRichiestaDecompress(TipoServizio.EROGAZIONE, Tipo.MULTIPART_MIXED, Enc.NONE); }
 	@Test public void erogazioneMultipartMixedRichiestaDecompressIdentity() throws Exception { _testRichiestaDecompress(TipoServizio.EROGAZIONE, Tipo.MULTIPART_MIXED, Enc.IDENTITY); }
 	@Test public void erogazioneMultipartMixedRichiestaDecompressGzip() throws Exception { _testRichiestaDecompress(TipoServizio.EROGAZIONE, Tipo.MULTIPART_MIXED, Enc.GZIP); }
@@ -380,6 +437,9 @@ public class ContentTypeContentEncodingEngine extends ConfigLoader {
 	@Test public void erogazioneMultipartMixedRichiestaDecompressBr() throws Exception { _testRichiestaDecompress(TipoServizio.EROGAZIONE, Tipo.MULTIPART_MIXED, Enc.BR); }
 	@Test public void erogazioneMultipartMixedRichiestaDecompressDeflateGzip() throws Exception { _testRichiestaDecompress(TipoServizio.EROGAZIONE, Tipo.MULTIPART_MIXED, Enc.DEFLATE_GZIP); }
 	@Test public void erogazioneMultipartMixedRichiestaDecompressGzipInvalid() throws Exception { _testRichiestaDecompress(TipoServizio.EROGAZIONE, Tipo.MULTIPART_MIXED, Enc.GZIP_INVALID); }
+	@Test public void erogazioneMultipartMixedRichiestaDecompressCharset() throws Exception { _testRichiestaDecompress(TipoServizio.EROGAZIONE, Tipo.MULTIPART_MIXED, Enc.CHARSET); }
+	@Test public void erogazioneMultipartMixedRichiestaDecompressUnknown() throws Exception { _testRichiestaDecompress(TipoServizio.EROGAZIONE, Tipo.MULTIPART_MIXED, Enc.UNKNOWN); }
+	@Test public void erogazioneMultipartMixedRichiestaDecompressMultipleHeaders() throws Exception { _testRichiestaDecompress(TipoServizio.EROGAZIONE, Tipo.MULTIPART_MIXED, Enc.MULTIPLE_HEADERS); }
 
 	/* ---- erogazione MULTIPART_RELATED ---- */
 	@Test public void erogazioneMultipartRelatedRispostaPassthroughNone() throws Exception { _testRispostaPassthrough(TipoServizio.EROGAZIONE, Tipo.MULTIPART_RELATED, Enc.NONE); }
@@ -392,6 +452,9 @@ public class ContentTypeContentEncodingEngine extends ConfigLoader {
 	@Test public void erogazioneMultipartRelatedRispostaPassthroughBr() throws Exception { _testRispostaPassthrough(TipoServizio.EROGAZIONE, Tipo.MULTIPART_RELATED, Enc.BR); }
 	@Test public void erogazioneMultipartRelatedRispostaPassthroughDeflateGzip() throws Exception { _testRispostaPassthrough(TipoServizio.EROGAZIONE, Tipo.MULTIPART_RELATED, Enc.DEFLATE_GZIP); }
 	@Test public void erogazioneMultipartRelatedRispostaPassthroughGzipInvalid() throws Exception { _testRispostaPassthrough(TipoServizio.EROGAZIONE, Tipo.MULTIPART_RELATED, Enc.GZIP_INVALID); }
+	@Test public void erogazioneMultipartRelatedRispostaPassthroughCharset() throws Exception { _testRispostaPassthrough(TipoServizio.EROGAZIONE, Tipo.MULTIPART_RELATED, Enc.CHARSET); }
+	@Test public void erogazioneMultipartRelatedRispostaPassthroughUnknown() throws Exception { _testRispostaPassthrough(TipoServizio.EROGAZIONE, Tipo.MULTIPART_RELATED, Enc.UNKNOWN); }
+	@Test public void erogazioneMultipartRelatedRispostaPassthroughMultipleHeaders() throws Exception { _testRispostaPassthrough(TipoServizio.EROGAZIONE, Tipo.MULTIPART_RELATED, Enc.MULTIPLE_HEADERS); }
 	@Test public void erogazioneMultipartRelatedRispostaDecompressNone() throws Exception { _testRispostaDecompress(TipoServizio.EROGAZIONE, Tipo.MULTIPART_RELATED, Enc.NONE); }
 	@Test public void erogazioneMultipartRelatedRispostaDecompressIdentity() throws Exception { _testRispostaDecompress(TipoServizio.EROGAZIONE, Tipo.MULTIPART_RELATED, Enc.IDENTITY); }
 	@Test public void erogazioneMultipartRelatedRispostaDecompressGzip() throws Exception { _testRispostaDecompress(TipoServizio.EROGAZIONE, Tipo.MULTIPART_RELATED, Enc.GZIP); }
@@ -402,6 +465,9 @@ public class ContentTypeContentEncodingEngine extends ConfigLoader {
 	@Test public void erogazioneMultipartRelatedRispostaDecompressBr() throws Exception { _testRispostaDecompress(TipoServizio.EROGAZIONE, Tipo.MULTIPART_RELATED, Enc.BR); }
 	@Test public void erogazioneMultipartRelatedRispostaDecompressDeflateGzip() throws Exception { _testRispostaDecompress(TipoServizio.EROGAZIONE, Tipo.MULTIPART_RELATED, Enc.DEFLATE_GZIP); }
 	@Test public void erogazioneMultipartRelatedRispostaDecompressGzipInvalid() throws Exception { _testRispostaDecompress(TipoServizio.EROGAZIONE, Tipo.MULTIPART_RELATED, Enc.GZIP_INVALID); }
+	@Test public void erogazioneMultipartRelatedRispostaDecompressCharset() throws Exception { _testRispostaDecompress(TipoServizio.EROGAZIONE, Tipo.MULTIPART_RELATED, Enc.CHARSET); }
+	@Test public void erogazioneMultipartRelatedRispostaDecompressUnknown() throws Exception { _testRispostaDecompress(TipoServizio.EROGAZIONE, Tipo.MULTIPART_RELATED, Enc.UNKNOWN); }
+	@Test public void erogazioneMultipartRelatedRispostaDecompressMultipleHeaders() throws Exception { _testRispostaDecompress(TipoServizio.EROGAZIONE, Tipo.MULTIPART_RELATED, Enc.MULTIPLE_HEADERS); }
 	@Test public void erogazioneMultipartRelatedRichiestaPassthroughNone() throws Exception { _testRichiestaPassthrough(TipoServizio.EROGAZIONE, Tipo.MULTIPART_RELATED, Enc.NONE); }
 	@Test public void erogazioneMultipartRelatedRichiestaPassthroughIdentity() throws Exception { _testRichiestaPassthrough(TipoServizio.EROGAZIONE, Tipo.MULTIPART_RELATED, Enc.IDENTITY); }
 	@Test public void erogazioneMultipartRelatedRichiestaPassthroughGzip() throws Exception { _testRichiestaPassthrough(TipoServizio.EROGAZIONE, Tipo.MULTIPART_RELATED, Enc.GZIP); }
@@ -412,6 +478,9 @@ public class ContentTypeContentEncodingEngine extends ConfigLoader {
 	@Test public void erogazioneMultipartRelatedRichiestaPassthroughBr() throws Exception { _testRichiestaPassthrough(TipoServizio.EROGAZIONE, Tipo.MULTIPART_RELATED, Enc.BR); }
 	@Test public void erogazioneMultipartRelatedRichiestaPassthroughDeflateGzip() throws Exception { _testRichiestaPassthrough(TipoServizio.EROGAZIONE, Tipo.MULTIPART_RELATED, Enc.DEFLATE_GZIP); }
 	@Test public void erogazioneMultipartRelatedRichiestaPassthroughGzipInvalid() throws Exception { _testRichiestaPassthrough(TipoServizio.EROGAZIONE, Tipo.MULTIPART_RELATED, Enc.GZIP_INVALID); }
+	@Test public void erogazioneMultipartRelatedRichiestaPassthroughCharset() throws Exception { _testRichiestaPassthrough(TipoServizio.EROGAZIONE, Tipo.MULTIPART_RELATED, Enc.CHARSET); }
+	@Test public void erogazioneMultipartRelatedRichiestaPassthroughUnknown() throws Exception { _testRichiestaPassthrough(TipoServizio.EROGAZIONE, Tipo.MULTIPART_RELATED, Enc.UNKNOWN); }
+	@Test public void erogazioneMultipartRelatedRichiestaPassthroughMultipleHeaders() throws Exception { _testRichiestaPassthrough(TipoServizio.EROGAZIONE, Tipo.MULTIPART_RELATED, Enc.MULTIPLE_HEADERS); }
 	@Test public void erogazioneMultipartRelatedRichiestaDecompressNone() throws Exception { _testRichiestaDecompress(TipoServizio.EROGAZIONE, Tipo.MULTIPART_RELATED, Enc.NONE); }
 	@Test public void erogazioneMultipartRelatedRichiestaDecompressIdentity() throws Exception { _testRichiestaDecompress(TipoServizio.EROGAZIONE, Tipo.MULTIPART_RELATED, Enc.IDENTITY); }
 	@Test public void erogazioneMultipartRelatedRichiestaDecompressGzip() throws Exception { _testRichiestaDecompress(TipoServizio.EROGAZIONE, Tipo.MULTIPART_RELATED, Enc.GZIP); }
@@ -422,6 +491,9 @@ public class ContentTypeContentEncodingEngine extends ConfigLoader {
 	@Test public void erogazioneMultipartRelatedRichiestaDecompressBr() throws Exception { _testRichiestaDecompress(TipoServizio.EROGAZIONE, Tipo.MULTIPART_RELATED, Enc.BR); }
 	@Test public void erogazioneMultipartRelatedRichiestaDecompressDeflateGzip() throws Exception { _testRichiestaDecompress(TipoServizio.EROGAZIONE, Tipo.MULTIPART_RELATED, Enc.DEFLATE_GZIP); }
 	@Test public void erogazioneMultipartRelatedRichiestaDecompressGzipInvalid() throws Exception { _testRichiestaDecompress(TipoServizio.EROGAZIONE, Tipo.MULTIPART_RELATED, Enc.GZIP_INVALID); }
+	@Test public void erogazioneMultipartRelatedRichiestaDecompressCharset() throws Exception { _testRichiestaDecompress(TipoServizio.EROGAZIONE, Tipo.MULTIPART_RELATED, Enc.CHARSET); }
+	@Test public void erogazioneMultipartRelatedRichiestaDecompressUnknown() throws Exception { _testRichiestaDecompress(TipoServizio.EROGAZIONE, Tipo.MULTIPART_RELATED, Enc.UNKNOWN); }
+	@Test public void erogazioneMultipartRelatedRichiestaDecompressMultipleHeaders() throws Exception { _testRichiestaDecompress(TipoServizio.EROGAZIONE, Tipo.MULTIPART_RELATED, Enc.MULTIPLE_HEADERS); }
 
 	/* ---- erogazione MULTIPART_FORM_DATA ---- */
 	@Test public void erogazioneMultipartFormDataRispostaPassthroughNone() throws Exception { _testRispostaPassthrough(TipoServizio.EROGAZIONE, Tipo.MULTIPART_FORM_DATA, Enc.NONE); }
@@ -434,6 +506,9 @@ public class ContentTypeContentEncodingEngine extends ConfigLoader {
 	@Test public void erogazioneMultipartFormDataRispostaPassthroughBr() throws Exception { _testRispostaPassthrough(TipoServizio.EROGAZIONE, Tipo.MULTIPART_FORM_DATA, Enc.BR); }
 	@Test public void erogazioneMultipartFormDataRispostaPassthroughDeflateGzip() throws Exception { _testRispostaPassthrough(TipoServizio.EROGAZIONE, Tipo.MULTIPART_FORM_DATA, Enc.DEFLATE_GZIP); }
 	@Test public void erogazioneMultipartFormDataRispostaPassthroughGzipInvalid() throws Exception { _testRispostaPassthrough(TipoServizio.EROGAZIONE, Tipo.MULTIPART_FORM_DATA, Enc.GZIP_INVALID); }
+	@Test public void erogazioneMultipartFormDataRispostaPassthroughCharset() throws Exception { _testRispostaPassthrough(TipoServizio.EROGAZIONE, Tipo.MULTIPART_FORM_DATA, Enc.CHARSET); }
+	@Test public void erogazioneMultipartFormDataRispostaPassthroughUnknown() throws Exception { _testRispostaPassthrough(TipoServizio.EROGAZIONE, Tipo.MULTIPART_FORM_DATA, Enc.UNKNOWN); }
+	@Test public void erogazioneMultipartFormDataRispostaPassthroughMultipleHeaders() throws Exception { _testRispostaPassthrough(TipoServizio.EROGAZIONE, Tipo.MULTIPART_FORM_DATA, Enc.MULTIPLE_HEADERS); }
 	@Test public void erogazioneMultipartFormDataRispostaDecompressNone() throws Exception { _testRispostaDecompress(TipoServizio.EROGAZIONE, Tipo.MULTIPART_FORM_DATA, Enc.NONE); }
 	@Test public void erogazioneMultipartFormDataRispostaDecompressIdentity() throws Exception { _testRispostaDecompress(TipoServizio.EROGAZIONE, Tipo.MULTIPART_FORM_DATA, Enc.IDENTITY); }
 	@Test public void erogazioneMultipartFormDataRispostaDecompressGzip() throws Exception { _testRispostaDecompress(TipoServizio.EROGAZIONE, Tipo.MULTIPART_FORM_DATA, Enc.GZIP); }
@@ -444,6 +519,9 @@ public class ContentTypeContentEncodingEngine extends ConfigLoader {
 	@Test public void erogazioneMultipartFormDataRispostaDecompressBr() throws Exception { _testRispostaDecompress(TipoServizio.EROGAZIONE, Tipo.MULTIPART_FORM_DATA, Enc.BR); }
 	@Test public void erogazioneMultipartFormDataRispostaDecompressDeflateGzip() throws Exception { _testRispostaDecompress(TipoServizio.EROGAZIONE, Tipo.MULTIPART_FORM_DATA, Enc.DEFLATE_GZIP); }
 	@Test public void erogazioneMultipartFormDataRispostaDecompressGzipInvalid() throws Exception { _testRispostaDecompress(TipoServizio.EROGAZIONE, Tipo.MULTIPART_FORM_DATA, Enc.GZIP_INVALID); }
+	@Test public void erogazioneMultipartFormDataRispostaDecompressCharset() throws Exception { _testRispostaDecompress(TipoServizio.EROGAZIONE, Tipo.MULTIPART_FORM_DATA, Enc.CHARSET); }
+	@Test public void erogazioneMultipartFormDataRispostaDecompressUnknown() throws Exception { _testRispostaDecompress(TipoServizio.EROGAZIONE, Tipo.MULTIPART_FORM_DATA, Enc.UNKNOWN); }
+	@Test public void erogazioneMultipartFormDataRispostaDecompressMultipleHeaders() throws Exception { _testRispostaDecompress(TipoServizio.EROGAZIONE, Tipo.MULTIPART_FORM_DATA, Enc.MULTIPLE_HEADERS); }
 	@Test public void erogazioneMultipartFormDataRichiestaPassthroughNone() throws Exception { _testRichiestaPassthrough(TipoServizio.EROGAZIONE, Tipo.MULTIPART_FORM_DATA, Enc.NONE); }
 	@Test public void erogazioneMultipartFormDataRichiestaPassthroughIdentity() throws Exception { _testRichiestaPassthrough(TipoServizio.EROGAZIONE, Tipo.MULTIPART_FORM_DATA, Enc.IDENTITY); }
 	@Test public void erogazioneMultipartFormDataRichiestaPassthroughGzip() throws Exception { _testRichiestaPassthrough(TipoServizio.EROGAZIONE, Tipo.MULTIPART_FORM_DATA, Enc.GZIP); }
@@ -454,6 +532,9 @@ public class ContentTypeContentEncodingEngine extends ConfigLoader {
 	@Test public void erogazioneMultipartFormDataRichiestaPassthroughBr() throws Exception { _testRichiestaPassthrough(TipoServizio.EROGAZIONE, Tipo.MULTIPART_FORM_DATA, Enc.BR); }
 	@Test public void erogazioneMultipartFormDataRichiestaPassthroughDeflateGzip() throws Exception { _testRichiestaPassthrough(TipoServizio.EROGAZIONE, Tipo.MULTIPART_FORM_DATA, Enc.DEFLATE_GZIP); }
 	@Test public void erogazioneMultipartFormDataRichiestaPassthroughGzipInvalid() throws Exception { _testRichiestaPassthrough(TipoServizio.EROGAZIONE, Tipo.MULTIPART_FORM_DATA, Enc.GZIP_INVALID); }
+	@Test public void erogazioneMultipartFormDataRichiestaPassthroughCharset() throws Exception { _testRichiestaPassthrough(TipoServizio.EROGAZIONE, Tipo.MULTIPART_FORM_DATA, Enc.CHARSET); }
+	@Test public void erogazioneMultipartFormDataRichiestaPassthroughUnknown() throws Exception { _testRichiestaPassthrough(TipoServizio.EROGAZIONE, Tipo.MULTIPART_FORM_DATA, Enc.UNKNOWN); }
+	@Test public void erogazioneMultipartFormDataRichiestaPassthroughMultipleHeaders() throws Exception { _testRichiestaPassthrough(TipoServizio.EROGAZIONE, Tipo.MULTIPART_FORM_DATA, Enc.MULTIPLE_HEADERS); }
 	@Test public void erogazioneMultipartFormDataRichiestaDecompressNone() throws Exception { _testRichiestaDecompress(TipoServizio.EROGAZIONE, Tipo.MULTIPART_FORM_DATA, Enc.NONE); }
 	@Test public void erogazioneMultipartFormDataRichiestaDecompressIdentity() throws Exception { _testRichiestaDecompress(TipoServizio.EROGAZIONE, Tipo.MULTIPART_FORM_DATA, Enc.IDENTITY); }
 	@Test public void erogazioneMultipartFormDataRichiestaDecompressGzip() throws Exception { _testRichiestaDecompress(TipoServizio.EROGAZIONE, Tipo.MULTIPART_FORM_DATA, Enc.GZIP); }
@@ -464,6 +545,9 @@ public class ContentTypeContentEncodingEngine extends ConfigLoader {
 	@Test public void erogazioneMultipartFormDataRichiestaDecompressBr() throws Exception { _testRichiestaDecompress(TipoServizio.EROGAZIONE, Tipo.MULTIPART_FORM_DATA, Enc.BR); }
 	@Test public void erogazioneMultipartFormDataRichiestaDecompressDeflateGzip() throws Exception { _testRichiestaDecompress(TipoServizio.EROGAZIONE, Tipo.MULTIPART_FORM_DATA, Enc.DEFLATE_GZIP); }
 	@Test public void erogazioneMultipartFormDataRichiestaDecompressGzipInvalid() throws Exception { _testRichiestaDecompress(TipoServizio.EROGAZIONE, Tipo.MULTIPART_FORM_DATA, Enc.GZIP_INVALID); }
+	@Test public void erogazioneMultipartFormDataRichiestaDecompressCharset() throws Exception { _testRichiestaDecompress(TipoServizio.EROGAZIONE, Tipo.MULTIPART_FORM_DATA, Enc.CHARSET); }
+	@Test public void erogazioneMultipartFormDataRichiestaDecompressUnknown() throws Exception { _testRichiestaDecompress(TipoServizio.EROGAZIONE, Tipo.MULTIPART_FORM_DATA, Enc.UNKNOWN); }
+	@Test public void erogazioneMultipartFormDataRichiestaDecompressMultipleHeaders() throws Exception { _testRichiestaDecompress(TipoServizio.EROGAZIONE, Tipo.MULTIPART_FORM_DATA, Enc.MULTIPLE_HEADERS); }
 
 	/* ---- fruizione JSON ---- */
 	@Test public void fruizioneJsonRispostaPassthroughNone() throws Exception { _testRispostaPassthrough(TipoServizio.FRUIZIONE, Tipo.JSON, Enc.NONE); }
@@ -476,6 +560,9 @@ public class ContentTypeContentEncodingEngine extends ConfigLoader {
 	@Test public void fruizioneJsonRispostaPassthroughBr() throws Exception { _testRispostaPassthrough(TipoServizio.FRUIZIONE, Tipo.JSON, Enc.BR); }
 	@Test public void fruizioneJsonRispostaPassthroughDeflateGzip() throws Exception { _testRispostaPassthrough(TipoServizio.FRUIZIONE, Tipo.JSON, Enc.DEFLATE_GZIP); }
 	@Test public void fruizioneJsonRispostaPassthroughGzipInvalid() throws Exception { _testRispostaPassthrough(TipoServizio.FRUIZIONE, Tipo.JSON, Enc.GZIP_INVALID); }
+	@Test public void fruizioneJsonRispostaPassthroughCharset() throws Exception { _testRispostaPassthrough(TipoServizio.FRUIZIONE, Tipo.JSON, Enc.CHARSET); }
+	@Test public void fruizioneJsonRispostaPassthroughUnknown() throws Exception { _testRispostaPassthrough(TipoServizio.FRUIZIONE, Tipo.JSON, Enc.UNKNOWN); }
+	@Test public void fruizioneJsonRispostaPassthroughMultipleHeaders() throws Exception { _testRispostaPassthrough(TipoServizio.FRUIZIONE, Tipo.JSON, Enc.MULTIPLE_HEADERS); }
 	@Test public void fruizioneJsonRispostaDecompressNone() throws Exception { _testRispostaDecompress(TipoServizio.FRUIZIONE, Tipo.JSON, Enc.NONE); }
 	@Test public void fruizioneJsonRispostaDecompressIdentity() throws Exception { _testRispostaDecompress(TipoServizio.FRUIZIONE, Tipo.JSON, Enc.IDENTITY); }
 	@Test public void fruizioneJsonRispostaDecompressGzip() throws Exception { _testRispostaDecompress(TipoServizio.FRUIZIONE, Tipo.JSON, Enc.GZIP); }
@@ -486,6 +573,9 @@ public class ContentTypeContentEncodingEngine extends ConfigLoader {
 	@Test public void fruizioneJsonRispostaDecompressBr() throws Exception { _testRispostaDecompress(TipoServizio.FRUIZIONE, Tipo.JSON, Enc.BR); }
 	@Test public void fruizioneJsonRispostaDecompressDeflateGzip() throws Exception { _testRispostaDecompress(TipoServizio.FRUIZIONE, Tipo.JSON, Enc.DEFLATE_GZIP); }
 	@Test public void fruizioneJsonRispostaDecompressGzipInvalid() throws Exception { _testRispostaDecompress(TipoServizio.FRUIZIONE, Tipo.JSON, Enc.GZIP_INVALID); }
+	@Test public void fruizioneJsonRispostaDecompressCharset() throws Exception { _testRispostaDecompress(TipoServizio.FRUIZIONE, Tipo.JSON, Enc.CHARSET); }
+	@Test public void fruizioneJsonRispostaDecompressUnknown() throws Exception { _testRispostaDecompress(TipoServizio.FRUIZIONE, Tipo.JSON, Enc.UNKNOWN); }
+	@Test public void fruizioneJsonRispostaDecompressMultipleHeaders() throws Exception { _testRispostaDecompress(TipoServizio.FRUIZIONE, Tipo.JSON, Enc.MULTIPLE_HEADERS); }
 	@Test public void fruizioneJsonRichiestaPassthroughNone() throws Exception { _testRichiestaPassthrough(TipoServizio.FRUIZIONE, Tipo.JSON, Enc.NONE); }
 	@Test public void fruizioneJsonRichiestaPassthroughIdentity() throws Exception { _testRichiestaPassthrough(TipoServizio.FRUIZIONE, Tipo.JSON, Enc.IDENTITY); }
 	@Test public void fruizioneJsonRichiestaPassthroughGzip() throws Exception { _testRichiestaPassthrough(TipoServizio.FRUIZIONE, Tipo.JSON, Enc.GZIP); }
@@ -496,6 +586,9 @@ public class ContentTypeContentEncodingEngine extends ConfigLoader {
 	@Test public void fruizioneJsonRichiestaPassthroughBr() throws Exception { _testRichiestaPassthrough(TipoServizio.FRUIZIONE, Tipo.JSON, Enc.BR); }
 	@Test public void fruizioneJsonRichiestaPassthroughDeflateGzip() throws Exception { _testRichiestaPassthrough(TipoServizio.FRUIZIONE, Tipo.JSON, Enc.DEFLATE_GZIP); }
 	@Test public void fruizioneJsonRichiestaPassthroughGzipInvalid() throws Exception { _testRichiestaPassthrough(TipoServizio.FRUIZIONE, Tipo.JSON, Enc.GZIP_INVALID); }
+	@Test public void fruizioneJsonRichiestaPassthroughCharset() throws Exception { _testRichiestaPassthrough(TipoServizio.FRUIZIONE, Tipo.JSON, Enc.CHARSET); }
+	@Test public void fruizioneJsonRichiestaPassthroughUnknown() throws Exception { _testRichiestaPassthrough(TipoServizio.FRUIZIONE, Tipo.JSON, Enc.UNKNOWN); }
+	@Test public void fruizioneJsonRichiestaPassthroughMultipleHeaders() throws Exception { _testRichiestaPassthrough(TipoServizio.FRUIZIONE, Tipo.JSON, Enc.MULTIPLE_HEADERS); }
 	@Test public void fruizioneJsonRichiestaDecompressNone() throws Exception { _testRichiestaDecompress(TipoServizio.FRUIZIONE, Tipo.JSON, Enc.NONE); }
 	@Test public void fruizioneJsonRichiestaDecompressIdentity() throws Exception { _testRichiestaDecompress(TipoServizio.FRUIZIONE, Tipo.JSON, Enc.IDENTITY); }
 	@Test public void fruizioneJsonRichiestaDecompressGzip() throws Exception { _testRichiestaDecompress(TipoServizio.FRUIZIONE, Tipo.JSON, Enc.GZIP); }
@@ -506,6 +599,9 @@ public class ContentTypeContentEncodingEngine extends ConfigLoader {
 	@Test public void fruizioneJsonRichiestaDecompressBr() throws Exception { _testRichiestaDecompress(TipoServizio.FRUIZIONE, Tipo.JSON, Enc.BR); }
 	@Test public void fruizioneJsonRichiestaDecompressDeflateGzip() throws Exception { _testRichiestaDecompress(TipoServizio.FRUIZIONE, Tipo.JSON, Enc.DEFLATE_GZIP); }
 	@Test public void fruizioneJsonRichiestaDecompressGzipInvalid() throws Exception { _testRichiestaDecompress(TipoServizio.FRUIZIONE, Tipo.JSON, Enc.GZIP_INVALID); }
+	@Test public void fruizioneJsonRichiestaDecompressCharset() throws Exception { _testRichiestaDecompress(TipoServizio.FRUIZIONE, Tipo.JSON, Enc.CHARSET); }
+	@Test public void fruizioneJsonRichiestaDecompressUnknown() throws Exception { _testRichiestaDecompress(TipoServizio.FRUIZIONE, Tipo.JSON, Enc.UNKNOWN); }
+	@Test public void fruizioneJsonRichiestaDecompressMultipleHeaders() throws Exception { _testRichiestaDecompress(TipoServizio.FRUIZIONE, Tipo.JSON, Enc.MULTIPLE_HEADERS); }
 
 	/* ---- fruizione XML ---- */
 	@Test public void fruizioneXmlRispostaPassthroughNone() throws Exception { _testRispostaPassthrough(TipoServizio.FRUIZIONE, Tipo.XML, Enc.NONE); }
@@ -518,6 +614,9 @@ public class ContentTypeContentEncodingEngine extends ConfigLoader {
 	@Test public void fruizioneXmlRispostaPassthroughBr() throws Exception { _testRispostaPassthrough(TipoServizio.FRUIZIONE, Tipo.XML, Enc.BR); }
 	@Test public void fruizioneXmlRispostaPassthroughDeflateGzip() throws Exception { _testRispostaPassthrough(TipoServizio.FRUIZIONE, Tipo.XML, Enc.DEFLATE_GZIP); }
 	@Test public void fruizioneXmlRispostaPassthroughGzipInvalid() throws Exception { _testRispostaPassthrough(TipoServizio.FRUIZIONE, Tipo.XML, Enc.GZIP_INVALID); }
+	@Test public void fruizioneXmlRispostaPassthroughCharset() throws Exception { _testRispostaPassthrough(TipoServizio.FRUIZIONE, Tipo.XML, Enc.CHARSET); }
+	@Test public void fruizioneXmlRispostaPassthroughUnknown() throws Exception { _testRispostaPassthrough(TipoServizio.FRUIZIONE, Tipo.XML, Enc.UNKNOWN); }
+	@Test public void fruizioneXmlRispostaPassthroughMultipleHeaders() throws Exception { _testRispostaPassthrough(TipoServizio.FRUIZIONE, Tipo.XML, Enc.MULTIPLE_HEADERS); }
 	@Test public void fruizioneXmlRispostaDecompressNone() throws Exception { _testRispostaDecompress(TipoServizio.FRUIZIONE, Tipo.XML, Enc.NONE); }
 	@Test public void fruizioneXmlRispostaDecompressIdentity() throws Exception { _testRispostaDecompress(TipoServizio.FRUIZIONE, Tipo.XML, Enc.IDENTITY); }
 	@Test public void fruizioneXmlRispostaDecompressGzip() throws Exception { _testRispostaDecompress(TipoServizio.FRUIZIONE, Tipo.XML, Enc.GZIP); }
@@ -528,6 +627,9 @@ public class ContentTypeContentEncodingEngine extends ConfigLoader {
 	@Test public void fruizioneXmlRispostaDecompressBr() throws Exception { _testRispostaDecompress(TipoServizio.FRUIZIONE, Tipo.XML, Enc.BR); }
 	@Test public void fruizioneXmlRispostaDecompressDeflateGzip() throws Exception { _testRispostaDecompress(TipoServizio.FRUIZIONE, Tipo.XML, Enc.DEFLATE_GZIP); }
 	@Test public void fruizioneXmlRispostaDecompressGzipInvalid() throws Exception { _testRispostaDecompress(TipoServizio.FRUIZIONE, Tipo.XML, Enc.GZIP_INVALID); }
+	@Test public void fruizioneXmlRispostaDecompressCharset() throws Exception { _testRispostaDecompress(TipoServizio.FRUIZIONE, Tipo.XML, Enc.CHARSET); }
+	@Test public void fruizioneXmlRispostaDecompressUnknown() throws Exception { _testRispostaDecompress(TipoServizio.FRUIZIONE, Tipo.XML, Enc.UNKNOWN); }
+	@Test public void fruizioneXmlRispostaDecompressMultipleHeaders() throws Exception { _testRispostaDecompress(TipoServizio.FRUIZIONE, Tipo.XML, Enc.MULTIPLE_HEADERS); }
 	@Test public void fruizioneXmlRichiestaPassthroughNone() throws Exception { _testRichiestaPassthrough(TipoServizio.FRUIZIONE, Tipo.XML, Enc.NONE); }
 	@Test public void fruizioneXmlRichiestaPassthroughIdentity() throws Exception { _testRichiestaPassthrough(TipoServizio.FRUIZIONE, Tipo.XML, Enc.IDENTITY); }
 	@Test public void fruizioneXmlRichiestaPassthroughGzip() throws Exception { _testRichiestaPassthrough(TipoServizio.FRUIZIONE, Tipo.XML, Enc.GZIP); }
@@ -538,6 +640,9 @@ public class ContentTypeContentEncodingEngine extends ConfigLoader {
 	@Test public void fruizioneXmlRichiestaPassthroughBr() throws Exception { _testRichiestaPassthrough(TipoServizio.FRUIZIONE, Tipo.XML, Enc.BR); }
 	@Test public void fruizioneXmlRichiestaPassthroughDeflateGzip() throws Exception { _testRichiestaPassthrough(TipoServizio.FRUIZIONE, Tipo.XML, Enc.DEFLATE_GZIP); }
 	@Test public void fruizioneXmlRichiestaPassthroughGzipInvalid() throws Exception { _testRichiestaPassthrough(TipoServizio.FRUIZIONE, Tipo.XML, Enc.GZIP_INVALID); }
+	@Test public void fruizioneXmlRichiestaPassthroughCharset() throws Exception { _testRichiestaPassthrough(TipoServizio.FRUIZIONE, Tipo.XML, Enc.CHARSET); }
+	@Test public void fruizioneXmlRichiestaPassthroughUnknown() throws Exception { _testRichiestaPassthrough(TipoServizio.FRUIZIONE, Tipo.XML, Enc.UNKNOWN); }
+	@Test public void fruizioneXmlRichiestaPassthroughMultipleHeaders() throws Exception { _testRichiestaPassthrough(TipoServizio.FRUIZIONE, Tipo.XML, Enc.MULTIPLE_HEADERS); }
 	@Test public void fruizioneXmlRichiestaDecompressNone() throws Exception { _testRichiestaDecompress(TipoServizio.FRUIZIONE, Tipo.XML, Enc.NONE); }
 	@Test public void fruizioneXmlRichiestaDecompressIdentity() throws Exception { _testRichiestaDecompress(TipoServizio.FRUIZIONE, Tipo.XML, Enc.IDENTITY); }
 	@Test public void fruizioneXmlRichiestaDecompressGzip() throws Exception { _testRichiestaDecompress(TipoServizio.FRUIZIONE, Tipo.XML, Enc.GZIP); }
@@ -548,6 +653,9 @@ public class ContentTypeContentEncodingEngine extends ConfigLoader {
 	@Test public void fruizioneXmlRichiestaDecompressBr() throws Exception { _testRichiestaDecompress(TipoServizio.FRUIZIONE, Tipo.XML, Enc.BR); }
 	@Test public void fruizioneXmlRichiestaDecompressDeflateGzip() throws Exception { _testRichiestaDecompress(TipoServizio.FRUIZIONE, Tipo.XML, Enc.DEFLATE_GZIP); }
 	@Test public void fruizioneXmlRichiestaDecompressGzipInvalid() throws Exception { _testRichiestaDecompress(TipoServizio.FRUIZIONE, Tipo.XML, Enc.GZIP_INVALID); }
+	@Test public void fruizioneXmlRichiestaDecompressCharset() throws Exception { _testRichiestaDecompress(TipoServizio.FRUIZIONE, Tipo.XML, Enc.CHARSET); }
+	@Test public void fruizioneXmlRichiestaDecompressUnknown() throws Exception { _testRichiestaDecompress(TipoServizio.FRUIZIONE, Tipo.XML, Enc.UNKNOWN); }
+	@Test public void fruizioneXmlRichiestaDecompressMultipleHeaders() throws Exception { _testRichiestaDecompress(TipoServizio.FRUIZIONE, Tipo.XML, Enc.MULTIPLE_HEADERS); }
 
 	/* ---- fruizione TEXT ---- */
 	@Test public void fruizioneTextRispostaPassthroughNone() throws Exception { _testRispostaPassthrough(TipoServizio.FRUIZIONE, Tipo.TEXT, Enc.NONE); }
@@ -560,6 +668,9 @@ public class ContentTypeContentEncodingEngine extends ConfigLoader {
 	@Test public void fruizioneTextRispostaPassthroughBr() throws Exception { _testRispostaPassthrough(TipoServizio.FRUIZIONE, Tipo.TEXT, Enc.BR); }
 	@Test public void fruizioneTextRispostaPassthroughDeflateGzip() throws Exception { _testRispostaPassthrough(TipoServizio.FRUIZIONE, Tipo.TEXT, Enc.DEFLATE_GZIP); }
 	@Test public void fruizioneTextRispostaPassthroughGzipInvalid() throws Exception { _testRispostaPassthrough(TipoServizio.FRUIZIONE, Tipo.TEXT, Enc.GZIP_INVALID); }
+	@Test public void fruizioneTextRispostaPassthroughCharset() throws Exception { _testRispostaPassthrough(TipoServizio.FRUIZIONE, Tipo.TEXT, Enc.CHARSET); }
+	@Test public void fruizioneTextRispostaPassthroughUnknown() throws Exception { _testRispostaPassthrough(TipoServizio.FRUIZIONE, Tipo.TEXT, Enc.UNKNOWN); }
+	@Test public void fruizioneTextRispostaPassthroughMultipleHeaders() throws Exception { _testRispostaPassthrough(TipoServizio.FRUIZIONE, Tipo.TEXT, Enc.MULTIPLE_HEADERS); }
 	@Test public void fruizioneTextRispostaDecompressNone() throws Exception { _testRispostaDecompress(TipoServizio.FRUIZIONE, Tipo.TEXT, Enc.NONE); }
 	@Test public void fruizioneTextRispostaDecompressIdentity() throws Exception { _testRispostaDecompress(TipoServizio.FRUIZIONE, Tipo.TEXT, Enc.IDENTITY); }
 	@Test public void fruizioneTextRispostaDecompressGzip() throws Exception { _testRispostaDecompress(TipoServizio.FRUIZIONE, Tipo.TEXT, Enc.GZIP); }
@@ -570,6 +681,9 @@ public class ContentTypeContentEncodingEngine extends ConfigLoader {
 	@Test public void fruizioneTextRispostaDecompressBr() throws Exception { _testRispostaDecompress(TipoServizio.FRUIZIONE, Tipo.TEXT, Enc.BR); }
 	@Test public void fruizioneTextRispostaDecompressDeflateGzip() throws Exception { _testRispostaDecompress(TipoServizio.FRUIZIONE, Tipo.TEXT, Enc.DEFLATE_GZIP); }
 	@Test public void fruizioneTextRispostaDecompressGzipInvalid() throws Exception { _testRispostaDecompress(TipoServizio.FRUIZIONE, Tipo.TEXT, Enc.GZIP_INVALID); }
+	@Test public void fruizioneTextRispostaDecompressCharset() throws Exception { _testRispostaDecompress(TipoServizio.FRUIZIONE, Tipo.TEXT, Enc.CHARSET); }
+	@Test public void fruizioneTextRispostaDecompressUnknown() throws Exception { _testRispostaDecompress(TipoServizio.FRUIZIONE, Tipo.TEXT, Enc.UNKNOWN); }
+	@Test public void fruizioneTextRispostaDecompressMultipleHeaders() throws Exception { _testRispostaDecompress(TipoServizio.FRUIZIONE, Tipo.TEXT, Enc.MULTIPLE_HEADERS); }
 	@Test public void fruizioneTextRichiestaPassthroughNone() throws Exception { _testRichiestaPassthrough(TipoServizio.FRUIZIONE, Tipo.TEXT, Enc.NONE); }
 	@Test public void fruizioneTextRichiestaPassthroughIdentity() throws Exception { _testRichiestaPassthrough(TipoServizio.FRUIZIONE, Tipo.TEXT, Enc.IDENTITY); }
 	@Test public void fruizioneTextRichiestaPassthroughGzip() throws Exception { _testRichiestaPassthrough(TipoServizio.FRUIZIONE, Tipo.TEXT, Enc.GZIP); }
@@ -580,6 +694,9 @@ public class ContentTypeContentEncodingEngine extends ConfigLoader {
 	@Test public void fruizioneTextRichiestaPassthroughBr() throws Exception { _testRichiestaPassthrough(TipoServizio.FRUIZIONE, Tipo.TEXT, Enc.BR); }
 	@Test public void fruizioneTextRichiestaPassthroughDeflateGzip() throws Exception { _testRichiestaPassthrough(TipoServizio.FRUIZIONE, Tipo.TEXT, Enc.DEFLATE_GZIP); }
 	@Test public void fruizioneTextRichiestaPassthroughGzipInvalid() throws Exception { _testRichiestaPassthrough(TipoServizio.FRUIZIONE, Tipo.TEXT, Enc.GZIP_INVALID); }
+	@Test public void fruizioneTextRichiestaPassthroughCharset() throws Exception { _testRichiestaPassthrough(TipoServizio.FRUIZIONE, Tipo.TEXT, Enc.CHARSET); }
+	@Test public void fruizioneTextRichiestaPassthroughUnknown() throws Exception { _testRichiestaPassthrough(TipoServizio.FRUIZIONE, Tipo.TEXT, Enc.UNKNOWN); }
+	@Test public void fruizioneTextRichiestaPassthroughMultipleHeaders() throws Exception { _testRichiestaPassthrough(TipoServizio.FRUIZIONE, Tipo.TEXT, Enc.MULTIPLE_HEADERS); }
 	@Test public void fruizioneTextRichiestaDecompressNone() throws Exception { _testRichiestaDecompress(TipoServizio.FRUIZIONE, Tipo.TEXT, Enc.NONE); }
 	@Test public void fruizioneTextRichiestaDecompressIdentity() throws Exception { _testRichiestaDecompress(TipoServizio.FRUIZIONE, Tipo.TEXT, Enc.IDENTITY); }
 	@Test public void fruizioneTextRichiestaDecompressGzip() throws Exception { _testRichiestaDecompress(TipoServizio.FRUIZIONE, Tipo.TEXT, Enc.GZIP); }
@@ -590,6 +707,9 @@ public class ContentTypeContentEncodingEngine extends ConfigLoader {
 	@Test public void fruizioneTextRichiestaDecompressBr() throws Exception { _testRichiestaDecompress(TipoServizio.FRUIZIONE, Tipo.TEXT, Enc.BR); }
 	@Test public void fruizioneTextRichiestaDecompressDeflateGzip() throws Exception { _testRichiestaDecompress(TipoServizio.FRUIZIONE, Tipo.TEXT, Enc.DEFLATE_GZIP); }
 	@Test public void fruizioneTextRichiestaDecompressGzipInvalid() throws Exception { _testRichiestaDecompress(TipoServizio.FRUIZIONE, Tipo.TEXT, Enc.GZIP_INVALID); }
+	@Test public void fruizioneTextRichiestaDecompressCharset() throws Exception { _testRichiestaDecompress(TipoServizio.FRUIZIONE, Tipo.TEXT, Enc.CHARSET); }
+	@Test public void fruizioneTextRichiestaDecompressUnknown() throws Exception { _testRichiestaDecompress(TipoServizio.FRUIZIONE, Tipo.TEXT, Enc.UNKNOWN); }
+	@Test public void fruizioneTextRichiestaDecompressMultipleHeaders() throws Exception { _testRichiestaDecompress(TipoServizio.FRUIZIONE, Tipo.TEXT, Enc.MULTIPLE_HEADERS); }
 
 	/* ---- fruizione BINARY ---- */
 	@Test public void fruizioneBinaryRispostaPassthroughNone() throws Exception { _testRispostaPassthrough(TipoServizio.FRUIZIONE, Tipo.BINARY, Enc.NONE); }
@@ -602,6 +722,9 @@ public class ContentTypeContentEncodingEngine extends ConfigLoader {
 	@Test public void fruizioneBinaryRispostaPassthroughBr() throws Exception { _testRispostaPassthrough(TipoServizio.FRUIZIONE, Tipo.BINARY, Enc.BR); }
 	@Test public void fruizioneBinaryRispostaPassthroughDeflateGzip() throws Exception { _testRispostaPassthrough(TipoServizio.FRUIZIONE, Tipo.BINARY, Enc.DEFLATE_GZIP); }
 	@Test public void fruizioneBinaryRispostaPassthroughGzipInvalid() throws Exception { _testRispostaPassthrough(TipoServizio.FRUIZIONE, Tipo.BINARY, Enc.GZIP_INVALID); }
+	@Test public void fruizioneBinaryRispostaPassthroughCharset() throws Exception { _testRispostaPassthrough(TipoServizio.FRUIZIONE, Tipo.BINARY, Enc.CHARSET); }
+	@Test public void fruizioneBinaryRispostaPassthroughUnknown() throws Exception { _testRispostaPassthrough(TipoServizio.FRUIZIONE, Tipo.BINARY, Enc.UNKNOWN); }
+	@Test public void fruizioneBinaryRispostaPassthroughMultipleHeaders() throws Exception { _testRispostaPassthrough(TipoServizio.FRUIZIONE, Tipo.BINARY, Enc.MULTIPLE_HEADERS); }
 	@Test public void fruizioneBinaryRispostaDecompressNone() throws Exception { _testRispostaDecompress(TipoServizio.FRUIZIONE, Tipo.BINARY, Enc.NONE); }
 	@Test public void fruizioneBinaryRispostaDecompressIdentity() throws Exception { _testRispostaDecompress(TipoServizio.FRUIZIONE, Tipo.BINARY, Enc.IDENTITY); }
 	@Test public void fruizioneBinaryRispostaDecompressGzip() throws Exception { _testRispostaDecompress(TipoServizio.FRUIZIONE, Tipo.BINARY, Enc.GZIP); }
@@ -612,6 +735,9 @@ public class ContentTypeContentEncodingEngine extends ConfigLoader {
 	@Test public void fruizioneBinaryRispostaDecompressBr() throws Exception { _testRispostaDecompress(TipoServizio.FRUIZIONE, Tipo.BINARY, Enc.BR); }
 	@Test public void fruizioneBinaryRispostaDecompressDeflateGzip() throws Exception { _testRispostaDecompress(TipoServizio.FRUIZIONE, Tipo.BINARY, Enc.DEFLATE_GZIP); }
 	@Test public void fruizioneBinaryRispostaDecompressGzipInvalid() throws Exception { _testRispostaDecompress(TipoServizio.FRUIZIONE, Tipo.BINARY, Enc.GZIP_INVALID); }
+	@Test public void fruizioneBinaryRispostaDecompressCharset() throws Exception { _testRispostaDecompress(TipoServizio.FRUIZIONE, Tipo.BINARY, Enc.CHARSET); }
+	@Test public void fruizioneBinaryRispostaDecompressUnknown() throws Exception { _testRispostaDecompress(TipoServizio.FRUIZIONE, Tipo.BINARY, Enc.UNKNOWN); }
+	@Test public void fruizioneBinaryRispostaDecompressMultipleHeaders() throws Exception { _testRispostaDecompress(TipoServizio.FRUIZIONE, Tipo.BINARY, Enc.MULTIPLE_HEADERS); }
 	@Test public void fruizioneBinaryRichiestaPassthroughNone() throws Exception { _testRichiestaPassthrough(TipoServizio.FRUIZIONE, Tipo.BINARY, Enc.NONE); }
 	@Test public void fruizioneBinaryRichiestaPassthroughIdentity() throws Exception { _testRichiestaPassthrough(TipoServizio.FRUIZIONE, Tipo.BINARY, Enc.IDENTITY); }
 	@Test public void fruizioneBinaryRichiestaPassthroughGzip() throws Exception { _testRichiestaPassthrough(TipoServizio.FRUIZIONE, Tipo.BINARY, Enc.GZIP); }
@@ -622,6 +748,9 @@ public class ContentTypeContentEncodingEngine extends ConfigLoader {
 	@Test public void fruizioneBinaryRichiestaPassthroughBr() throws Exception { _testRichiestaPassthrough(TipoServizio.FRUIZIONE, Tipo.BINARY, Enc.BR); }
 	@Test public void fruizioneBinaryRichiestaPassthroughDeflateGzip() throws Exception { _testRichiestaPassthrough(TipoServizio.FRUIZIONE, Tipo.BINARY, Enc.DEFLATE_GZIP); }
 	@Test public void fruizioneBinaryRichiestaPassthroughGzipInvalid() throws Exception { _testRichiestaPassthrough(TipoServizio.FRUIZIONE, Tipo.BINARY, Enc.GZIP_INVALID); }
+	@Test public void fruizioneBinaryRichiestaPassthroughCharset() throws Exception { _testRichiestaPassthrough(TipoServizio.FRUIZIONE, Tipo.BINARY, Enc.CHARSET); }
+	@Test public void fruizioneBinaryRichiestaPassthroughUnknown() throws Exception { _testRichiestaPassthrough(TipoServizio.FRUIZIONE, Tipo.BINARY, Enc.UNKNOWN); }
+	@Test public void fruizioneBinaryRichiestaPassthroughMultipleHeaders() throws Exception { _testRichiestaPassthrough(TipoServizio.FRUIZIONE, Tipo.BINARY, Enc.MULTIPLE_HEADERS); }
 	@Test public void fruizioneBinaryRichiestaDecompressNone() throws Exception { _testRichiestaDecompress(TipoServizio.FRUIZIONE, Tipo.BINARY, Enc.NONE); }
 	@Test public void fruizioneBinaryRichiestaDecompressIdentity() throws Exception { _testRichiestaDecompress(TipoServizio.FRUIZIONE, Tipo.BINARY, Enc.IDENTITY); }
 	@Test public void fruizioneBinaryRichiestaDecompressGzip() throws Exception { _testRichiestaDecompress(TipoServizio.FRUIZIONE, Tipo.BINARY, Enc.GZIP); }
@@ -632,6 +761,9 @@ public class ContentTypeContentEncodingEngine extends ConfigLoader {
 	@Test public void fruizioneBinaryRichiestaDecompressBr() throws Exception { _testRichiestaDecompress(TipoServizio.FRUIZIONE, Tipo.BINARY, Enc.BR); }
 	@Test public void fruizioneBinaryRichiestaDecompressDeflateGzip() throws Exception { _testRichiestaDecompress(TipoServizio.FRUIZIONE, Tipo.BINARY, Enc.DEFLATE_GZIP); }
 	@Test public void fruizioneBinaryRichiestaDecompressGzipInvalid() throws Exception { _testRichiestaDecompress(TipoServizio.FRUIZIONE, Tipo.BINARY, Enc.GZIP_INVALID); }
+	@Test public void fruizioneBinaryRichiestaDecompressCharset() throws Exception { _testRichiestaDecompress(TipoServizio.FRUIZIONE, Tipo.BINARY, Enc.CHARSET); }
+	@Test public void fruizioneBinaryRichiestaDecompressUnknown() throws Exception { _testRichiestaDecompress(TipoServizio.FRUIZIONE, Tipo.BINARY, Enc.UNKNOWN); }
+	@Test public void fruizioneBinaryRichiestaDecompressMultipleHeaders() throws Exception { _testRichiestaDecompress(TipoServizio.FRUIZIONE, Tipo.BINARY, Enc.MULTIPLE_HEADERS); }
 
 	/* ---- fruizione MULTIPART_MIXED ---- */
 	@Test public void fruizioneMultipartMixedRispostaPassthroughNone() throws Exception { _testRispostaPassthrough(TipoServizio.FRUIZIONE, Tipo.MULTIPART_MIXED, Enc.NONE); }
@@ -644,6 +776,9 @@ public class ContentTypeContentEncodingEngine extends ConfigLoader {
 	@Test public void fruizioneMultipartMixedRispostaPassthroughBr() throws Exception { _testRispostaPassthrough(TipoServizio.FRUIZIONE, Tipo.MULTIPART_MIXED, Enc.BR); }
 	@Test public void fruizioneMultipartMixedRispostaPassthroughDeflateGzip() throws Exception { _testRispostaPassthrough(TipoServizio.FRUIZIONE, Tipo.MULTIPART_MIXED, Enc.DEFLATE_GZIP); }
 	@Test public void fruizioneMultipartMixedRispostaPassthroughGzipInvalid() throws Exception { _testRispostaPassthrough(TipoServizio.FRUIZIONE, Tipo.MULTIPART_MIXED, Enc.GZIP_INVALID); }
+	@Test public void fruizioneMultipartMixedRispostaPassthroughCharset() throws Exception { _testRispostaPassthrough(TipoServizio.FRUIZIONE, Tipo.MULTIPART_MIXED, Enc.CHARSET); }
+	@Test public void fruizioneMultipartMixedRispostaPassthroughUnknown() throws Exception { _testRispostaPassthrough(TipoServizio.FRUIZIONE, Tipo.MULTIPART_MIXED, Enc.UNKNOWN); }
+	@Test public void fruizioneMultipartMixedRispostaPassthroughMultipleHeaders() throws Exception { _testRispostaPassthrough(TipoServizio.FRUIZIONE, Tipo.MULTIPART_MIXED, Enc.MULTIPLE_HEADERS); }
 	@Test public void fruizioneMultipartMixedRispostaDecompressNone() throws Exception { _testRispostaDecompress(TipoServizio.FRUIZIONE, Tipo.MULTIPART_MIXED, Enc.NONE); }
 	@Test public void fruizioneMultipartMixedRispostaDecompressIdentity() throws Exception { _testRispostaDecompress(TipoServizio.FRUIZIONE, Tipo.MULTIPART_MIXED, Enc.IDENTITY); }
 	@Test public void fruizioneMultipartMixedRispostaDecompressGzip() throws Exception { _testRispostaDecompress(TipoServizio.FRUIZIONE, Tipo.MULTIPART_MIXED, Enc.GZIP); }
@@ -654,6 +789,9 @@ public class ContentTypeContentEncodingEngine extends ConfigLoader {
 	@Test public void fruizioneMultipartMixedRispostaDecompressBr() throws Exception { _testRispostaDecompress(TipoServizio.FRUIZIONE, Tipo.MULTIPART_MIXED, Enc.BR); }
 	@Test public void fruizioneMultipartMixedRispostaDecompressDeflateGzip() throws Exception { _testRispostaDecompress(TipoServizio.FRUIZIONE, Tipo.MULTIPART_MIXED, Enc.DEFLATE_GZIP); }
 	@Test public void fruizioneMultipartMixedRispostaDecompressGzipInvalid() throws Exception { _testRispostaDecompress(TipoServizio.FRUIZIONE, Tipo.MULTIPART_MIXED, Enc.GZIP_INVALID); }
+	@Test public void fruizioneMultipartMixedRispostaDecompressCharset() throws Exception { _testRispostaDecompress(TipoServizio.FRUIZIONE, Tipo.MULTIPART_MIXED, Enc.CHARSET); }
+	@Test public void fruizioneMultipartMixedRispostaDecompressUnknown() throws Exception { _testRispostaDecompress(TipoServizio.FRUIZIONE, Tipo.MULTIPART_MIXED, Enc.UNKNOWN); }
+	@Test public void fruizioneMultipartMixedRispostaDecompressMultipleHeaders() throws Exception { _testRispostaDecompress(TipoServizio.FRUIZIONE, Tipo.MULTIPART_MIXED, Enc.MULTIPLE_HEADERS); }
 	@Test public void fruizioneMultipartMixedRichiestaPassthroughNone() throws Exception { _testRichiestaPassthrough(TipoServizio.FRUIZIONE, Tipo.MULTIPART_MIXED, Enc.NONE); }
 	@Test public void fruizioneMultipartMixedRichiestaPassthroughIdentity() throws Exception { _testRichiestaPassthrough(TipoServizio.FRUIZIONE, Tipo.MULTIPART_MIXED, Enc.IDENTITY); }
 	@Test public void fruizioneMultipartMixedRichiestaPassthroughGzip() throws Exception { _testRichiestaPassthrough(TipoServizio.FRUIZIONE, Tipo.MULTIPART_MIXED, Enc.GZIP); }
@@ -664,6 +802,9 @@ public class ContentTypeContentEncodingEngine extends ConfigLoader {
 	@Test public void fruizioneMultipartMixedRichiestaPassthroughBr() throws Exception { _testRichiestaPassthrough(TipoServizio.FRUIZIONE, Tipo.MULTIPART_MIXED, Enc.BR); }
 	@Test public void fruizioneMultipartMixedRichiestaPassthroughDeflateGzip() throws Exception { _testRichiestaPassthrough(TipoServizio.FRUIZIONE, Tipo.MULTIPART_MIXED, Enc.DEFLATE_GZIP); }
 	@Test public void fruizioneMultipartMixedRichiestaPassthroughGzipInvalid() throws Exception { _testRichiestaPassthrough(TipoServizio.FRUIZIONE, Tipo.MULTIPART_MIXED, Enc.GZIP_INVALID); }
+	@Test public void fruizioneMultipartMixedRichiestaPassthroughCharset() throws Exception { _testRichiestaPassthrough(TipoServizio.FRUIZIONE, Tipo.MULTIPART_MIXED, Enc.CHARSET); }
+	@Test public void fruizioneMultipartMixedRichiestaPassthroughUnknown() throws Exception { _testRichiestaPassthrough(TipoServizio.FRUIZIONE, Tipo.MULTIPART_MIXED, Enc.UNKNOWN); }
+	@Test public void fruizioneMultipartMixedRichiestaPassthroughMultipleHeaders() throws Exception { _testRichiestaPassthrough(TipoServizio.FRUIZIONE, Tipo.MULTIPART_MIXED, Enc.MULTIPLE_HEADERS); }
 	@Test public void fruizioneMultipartMixedRichiestaDecompressNone() throws Exception { _testRichiestaDecompress(TipoServizio.FRUIZIONE, Tipo.MULTIPART_MIXED, Enc.NONE); }
 	@Test public void fruizioneMultipartMixedRichiestaDecompressIdentity() throws Exception { _testRichiestaDecompress(TipoServizio.FRUIZIONE, Tipo.MULTIPART_MIXED, Enc.IDENTITY); }
 	@Test public void fruizioneMultipartMixedRichiestaDecompressGzip() throws Exception { _testRichiestaDecompress(TipoServizio.FRUIZIONE, Tipo.MULTIPART_MIXED, Enc.GZIP); }
@@ -674,6 +815,9 @@ public class ContentTypeContentEncodingEngine extends ConfigLoader {
 	@Test public void fruizioneMultipartMixedRichiestaDecompressBr() throws Exception { _testRichiestaDecompress(TipoServizio.FRUIZIONE, Tipo.MULTIPART_MIXED, Enc.BR); }
 	@Test public void fruizioneMultipartMixedRichiestaDecompressDeflateGzip() throws Exception { _testRichiestaDecompress(TipoServizio.FRUIZIONE, Tipo.MULTIPART_MIXED, Enc.DEFLATE_GZIP); }
 	@Test public void fruizioneMultipartMixedRichiestaDecompressGzipInvalid() throws Exception { _testRichiestaDecompress(TipoServizio.FRUIZIONE, Tipo.MULTIPART_MIXED, Enc.GZIP_INVALID); }
+	@Test public void fruizioneMultipartMixedRichiestaDecompressCharset() throws Exception { _testRichiestaDecompress(TipoServizio.FRUIZIONE, Tipo.MULTIPART_MIXED, Enc.CHARSET); }
+	@Test public void fruizioneMultipartMixedRichiestaDecompressUnknown() throws Exception { _testRichiestaDecompress(TipoServizio.FRUIZIONE, Tipo.MULTIPART_MIXED, Enc.UNKNOWN); }
+	@Test public void fruizioneMultipartMixedRichiestaDecompressMultipleHeaders() throws Exception { _testRichiestaDecompress(TipoServizio.FRUIZIONE, Tipo.MULTIPART_MIXED, Enc.MULTIPLE_HEADERS); }
 
 	/* ---- fruizione MULTIPART_RELATED ---- */
 	@Test public void fruizioneMultipartRelatedRispostaPassthroughNone() throws Exception { _testRispostaPassthrough(TipoServizio.FRUIZIONE, Tipo.MULTIPART_RELATED, Enc.NONE); }
@@ -686,6 +830,9 @@ public class ContentTypeContentEncodingEngine extends ConfigLoader {
 	@Test public void fruizioneMultipartRelatedRispostaPassthroughBr() throws Exception { _testRispostaPassthrough(TipoServizio.FRUIZIONE, Tipo.MULTIPART_RELATED, Enc.BR); }
 	@Test public void fruizioneMultipartRelatedRispostaPassthroughDeflateGzip() throws Exception { _testRispostaPassthrough(TipoServizio.FRUIZIONE, Tipo.MULTIPART_RELATED, Enc.DEFLATE_GZIP); }
 	@Test public void fruizioneMultipartRelatedRispostaPassthroughGzipInvalid() throws Exception { _testRispostaPassthrough(TipoServizio.FRUIZIONE, Tipo.MULTIPART_RELATED, Enc.GZIP_INVALID); }
+	@Test public void fruizioneMultipartRelatedRispostaPassthroughCharset() throws Exception { _testRispostaPassthrough(TipoServizio.FRUIZIONE, Tipo.MULTIPART_RELATED, Enc.CHARSET); }
+	@Test public void fruizioneMultipartRelatedRispostaPassthroughUnknown() throws Exception { _testRispostaPassthrough(TipoServizio.FRUIZIONE, Tipo.MULTIPART_RELATED, Enc.UNKNOWN); }
+	@Test public void fruizioneMultipartRelatedRispostaPassthroughMultipleHeaders() throws Exception { _testRispostaPassthrough(TipoServizio.FRUIZIONE, Tipo.MULTIPART_RELATED, Enc.MULTIPLE_HEADERS); }
 	@Test public void fruizioneMultipartRelatedRispostaDecompressNone() throws Exception { _testRispostaDecompress(TipoServizio.FRUIZIONE, Tipo.MULTIPART_RELATED, Enc.NONE); }
 	@Test public void fruizioneMultipartRelatedRispostaDecompressIdentity() throws Exception { _testRispostaDecompress(TipoServizio.FRUIZIONE, Tipo.MULTIPART_RELATED, Enc.IDENTITY); }
 	@Test public void fruizioneMultipartRelatedRispostaDecompressGzip() throws Exception { _testRispostaDecompress(TipoServizio.FRUIZIONE, Tipo.MULTIPART_RELATED, Enc.GZIP); }
@@ -696,6 +843,9 @@ public class ContentTypeContentEncodingEngine extends ConfigLoader {
 	@Test public void fruizioneMultipartRelatedRispostaDecompressBr() throws Exception { _testRispostaDecompress(TipoServizio.FRUIZIONE, Tipo.MULTIPART_RELATED, Enc.BR); }
 	@Test public void fruizioneMultipartRelatedRispostaDecompressDeflateGzip() throws Exception { _testRispostaDecompress(TipoServizio.FRUIZIONE, Tipo.MULTIPART_RELATED, Enc.DEFLATE_GZIP); }
 	@Test public void fruizioneMultipartRelatedRispostaDecompressGzipInvalid() throws Exception { _testRispostaDecompress(TipoServizio.FRUIZIONE, Tipo.MULTIPART_RELATED, Enc.GZIP_INVALID); }
+	@Test public void fruizioneMultipartRelatedRispostaDecompressCharset() throws Exception { _testRispostaDecompress(TipoServizio.FRUIZIONE, Tipo.MULTIPART_RELATED, Enc.CHARSET); }
+	@Test public void fruizioneMultipartRelatedRispostaDecompressUnknown() throws Exception { _testRispostaDecompress(TipoServizio.FRUIZIONE, Tipo.MULTIPART_RELATED, Enc.UNKNOWN); }
+	@Test public void fruizioneMultipartRelatedRispostaDecompressMultipleHeaders() throws Exception { _testRispostaDecompress(TipoServizio.FRUIZIONE, Tipo.MULTIPART_RELATED, Enc.MULTIPLE_HEADERS); }
 	@Test public void fruizioneMultipartRelatedRichiestaPassthroughNone() throws Exception { _testRichiestaPassthrough(TipoServizio.FRUIZIONE, Tipo.MULTIPART_RELATED, Enc.NONE); }
 	@Test public void fruizioneMultipartRelatedRichiestaPassthroughIdentity() throws Exception { _testRichiestaPassthrough(TipoServizio.FRUIZIONE, Tipo.MULTIPART_RELATED, Enc.IDENTITY); }
 	@Test public void fruizioneMultipartRelatedRichiestaPassthroughGzip() throws Exception { _testRichiestaPassthrough(TipoServizio.FRUIZIONE, Tipo.MULTIPART_RELATED, Enc.GZIP); }
@@ -706,6 +856,9 @@ public class ContentTypeContentEncodingEngine extends ConfigLoader {
 	@Test public void fruizioneMultipartRelatedRichiestaPassthroughBr() throws Exception { _testRichiestaPassthrough(TipoServizio.FRUIZIONE, Tipo.MULTIPART_RELATED, Enc.BR); }
 	@Test public void fruizioneMultipartRelatedRichiestaPassthroughDeflateGzip() throws Exception { _testRichiestaPassthrough(TipoServizio.FRUIZIONE, Tipo.MULTIPART_RELATED, Enc.DEFLATE_GZIP); }
 	@Test public void fruizioneMultipartRelatedRichiestaPassthroughGzipInvalid() throws Exception { _testRichiestaPassthrough(TipoServizio.FRUIZIONE, Tipo.MULTIPART_RELATED, Enc.GZIP_INVALID); }
+	@Test public void fruizioneMultipartRelatedRichiestaPassthroughCharset() throws Exception { _testRichiestaPassthrough(TipoServizio.FRUIZIONE, Tipo.MULTIPART_RELATED, Enc.CHARSET); }
+	@Test public void fruizioneMultipartRelatedRichiestaPassthroughUnknown() throws Exception { _testRichiestaPassthrough(TipoServizio.FRUIZIONE, Tipo.MULTIPART_RELATED, Enc.UNKNOWN); }
+	@Test public void fruizioneMultipartRelatedRichiestaPassthroughMultipleHeaders() throws Exception { _testRichiestaPassthrough(TipoServizio.FRUIZIONE, Tipo.MULTIPART_RELATED, Enc.MULTIPLE_HEADERS); }
 	@Test public void fruizioneMultipartRelatedRichiestaDecompressNone() throws Exception { _testRichiestaDecompress(TipoServizio.FRUIZIONE, Tipo.MULTIPART_RELATED, Enc.NONE); }
 	@Test public void fruizioneMultipartRelatedRichiestaDecompressIdentity() throws Exception { _testRichiestaDecompress(TipoServizio.FRUIZIONE, Tipo.MULTIPART_RELATED, Enc.IDENTITY); }
 	@Test public void fruizioneMultipartRelatedRichiestaDecompressGzip() throws Exception { _testRichiestaDecompress(TipoServizio.FRUIZIONE, Tipo.MULTIPART_RELATED, Enc.GZIP); }
@@ -716,6 +869,9 @@ public class ContentTypeContentEncodingEngine extends ConfigLoader {
 	@Test public void fruizioneMultipartRelatedRichiestaDecompressBr() throws Exception { _testRichiestaDecompress(TipoServizio.FRUIZIONE, Tipo.MULTIPART_RELATED, Enc.BR); }
 	@Test public void fruizioneMultipartRelatedRichiestaDecompressDeflateGzip() throws Exception { _testRichiestaDecompress(TipoServizio.FRUIZIONE, Tipo.MULTIPART_RELATED, Enc.DEFLATE_GZIP); }
 	@Test public void fruizioneMultipartRelatedRichiestaDecompressGzipInvalid() throws Exception { _testRichiestaDecompress(TipoServizio.FRUIZIONE, Tipo.MULTIPART_RELATED, Enc.GZIP_INVALID); }
+	@Test public void fruizioneMultipartRelatedRichiestaDecompressCharset() throws Exception { _testRichiestaDecompress(TipoServizio.FRUIZIONE, Tipo.MULTIPART_RELATED, Enc.CHARSET); }
+	@Test public void fruizioneMultipartRelatedRichiestaDecompressUnknown() throws Exception { _testRichiestaDecompress(TipoServizio.FRUIZIONE, Tipo.MULTIPART_RELATED, Enc.UNKNOWN); }
+	@Test public void fruizioneMultipartRelatedRichiestaDecompressMultipleHeaders() throws Exception { _testRichiestaDecompress(TipoServizio.FRUIZIONE, Tipo.MULTIPART_RELATED, Enc.MULTIPLE_HEADERS); }
 
 	/* ---- fruizione MULTIPART_FORM_DATA ---- */
 	@Test public void fruizioneMultipartFormDataRispostaPassthroughNone() throws Exception { _testRispostaPassthrough(TipoServizio.FRUIZIONE, Tipo.MULTIPART_FORM_DATA, Enc.NONE); }
@@ -728,6 +884,9 @@ public class ContentTypeContentEncodingEngine extends ConfigLoader {
 	@Test public void fruizioneMultipartFormDataRispostaPassthroughBr() throws Exception { _testRispostaPassthrough(TipoServizio.FRUIZIONE, Tipo.MULTIPART_FORM_DATA, Enc.BR); }
 	@Test public void fruizioneMultipartFormDataRispostaPassthroughDeflateGzip() throws Exception { _testRispostaPassthrough(TipoServizio.FRUIZIONE, Tipo.MULTIPART_FORM_DATA, Enc.DEFLATE_GZIP); }
 	@Test public void fruizioneMultipartFormDataRispostaPassthroughGzipInvalid() throws Exception { _testRispostaPassthrough(TipoServizio.FRUIZIONE, Tipo.MULTIPART_FORM_DATA, Enc.GZIP_INVALID); }
+	@Test public void fruizioneMultipartFormDataRispostaPassthroughCharset() throws Exception { _testRispostaPassthrough(TipoServizio.FRUIZIONE, Tipo.MULTIPART_FORM_DATA, Enc.CHARSET); }
+	@Test public void fruizioneMultipartFormDataRispostaPassthroughUnknown() throws Exception { _testRispostaPassthrough(TipoServizio.FRUIZIONE, Tipo.MULTIPART_FORM_DATA, Enc.UNKNOWN); }
+	@Test public void fruizioneMultipartFormDataRispostaPassthroughMultipleHeaders() throws Exception { _testRispostaPassthrough(TipoServizio.FRUIZIONE, Tipo.MULTIPART_FORM_DATA, Enc.MULTIPLE_HEADERS); }
 	@Test public void fruizioneMultipartFormDataRispostaDecompressNone() throws Exception { _testRispostaDecompress(TipoServizio.FRUIZIONE, Tipo.MULTIPART_FORM_DATA, Enc.NONE); }
 	@Test public void fruizioneMultipartFormDataRispostaDecompressIdentity() throws Exception { _testRispostaDecompress(TipoServizio.FRUIZIONE, Tipo.MULTIPART_FORM_DATA, Enc.IDENTITY); }
 	@Test public void fruizioneMultipartFormDataRispostaDecompressGzip() throws Exception { _testRispostaDecompress(TipoServizio.FRUIZIONE, Tipo.MULTIPART_FORM_DATA, Enc.GZIP); }
@@ -738,6 +897,9 @@ public class ContentTypeContentEncodingEngine extends ConfigLoader {
 	@Test public void fruizioneMultipartFormDataRispostaDecompressBr() throws Exception { _testRispostaDecompress(TipoServizio.FRUIZIONE, Tipo.MULTIPART_FORM_DATA, Enc.BR); }
 	@Test public void fruizioneMultipartFormDataRispostaDecompressDeflateGzip() throws Exception { _testRispostaDecompress(TipoServizio.FRUIZIONE, Tipo.MULTIPART_FORM_DATA, Enc.DEFLATE_GZIP); }
 	@Test public void fruizioneMultipartFormDataRispostaDecompressGzipInvalid() throws Exception { _testRispostaDecompress(TipoServizio.FRUIZIONE, Tipo.MULTIPART_FORM_DATA, Enc.GZIP_INVALID); }
+	@Test public void fruizioneMultipartFormDataRispostaDecompressCharset() throws Exception { _testRispostaDecompress(TipoServizio.FRUIZIONE, Tipo.MULTIPART_FORM_DATA, Enc.CHARSET); }
+	@Test public void fruizioneMultipartFormDataRispostaDecompressUnknown() throws Exception { _testRispostaDecompress(TipoServizio.FRUIZIONE, Tipo.MULTIPART_FORM_DATA, Enc.UNKNOWN); }
+	@Test public void fruizioneMultipartFormDataRispostaDecompressMultipleHeaders() throws Exception { _testRispostaDecompress(TipoServizio.FRUIZIONE, Tipo.MULTIPART_FORM_DATA, Enc.MULTIPLE_HEADERS); }
 	@Test public void fruizioneMultipartFormDataRichiestaPassthroughNone() throws Exception { _testRichiestaPassthrough(TipoServizio.FRUIZIONE, Tipo.MULTIPART_FORM_DATA, Enc.NONE); }
 	@Test public void fruizioneMultipartFormDataRichiestaPassthroughIdentity() throws Exception { _testRichiestaPassthrough(TipoServizio.FRUIZIONE, Tipo.MULTIPART_FORM_DATA, Enc.IDENTITY); }
 	@Test public void fruizioneMultipartFormDataRichiestaPassthroughGzip() throws Exception { _testRichiestaPassthrough(TipoServizio.FRUIZIONE, Tipo.MULTIPART_FORM_DATA, Enc.GZIP); }
@@ -748,6 +910,9 @@ public class ContentTypeContentEncodingEngine extends ConfigLoader {
 	@Test public void fruizioneMultipartFormDataRichiestaPassthroughBr() throws Exception { _testRichiestaPassthrough(TipoServizio.FRUIZIONE, Tipo.MULTIPART_FORM_DATA, Enc.BR); }
 	@Test public void fruizioneMultipartFormDataRichiestaPassthroughDeflateGzip() throws Exception { _testRichiestaPassthrough(TipoServizio.FRUIZIONE, Tipo.MULTIPART_FORM_DATA, Enc.DEFLATE_GZIP); }
 	@Test public void fruizioneMultipartFormDataRichiestaPassthroughGzipInvalid() throws Exception { _testRichiestaPassthrough(TipoServizio.FRUIZIONE, Tipo.MULTIPART_FORM_DATA, Enc.GZIP_INVALID); }
+	@Test public void fruizioneMultipartFormDataRichiestaPassthroughCharset() throws Exception { _testRichiestaPassthrough(TipoServizio.FRUIZIONE, Tipo.MULTIPART_FORM_DATA, Enc.CHARSET); }
+	@Test public void fruizioneMultipartFormDataRichiestaPassthroughUnknown() throws Exception { _testRichiestaPassthrough(TipoServizio.FRUIZIONE, Tipo.MULTIPART_FORM_DATA, Enc.UNKNOWN); }
+	@Test public void fruizioneMultipartFormDataRichiestaPassthroughMultipleHeaders() throws Exception { _testRichiestaPassthrough(TipoServizio.FRUIZIONE, Tipo.MULTIPART_FORM_DATA, Enc.MULTIPLE_HEADERS); }
 	@Test public void fruizioneMultipartFormDataRichiestaDecompressNone() throws Exception { _testRichiestaDecompress(TipoServizio.FRUIZIONE, Tipo.MULTIPART_FORM_DATA, Enc.NONE); }
 	@Test public void fruizioneMultipartFormDataRichiestaDecompressIdentity() throws Exception { _testRichiestaDecompress(TipoServizio.FRUIZIONE, Tipo.MULTIPART_FORM_DATA, Enc.IDENTITY); }
 	@Test public void fruizioneMultipartFormDataRichiestaDecompressGzip() throws Exception { _testRichiestaDecompress(TipoServizio.FRUIZIONE, Tipo.MULTIPART_FORM_DATA, Enc.GZIP); }
@@ -758,8 +923,29 @@ public class ContentTypeContentEncodingEngine extends ConfigLoader {
 	@Test public void fruizioneMultipartFormDataRichiestaDecompressBr() throws Exception { _testRichiestaDecompress(TipoServizio.FRUIZIONE, Tipo.MULTIPART_FORM_DATA, Enc.BR); }
 	@Test public void fruizioneMultipartFormDataRichiestaDecompressDeflateGzip() throws Exception { _testRichiestaDecompress(TipoServizio.FRUIZIONE, Tipo.MULTIPART_FORM_DATA, Enc.DEFLATE_GZIP); }
 	@Test public void fruizioneMultipartFormDataRichiestaDecompressGzipInvalid() throws Exception { _testRichiestaDecompress(TipoServizio.FRUIZIONE, Tipo.MULTIPART_FORM_DATA, Enc.GZIP_INVALID); }
+	@Test public void fruizioneMultipartFormDataRichiestaDecompressCharset() throws Exception { _testRichiestaDecompress(TipoServizio.FRUIZIONE, Tipo.MULTIPART_FORM_DATA, Enc.CHARSET); }
+	@Test public void fruizioneMultipartFormDataRichiestaDecompressUnknown() throws Exception { _testRichiestaDecompress(TipoServizio.FRUIZIONE, Tipo.MULTIPART_FORM_DATA, Enc.UNKNOWN); }
+	@Test public void fruizioneMultipartFormDataRichiestaDecompressMultipleHeaders() throws Exception { _testRichiestaDecompress(TipoServizio.FRUIZIONE, Tipo.MULTIPART_FORM_DATA, Enc.MULTIPLE_HEADERS); }
 
 
+
+
+
+	/* ---- form-urlencoded: valori di Content-Encoding non gestiti, passthrough trasparente ---- */
+	@Test public void erogazioneFormUrlEncodedRichiestaPassthroughNone() throws Exception { _testRichiestaPassthrough(TipoServizio.EROGAZIONE, Tipo.FORM_URLENCODED, Enc.NONE); }
+	@Test public void erogazioneFormUrlEncodedRichiestaPassthroughCharset() throws Exception { _testRichiestaPassthrough(TipoServizio.EROGAZIONE, Tipo.FORM_URLENCODED, Enc.CHARSET); }
+	@Test public void erogazioneFormUrlEncodedRichiestaPassthroughCharsetParam() throws Exception { _testRichiestaPassthrough(TipoServizio.EROGAZIONE, Tipo.FORM_URLENCODED, Enc.CHARSET_PARAM); }
+	@Test public void erogazioneFormUrlEncodedRichiestaPassthroughUnknown() throws Exception { _testRichiestaPassthrough(TipoServizio.EROGAZIONE, Tipo.FORM_URLENCODED, Enc.UNKNOWN); }
+	@Test public void erogazioneFormUrlEncodedRichiestaPassthroughBr() throws Exception { _testRichiestaPassthrough(TipoServizio.EROGAZIONE, Tipo.FORM_URLENCODED, Enc.BR); }
+	@Test public void erogazioneFormUrlEncodedRichiestaPassthroughDeflateGzip() throws Exception { _testRichiestaPassthrough(TipoServizio.EROGAZIONE, Tipo.FORM_URLENCODED, Enc.DEFLATE_GZIP); }
+	@Test public void erogazioneFormUrlEncodedRichiestaPassthroughMultipleHeaders() throws Exception { _testRichiestaPassthrough(TipoServizio.EROGAZIONE, Tipo.FORM_URLENCODED, Enc.MULTIPLE_HEADERS); }
+	@Test public void fruizioneFormUrlEncodedRichiestaPassthroughNone() throws Exception { _testRichiestaPassthrough(TipoServizio.FRUIZIONE, Tipo.FORM_URLENCODED, Enc.NONE); }
+	@Test public void fruizioneFormUrlEncodedRichiestaPassthroughCharset() throws Exception { _testRichiestaPassthrough(TipoServizio.FRUIZIONE, Tipo.FORM_URLENCODED, Enc.CHARSET); }
+	@Test public void fruizioneFormUrlEncodedRichiestaPassthroughCharsetParam() throws Exception { _testRichiestaPassthrough(TipoServizio.FRUIZIONE, Tipo.FORM_URLENCODED, Enc.CHARSET_PARAM); }
+	@Test public void fruizioneFormUrlEncodedRichiestaPassthroughUnknown() throws Exception { _testRichiestaPassthrough(TipoServizio.FRUIZIONE, Tipo.FORM_URLENCODED, Enc.UNKNOWN); }
+	@Test public void fruizioneFormUrlEncodedRichiestaPassthroughBr() throws Exception { _testRichiestaPassthrough(TipoServizio.FRUIZIONE, Tipo.FORM_URLENCODED, Enc.BR); }
+	@Test public void fruizioneFormUrlEncodedRichiestaPassthroughDeflateGzip() throws Exception { _testRichiestaPassthrough(TipoServizio.FRUIZIONE, Tipo.FORM_URLENCODED, Enc.DEFLATE_GZIP); }
+	@Test public void fruizioneFormUrlEncodedRichiestaPassthroughMultipleHeaders() throws Exception { _testRichiestaPassthrough(TipoServizio.FRUIZIONE, Tipo.FORM_URLENCODED, Enc.MULTIPLE_HEADERS); }
 
 
 	/* ====================================================================================== */
@@ -773,6 +959,7 @@ public class ContentTypeContentEncodingEngine extends ConfigLoader {
 		String label = label(tipo, RES_DEFAULT, contenuto, enc) + "[risposta]";
 		verifyOk(response, label);
 		verifyBodyIdentico(response, label);
+		ContentEncodingTestUtils.verifyNessunDiagnosticoContentEncodingNonGestibile(idTransazione(response, label));
 		if (enc.isClientDecodable()) {
 			assertTrue(label + " body decodificato dal client diverso da quello inviato dal backend",
 					Arrays.equals(plain, clientDecode(response.getContent(), enc)));
@@ -788,6 +975,7 @@ public class ContentTypeContentEncodingEngine extends ConfigLoader {
 		if (enc.isPlain()) {
 			verifyOk(response, label);
 			assertTrue(label + " body alterato", Arrays.equals(plain, response.getContent()));
+			ContentEncodingTestUtils.verifyNessunDiagnosticoContentEncodingNonGestibile(idTransazione);
 			return;
 		}
 		if (Kind.PARSED.equals(enc.kind)) {
@@ -795,12 +983,11 @@ public class ContentTypeContentEncodingEngine extends ConfigLoader {
 			verifyNoContentEncoding(response, label);
 			assertTrue(label + " atteso body in chiaro uguale a quello originale", Arrays.equals(plain, response.getContent()));
 			DBVerifier.existsDiagnostico(idTransazione, DIAG_DECOMPRESSED);
+			ContentEncodingTestUtils.verifyNessunDiagnosticoContentEncodingNonGestibile(idTransazione);
 			return;
 		}
 		assertFalse(label + " atteso errore, ricevuto " + response.getResultHTTPOperation(), response.getResultHTTPOperation() == 200);
-		if (Kind.UNSUPPORTED.equals(enc.kind)) {
-			DBVerifier.existsDiagnostico(idTransazione, DIAG_UNSUPPORTED);
-		}
+		ContentEncodingTestUtils.verifyDiagnosticoDecompressioneNonApplicabile(idTransazione, enc, tipo, false);
 	}
 
 	/** Richiesta compressa dal client, risorsa senza decompressione: il backend riceve byte e Content-Encoding invariati. */
@@ -811,6 +998,7 @@ public class ContentTypeContentEncodingEngine extends ConfigLoader {
 		String label = label(tipo, RES_DEFAULT, contenuto, enc) + "[richiesta]";
 		verifyOk(response, label);
 		verifyBackendRicevutoIdentico(response, onWire, enc, label);
+		ContentEncodingTestUtils.verifyNessunDiagnosticoContentEncodingNonGestibile(idTransazione(response, label));
 	}
 
 	/** Richiesta compressa dal client, risorsa con decompressione della richiesta abilitata. */
@@ -823,18 +1011,18 @@ public class ContentTypeContentEncodingEngine extends ConfigLoader {
 		if (enc.isPlain()) {
 			verifyOk(response, label);
 			verifyBackendRicevutoIdentico(response, onWire, enc, label);
+			ContentEncodingTestUtils.verifyNessunDiagnosticoContentEncodingNonGestibile(idTransazione);
 			return;
 		}
 		if (Kind.PARSED.equals(enc.kind)) {
 			verifyOk(response, label);
 			verifyBackendRicevutoInChiaro(response, plain, label);
 			DBVerifier.existsDiagnostico(idTransazione, DIAG_DECOMPRESSED);
+			ContentEncodingTestUtils.verifyNessunDiagnosticoContentEncodingNonGestibile(idTransazione);
 			return;
 		}
 		assertFalse(label + " atteso errore, ricevuto " + response.getResultHTTPOperation(), response.getResultHTTPOperation() == 200);
-		if (Kind.UNSUPPORTED.equals(enc.kind)) {
-			DBVerifier.existsDiagnostico(idTransazione, DIAG_UNSUPPORTED);
-		}
+		ContentEncodingTestUtils.verifyDiagnosticoDecompressioneNonApplicabile(idTransazione, enc, tipo, true);
 	}
 
 	/* ====================================================================================== */
@@ -849,11 +1037,8 @@ public class ContentTypeContentEncodingEngine extends ConfigLoader {
 		request.setContent("{\"richiesta\":\"risposta compressa\"}".getBytes(StandardCharsets.UTF_8));
 		request.setUrl(ContentEncodingTestUtils.buildUrl(tipo, API, resource));
 		request.addHeader(ContentEncodingMockServer.HEADER_REPLY_BODY_BASE64, Base64.getEncoder().encodeToString(plain));
-		request.addHeader(ContentEncodingMockServer.HEADER_REPLY_ENCODING, enc.replyEncoding);
+		ContentEncodingTestUtils.addReplyContentEncoding(request, enc);
 		request.addHeader(ContentEncodingMockServer.HEADER_REPLY_CONTENT_TYPE, contenuto.contentType());
-		if (enc.declaredOverride != null) {
-			request.addHeader(ContentEncodingMockServer.HEADER_REPLY_CONTENT_ENCODING, enc.declaredOverride);
-		}
 		if (this.libraryMode != null) {
 			this.libraryMode.patchRequest(request);
 		}
@@ -867,10 +1052,7 @@ public class ContentTypeContentEncodingEngine extends ConfigLoader {
 		request.setContentType(contenuto.contentType());
 		request.setContent(onWire);
 		request.setUrl(ContentEncodingTestUtils.buildUrl(tipo, API, resource));
-		String ce = requestDeclaredEncoding(enc);
-		if (!ce.isEmpty()) {
-			request.addHeader(HttpConstants.CONTENT_ENCODING, ce);
-		}
+		ContentEncodingTestUtils.addRequestContentEncoding(request, enc);
 		request.addHeader(ContentEncodingMockServer.HEADER_REPLY_BODY_BASE64, Base64.getEncoder().encodeToString(RISPOSTA_FISSA));
 		request.addHeader(ContentEncodingMockServer.HEADER_REPLY_ENCODING, ContentEncodingMockServer.REPLY_ENCODING_NONE);
 		request.addHeader(ContentEncodingMockServer.HEADER_REPLY_CONTENT_TYPE, HttpConstants.CONTENT_TYPE_JSON);

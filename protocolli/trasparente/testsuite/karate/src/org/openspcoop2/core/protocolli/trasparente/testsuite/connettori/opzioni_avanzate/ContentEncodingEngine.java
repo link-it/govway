@@ -39,6 +39,7 @@ import org.junit.AfterClass;
 import org.junit.BeforeClass;
 import org.junit.Test;
 import org.openspcoop2.core.protocolli.trasparente.testsuite.ConfigLoader;
+import org.openspcoop2.core.protocolli.trasparente.testsuite.connettori.opzioni_avanzate.ContentEncodingTestUtils.Kind;
 import org.openspcoop2.core.protocolli.trasparente.testsuite.connettori.utils.DBVerifier;
 import org.openspcoop2.core.protocolli.trasparente.testsuite.connettori.utils.HttpLibraryMode;
 import org.openspcoop2.core.protocolli.trasparente.testsuite.rate_limiting.TipoServizio;
@@ -131,9 +132,20 @@ public class ContentEncodingEngine extends ConfigLoader {
 	private static final String ENC_IDENTITY     = "identity";
 	private static final String ENC_BROTLI       = "br";            // non gestito
 
+	/* Valori dichiarati nell'header senza codificare i byte (body in chiaro): il mock li riporta tali e quali
+	 * nella risposta; '|' separa le righe distinte dell'header (vedi ContentEncodingMockServer). */
+	private static final String ENC_BROTLI_UPPERCASE = "BR";                        // noto, non gestito
+	private static final String ENC_CHARSET          = "UTF-8";                     // set di caratteri
+	private static final String ENC_CHARSET_PARAM    = "charset=utf8; q=1";         // set di caratteri
+	private static final String ENC_INVALID          = "govway-unknown";            // valore non valido
+	private static final String ENC_MULTIPLE         = "deflate, gzip";             // codifiche multiple su una riga
+	private static final String ENC_MULTIPLE_LINES   = HttpConstants.CONTENT_ENCODING_VALUE_DEFLATE + ContentEncodingMockServer.REPLY_CONTENT_ENCODING_LINE_SEPARATOR + ENC_GZIP; // su due righe
+	private static final java.util.List<String> ENC_DICHIARATI_SENZA_CODIFICA = java.util.List.of(
+			ENC_BROTLI_UPPERCASE, ENC_CHARSET, ENC_CHARSET_PARAM, ENC_INVALID, ENC_MULTIPLE, ENC_MULTIPLE_LINES);
+
 	// Frammenti dei diagnostici emessi da GovWay
-	private static final String DIAG_DECOMPRESSED = "applicata decompressione automatica";
-	private static final String DIAG_UNSUPPORTED  = "non gestibile dalla decompressione automatica";
+	private static final String DIAG_DECOMPRESSED = ContentEncodingTestUtils.DIAG_DECOMPRESSED;
+	private static final String DIAG_UNSUPPORTED  = ContentEncodingTestUtils.DIAG_UNSUPPORTED;
 
 	// Body del test (plain): da inviare nella request o da ricevere come echo dal mock
 	private static final String PLAIN_BODY = "{\"contentEncoding\":\"test-payload\",\"random\":\"abcdefghijklmnopqrstuvwxyz\"}";
@@ -154,7 +166,17 @@ public class ContentEncodingEngine extends ConfigLoader {
 	private enum Outcome {
 		PASSTHROUGH,
 		DECOMPRESSED,
-		UNSUPPORTED_ERROR
+		UNSUPPORTED_ERROR,
+		/** Codifiche multiple: errore con il diagnostico specifico. */
+		MULTIPLE_ERROR,
+		/** Valore non valido: errore con il diagnostico specifico. */
+		INVALID_ERROR,
+		/** Set di caratteri indicato come Content-Encoding: errore con il diagnostico specifico. */
+		CHARSET_ERROR;
+
+		boolean isError() {
+			return this != PASSTHROUGH && this != DECOMPRESSED;
+		}
 	}
 
 	private enum Side { REQUEST, RESPONSE }
@@ -311,6 +333,122 @@ public class ContentEncodingEngine extends ConfigLoader {
 	@Test public void fruizioneResponseBothGzipAcceptEncoding()      throws Throwable { _testResponse(TipoServizio.FRUIZIONE,  API_STD, RES_BOTH,     ENC_GZIP, Outcome.DECOMPRESSED, CLIENT_ACCEPT_ENCODING_SAMPLE); }
 
 
+
+	/* ====================================================================================== */
+	/* ======== @Test — valori di Content-Encoding non gestibili (noti, multipli, non validi) == */
+	/* Body in chiaro con il solo header dichiarato: passthrough invariato se la decompressione */
+	/* non è abilitata nella direzione, altrimenti errore con il diagnostico specifico.          */
+	/* ====================================================================================== */
+
+	@Test public void erogazioneRequestDefaultBrUppercase() throws Throwable { _testRequest(TipoServizio.EROGAZIONE, API_STD, RES_DEFAULT, ENC_BROTLI_UPPERCASE, Outcome.PASSTHROUGH); }
+	@Test public void erogazioneRequestRequestBrUppercase() throws Throwable { _testRequest(TipoServizio.EROGAZIONE, API_STD, RES_REQUEST, ENC_BROTLI_UPPERCASE, Outcome.UNSUPPORTED_ERROR); }
+	@Test public void erogazioneRequestResponseBrUppercase() throws Throwable { _testRequest(TipoServizio.EROGAZIONE, API_STD, RES_RESPONSE, ENC_BROTLI_UPPERCASE, Outcome.PASSTHROUGH); }
+	@Test public void erogazioneRequestBothBrUppercase() throws Throwable { _testRequest(TipoServizio.EROGAZIONE, API_STD, RES_BOTH, ENC_BROTLI_UPPERCASE, Outcome.UNSUPPORTED_ERROR); }
+	@Test public void erogazioneRequestDefaultCharset() throws Throwable { _testRequest(TipoServizio.EROGAZIONE, API_STD, RES_DEFAULT, ENC_CHARSET, Outcome.PASSTHROUGH); }
+	@Test public void erogazioneRequestRequestCharset() throws Throwable { _testRequest(TipoServizio.EROGAZIONE, API_STD, RES_REQUEST, ENC_CHARSET, Outcome.CHARSET_ERROR); }
+	@Test public void erogazioneRequestResponseCharset() throws Throwable { _testRequest(TipoServizio.EROGAZIONE, API_STD, RES_RESPONSE, ENC_CHARSET, Outcome.PASSTHROUGH); }
+	@Test public void erogazioneRequestBothCharset() throws Throwable { _testRequest(TipoServizio.EROGAZIONE, API_STD, RES_BOTH, ENC_CHARSET, Outcome.CHARSET_ERROR); }
+	@Test public void erogazioneRequestDefaultCharsetParam() throws Throwable { _testRequest(TipoServizio.EROGAZIONE, API_STD, RES_DEFAULT, ENC_CHARSET_PARAM, Outcome.PASSTHROUGH); }
+	@Test public void erogazioneRequestRequestCharsetParam() throws Throwable { _testRequest(TipoServizio.EROGAZIONE, API_STD, RES_REQUEST, ENC_CHARSET_PARAM, Outcome.CHARSET_ERROR); }
+	@Test public void erogazioneRequestResponseCharsetParam() throws Throwable { _testRequest(TipoServizio.EROGAZIONE, API_STD, RES_RESPONSE, ENC_CHARSET_PARAM, Outcome.PASSTHROUGH); }
+	@Test public void erogazioneRequestBothCharsetParam() throws Throwable { _testRequest(TipoServizio.EROGAZIONE, API_STD, RES_BOTH, ENC_CHARSET_PARAM, Outcome.CHARSET_ERROR); }
+	@Test public void erogazioneRequestDefaultInvalid() throws Throwable { _testRequest(TipoServizio.EROGAZIONE, API_STD, RES_DEFAULT, ENC_INVALID, Outcome.PASSTHROUGH); }
+	@Test public void erogazioneRequestRequestInvalid() throws Throwable { _testRequest(TipoServizio.EROGAZIONE, API_STD, RES_REQUEST, ENC_INVALID, Outcome.INVALID_ERROR); }
+	@Test public void erogazioneRequestResponseInvalid() throws Throwable { _testRequest(TipoServizio.EROGAZIONE, API_STD, RES_RESPONSE, ENC_INVALID, Outcome.PASSTHROUGH); }
+	@Test public void erogazioneRequestBothInvalid() throws Throwable { _testRequest(TipoServizio.EROGAZIONE, API_STD, RES_BOTH, ENC_INVALID, Outcome.INVALID_ERROR); }
+	@Test public void erogazioneRequestDefaultMultiple() throws Throwable { _testRequest(TipoServizio.EROGAZIONE, API_STD, RES_DEFAULT, ENC_MULTIPLE, Outcome.PASSTHROUGH); }
+	@Test public void erogazioneRequestRequestMultiple() throws Throwable { _testRequest(TipoServizio.EROGAZIONE, API_STD, RES_REQUEST, ENC_MULTIPLE, Outcome.MULTIPLE_ERROR); }
+	@Test public void erogazioneRequestResponseMultiple() throws Throwable { _testRequest(TipoServizio.EROGAZIONE, API_STD, RES_RESPONSE, ENC_MULTIPLE, Outcome.PASSTHROUGH); }
+	@Test public void erogazioneRequestBothMultiple() throws Throwable { _testRequest(TipoServizio.EROGAZIONE, API_STD, RES_BOTH, ENC_MULTIPLE, Outcome.MULTIPLE_ERROR); }
+	@Test public void erogazioneRequestDefaultMultipleLines() throws Throwable { _testRequest(TipoServizio.EROGAZIONE, API_STD, RES_DEFAULT, ENC_MULTIPLE_LINES, Outcome.PASSTHROUGH); }
+	@Test public void erogazioneRequestRequestMultipleLines() throws Throwable { _testRequest(TipoServizio.EROGAZIONE, API_STD, RES_REQUEST, ENC_MULTIPLE_LINES, Outcome.MULTIPLE_ERROR); }
+	@Test public void erogazioneRequestResponseMultipleLines() throws Throwable { _testRequest(TipoServizio.EROGAZIONE, API_STD, RES_RESPONSE, ENC_MULTIPLE_LINES, Outcome.PASSTHROUGH); }
+	@Test public void erogazioneRequestBothMultipleLines() throws Throwable { _testRequest(TipoServizio.EROGAZIONE, API_STD, RES_BOTH, ENC_MULTIPLE_LINES, Outcome.MULTIPLE_ERROR); }
+
+	@Test public void fruizioneRequestDefaultBrUppercase() throws Throwable { _testRequest(TipoServizio.FRUIZIONE, API_STD, RES_DEFAULT, ENC_BROTLI_UPPERCASE, Outcome.PASSTHROUGH); }
+	@Test public void fruizioneRequestRequestBrUppercase() throws Throwable { _testRequest(TipoServizio.FRUIZIONE, API_STD, RES_REQUEST, ENC_BROTLI_UPPERCASE, Outcome.UNSUPPORTED_ERROR); }
+	@Test public void fruizioneRequestResponseBrUppercase() throws Throwable { _testRequest(TipoServizio.FRUIZIONE, API_STD, RES_RESPONSE, ENC_BROTLI_UPPERCASE, Outcome.PASSTHROUGH); }
+	@Test public void fruizioneRequestBothBrUppercase() throws Throwable { _testRequest(TipoServizio.FRUIZIONE, API_STD, RES_BOTH, ENC_BROTLI_UPPERCASE, Outcome.UNSUPPORTED_ERROR); }
+	@Test public void fruizioneRequestDefaultCharset() throws Throwable { _testRequest(TipoServizio.FRUIZIONE, API_STD, RES_DEFAULT, ENC_CHARSET, Outcome.PASSTHROUGH); }
+	@Test public void fruizioneRequestRequestCharset() throws Throwable { _testRequest(TipoServizio.FRUIZIONE, API_STD, RES_REQUEST, ENC_CHARSET, Outcome.CHARSET_ERROR); }
+	@Test public void fruizioneRequestResponseCharset() throws Throwable { _testRequest(TipoServizio.FRUIZIONE, API_STD, RES_RESPONSE, ENC_CHARSET, Outcome.PASSTHROUGH); }
+	@Test public void fruizioneRequestBothCharset() throws Throwable { _testRequest(TipoServizio.FRUIZIONE, API_STD, RES_BOTH, ENC_CHARSET, Outcome.CHARSET_ERROR); }
+	@Test public void fruizioneRequestDefaultCharsetParam() throws Throwable { _testRequest(TipoServizio.FRUIZIONE, API_STD, RES_DEFAULT, ENC_CHARSET_PARAM, Outcome.PASSTHROUGH); }
+	@Test public void fruizioneRequestRequestCharsetParam() throws Throwable { _testRequest(TipoServizio.FRUIZIONE, API_STD, RES_REQUEST, ENC_CHARSET_PARAM, Outcome.CHARSET_ERROR); }
+	@Test public void fruizioneRequestResponseCharsetParam() throws Throwable { _testRequest(TipoServizio.FRUIZIONE, API_STD, RES_RESPONSE, ENC_CHARSET_PARAM, Outcome.PASSTHROUGH); }
+	@Test public void fruizioneRequestBothCharsetParam() throws Throwable { _testRequest(TipoServizio.FRUIZIONE, API_STD, RES_BOTH, ENC_CHARSET_PARAM, Outcome.CHARSET_ERROR); }
+	@Test public void fruizioneRequestDefaultInvalid() throws Throwable { _testRequest(TipoServizio.FRUIZIONE, API_STD, RES_DEFAULT, ENC_INVALID, Outcome.PASSTHROUGH); }
+	@Test public void fruizioneRequestRequestInvalid() throws Throwable { _testRequest(TipoServizio.FRUIZIONE, API_STD, RES_REQUEST, ENC_INVALID, Outcome.INVALID_ERROR); }
+	@Test public void fruizioneRequestResponseInvalid() throws Throwable { _testRequest(TipoServizio.FRUIZIONE, API_STD, RES_RESPONSE, ENC_INVALID, Outcome.PASSTHROUGH); }
+	@Test public void fruizioneRequestBothInvalid() throws Throwable { _testRequest(TipoServizio.FRUIZIONE, API_STD, RES_BOTH, ENC_INVALID, Outcome.INVALID_ERROR); }
+	@Test public void fruizioneRequestDefaultMultiple() throws Throwable { _testRequest(TipoServizio.FRUIZIONE, API_STD, RES_DEFAULT, ENC_MULTIPLE, Outcome.PASSTHROUGH); }
+	@Test public void fruizioneRequestRequestMultiple() throws Throwable { _testRequest(TipoServizio.FRUIZIONE, API_STD, RES_REQUEST, ENC_MULTIPLE, Outcome.MULTIPLE_ERROR); }
+	@Test public void fruizioneRequestResponseMultiple() throws Throwable { _testRequest(TipoServizio.FRUIZIONE, API_STD, RES_RESPONSE, ENC_MULTIPLE, Outcome.PASSTHROUGH); }
+	@Test public void fruizioneRequestBothMultiple() throws Throwable { _testRequest(TipoServizio.FRUIZIONE, API_STD, RES_BOTH, ENC_MULTIPLE, Outcome.MULTIPLE_ERROR); }
+	@Test public void fruizioneRequestDefaultMultipleLines() throws Throwable { _testRequest(TipoServizio.FRUIZIONE, API_STD, RES_DEFAULT, ENC_MULTIPLE_LINES, Outcome.PASSTHROUGH); }
+	@Test public void fruizioneRequestRequestMultipleLines() throws Throwable { _testRequest(TipoServizio.FRUIZIONE, API_STD, RES_REQUEST, ENC_MULTIPLE_LINES, Outcome.MULTIPLE_ERROR); }
+	@Test public void fruizioneRequestResponseMultipleLines() throws Throwable { _testRequest(TipoServizio.FRUIZIONE, API_STD, RES_RESPONSE, ENC_MULTIPLE_LINES, Outcome.PASSTHROUGH); }
+	@Test public void fruizioneRequestBothMultipleLines() throws Throwable { _testRequest(TipoServizio.FRUIZIONE, API_STD, RES_BOTH, ENC_MULTIPLE_LINES, Outcome.MULTIPLE_ERROR); }
+
+	@Test public void erogazioneResponseDefaultBrUppercase() throws Throwable { _testResponse(TipoServizio.EROGAZIONE, API_STD, RES_DEFAULT, ENC_BROTLI_UPPERCASE, Outcome.PASSTHROUGH); }
+	@Test public void erogazioneResponseRequestBrUppercase() throws Throwable { _testResponse(TipoServizio.EROGAZIONE, API_STD, RES_REQUEST, ENC_BROTLI_UPPERCASE, Outcome.PASSTHROUGH); }
+	@Test public void erogazioneResponseResponseBrUppercase() throws Throwable { _testResponse(TipoServizio.EROGAZIONE, API_STD, RES_RESPONSE, ENC_BROTLI_UPPERCASE, Outcome.UNSUPPORTED_ERROR); }
+	@Test public void erogazioneResponseBothBrUppercase() throws Throwable { _testResponse(TipoServizio.EROGAZIONE, API_STD, RES_BOTH, ENC_BROTLI_UPPERCASE, Outcome.UNSUPPORTED_ERROR); }
+	@Test public void erogazioneResponseDefaultCharset() throws Throwable { _testResponse(TipoServizio.EROGAZIONE, API_STD, RES_DEFAULT, ENC_CHARSET, Outcome.PASSTHROUGH); }
+	@Test public void erogazioneResponseRequestCharset() throws Throwable { _testResponse(TipoServizio.EROGAZIONE, API_STD, RES_REQUEST, ENC_CHARSET, Outcome.PASSTHROUGH); }
+	@Test public void erogazioneResponseResponseCharset() throws Throwable { _testResponse(TipoServizio.EROGAZIONE, API_STD, RES_RESPONSE, ENC_CHARSET, Outcome.CHARSET_ERROR); }
+	@Test public void erogazioneResponseBothCharset() throws Throwable { _testResponse(TipoServizio.EROGAZIONE, API_STD, RES_BOTH, ENC_CHARSET, Outcome.CHARSET_ERROR); }
+	@Test public void erogazioneResponseDefaultCharsetParam() throws Throwable { _testResponse(TipoServizio.EROGAZIONE, API_STD, RES_DEFAULT, ENC_CHARSET_PARAM, Outcome.PASSTHROUGH); }
+	@Test public void erogazioneResponseRequestCharsetParam() throws Throwable { _testResponse(TipoServizio.EROGAZIONE, API_STD, RES_REQUEST, ENC_CHARSET_PARAM, Outcome.PASSTHROUGH); }
+	@Test public void erogazioneResponseResponseCharsetParam() throws Throwable { _testResponse(TipoServizio.EROGAZIONE, API_STD, RES_RESPONSE, ENC_CHARSET_PARAM, Outcome.CHARSET_ERROR); }
+	@Test public void erogazioneResponseBothCharsetParam() throws Throwable { _testResponse(TipoServizio.EROGAZIONE, API_STD, RES_BOTH, ENC_CHARSET_PARAM, Outcome.CHARSET_ERROR); }
+	@Test public void erogazioneResponseDefaultInvalid() throws Throwable { _testResponse(TipoServizio.EROGAZIONE, API_STD, RES_DEFAULT, ENC_INVALID, Outcome.PASSTHROUGH); }
+	@Test public void erogazioneResponseRequestInvalid() throws Throwable { _testResponse(TipoServizio.EROGAZIONE, API_STD, RES_REQUEST, ENC_INVALID, Outcome.PASSTHROUGH); }
+	@Test public void erogazioneResponseResponseInvalid() throws Throwable { _testResponse(TipoServizio.EROGAZIONE, API_STD, RES_RESPONSE, ENC_INVALID, Outcome.INVALID_ERROR); }
+	@Test public void erogazioneResponseBothInvalid() throws Throwable { _testResponse(TipoServizio.EROGAZIONE, API_STD, RES_BOTH, ENC_INVALID, Outcome.INVALID_ERROR); }
+	@Test public void erogazioneResponseDefaultMultiple() throws Throwable { _testResponse(TipoServizio.EROGAZIONE, API_STD, RES_DEFAULT, ENC_MULTIPLE, Outcome.PASSTHROUGH); }
+	@Test public void erogazioneResponseRequestMultiple() throws Throwable { _testResponse(TipoServizio.EROGAZIONE, API_STD, RES_REQUEST, ENC_MULTIPLE, Outcome.PASSTHROUGH); }
+	@Test public void erogazioneResponseResponseMultiple() throws Throwable { _testResponse(TipoServizio.EROGAZIONE, API_STD, RES_RESPONSE, ENC_MULTIPLE, Outcome.MULTIPLE_ERROR); }
+	@Test public void erogazioneResponseBothMultiple() throws Throwable { _testResponse(TipoServizio.EROGAZIONE, API_STD, RES_BOTH, ENC_MULTIPLE, Outcome.MULTIPLE_ERROR); }
+	@Test public void erogazioneResponseDefaultMultipleLines() throws Throwable { _testResponse(TipoServizio.EROGAZIONE, API_STD, RES_DEFAULT, ENC_MULTIPLE_LINES, Outcome.PASSTHROUGH); }
+	@Test public void erogazioneResponseRequestMultipleLines() throws Throwable { _testResponse(TipoServizio.EROGAZIONE, API_STD, RES_REQUEST, ENC_MULTIPLE_LINES, Outcome.PASSTHROUGH); }
+	@Test public void erogazioneResponseResponseMultipleLines() throws Throwable { _testResponse(TipoServizio.EROGAZIONE, API_STD, RES_RESPONSE, ENC_MULTIPLE_LINES, Outcome.MULTIPLE_ERROR); }
+	@Test public void erogazioneResponseBothMultipleLines() throws Throwable { _testResponse(TipoServizio.EROGAZIONE, API_STD, RES_BOTH, ENC_MULTIPLE_LINES, Outcome.MULTIPLE_ERROR); }
+
+	@Test public void fruizioneResponseDefaultBrUppercase() throws Throwable { _testResponse(TipoServizio.FRUIZIONE, API_STD, RES_DEFAULT, ENC_BROTLI_UPPERCASE, Outcome.PASSTHROUGH); }
+	@Test public void fruizioneResponseRequestBrUppercase() throws Throwable { _testResponse(TipoServizio.FRUIZIONE, API_STD, RES_REQUEST, ENC_BROTLI_UPPERCASE, Outcome.PASSTHROUGH); }
+	@Test public void fruizioneResponseResponseBrUppercase() throws Throwable { _testResponse(TipoServizio.FRUIZIONE, API_STD, RES_RESPONSE, ENC_BROTLI_UPPERCASE, Outcome.UNSUPPORTED_ERROR); }
+	@Test public void fruizioneResponseBothBrUppercase() throws Throwable { _testResponse(TipoServizio.FRUIZIONE, API_STD, RES_BOTH, ENC_BROTLI_UPPERCASE, Outcome.UNSUPPORTED_ERROR); }
+	@Test public void fruizioneResponseDefaultCharset() throws Throwable { _testResponse(TipoServizio.FRUIZIONE, API_STD, RES_DEFAULT, ENC_CHARSET, Outcome.PASSTHROUGH); }
+	@Test public void fruizioneResponseRequestCharset() throws Throwable { _testResponse(TipoServizio.FRUIZIONE, API_STD, RES_REQUEST, ENC_CHARSET, Outcome.PASSTHROUGH); }
+	@Test public void fruizioneResponseResponseCharset() throws Throwable { _testResponse(TipoServizio.FRUIZIONE, API_STD, RES_RESPONSE, ENC_CHARSET, Outcome.CHARSET_ERROR); }
+	@Test public void fruizioneResponseBothCharset() throws Throwable { _testResponse(TipoServizio.FRUIZIONE, API_STD, RES_BOTH, ENC_CHARSET, Outcome.CHARSET_ERROR); }
+	@Test public void fruizioneResponseDefaultCharsetParam() throws Throwable { _testResponse(TipoServizio.FRUIZIONE, API_STD, RES_DEFAULT, ENC_CHARSET_PARAM, Outcome.PASSTHROUGH); }
+	@Test public void fruizioneResponseRequestCharsetParam() throws Throwable { _testResponse(TipoServizio.FRUIZIONE, API_STD, RES_REQUEST, ENC_CHARSET_PARAM, Outcome.PASSTHROUGH); }
+	@Test public void fruizioneResponseResponseCharsetParam() throws Throwable { _testResponse(TipoServizio.FRUIZIONE, API_STD, RES_RESPONSE, ENC_CHARSET_PARAM, Outcome.CHARSET_ERROR); }
+	@Test public void fruizioneResponseBothCharsetParam() throws Throwable { _testResponse(TipoServizio.FRUIZIONE, API_STD, RES_BOTH, ENC_CHARSET_PARAM, Outcome.CHARSET_ERROR); }
+	@Test public void fruizioneResponseDefaultInvalid() throws Throwable { _testResponse(TipoServizio.FRUIZIONE, API_STD, RES_DEFAULT, ENC_INVALID, Outcome.PASSTHROUGH); }
+	@Test public void fruizioneResponseRequestInvalid() throws Throwable { _testResponse(TipoServizio.FRUIZIONE, API_STD, RES_REQUEST, ENC_INVALID, Outcome.PASSTHROUGH); }
+	@Test public void fruizioneResponseResponseInvalid() throws Throwable { _testResponse(TipoServizio.FRUIZIONE, API_STD, RES_RESPONSE, ENC_INVALID, Outcome.INVALID_ERROR); }
+	@Test public void fruizioneResponseBothInvalid() throws Throwable { _testResponse(TipoServizio.FRUIZIONE, API_STD, RES_BOTH, ENC_INVALID, Outcome.INVALID_ERROR); }
+	@Test public void fruizioneResponseDefaultMultiple() throws Throwable { _testResponse(TipoServizio.FRUIZIONE, API_STD, RES_DEFAULT, ENC_MULTIPLE, Outcome.PASSTHROUGH); }
+	@Test public void fruizioneResponseRequestMultiple() throws Throwable { _testResponse(TipoServizio.FRUIZIONE, API_STD, RES_REQUEST, ENC_MULTIPLE, Outcome.PASSTHROUGH); }
+	@Test public void fruizioneResponseResponseMultiple() throws Throwable { _testResponse(TipoServizio.FRUIZIONE, API_STD, RES_RESPONSE, ENC_MULTIPLE, Outcome.MULTIPLE_ERROR); }
+	@Test public void fruizioneResponseBothMultiple() throws Throwable { _testResponse(TipoServizio.FRUIZIONE, API_STD, RES_BOTH, ENC_MULTIPLE, Outcome.MULTIPLE_ERROR); }
+	@Test public void fruizioneResponseDefaultMultipleLines() throws Throwable { _testResponse(TipoServizio.FRUIZIONE, API_STD, RES_DEFAULT, ENC_MULTIPLE_LINES, Outcome.PASSTHROUGH); }
+	@Test public void fruizioneResponseRequestMultipleLines() throws Throwable { _testResponse(TipoServizio.FRUIZIONE, API_STD, RES_REQUEST, ENC_MULTIPLE_LINES, Outcome.PASSTHROUGH); }
+	@Test public void fruizioneResponseResponseMultipleLines() throws Throwable { _testResponse(TipoServizio.FRUIZIONE, API_STD, RES_RESPONSE, ENC_MULTIPLE_LINES, Outcome.MULTIPLE_ERROR); }
+	@Test public void fruizioneResponseBothMultipleLines() throws Throwable { _testResponse(TipoServizio.FRUIZIONE, API_STD, RES_BOTH, ENC_MULTIPLE_LINES, Outcome.MULTIPLE_ERROR); }
+
+	@Test public void registrazioneEROGAZIONERequestRequestCharset() throws Throwable { _testRequest(TipoServizio.EROGAZIONE, API_REG, RES_REQUEST, ENC_CHARSET, Outcome.CHARSET_ERROR); }
+	@Test public void registrazioneEROGAZIONERequestDefaultCharset() throws Throwable { _testRequest(TipoServizio.EROGAZIONE, API_REG, RES_DEFAULT, ENC_CHARSET, Outcome.PASSTHROUGH); }
+	@Test public void registrazioneFRUIZIONERequestRequestCharset() throws Throwable { _testRequest(TipoServizio.FRUIZIONE, API_REG, RES_REQUEST, ENC_CHARSET, Outcome.CHARSET_ERROR); }
+	@Test public void registrazioneFRUIZIONERequestDefaultCharset() throws Throwable { _testRequest(TipoServizio.FRUIZIONE, API_REG, RES_DEFAULT, ENC_CHARSET, Outcome.PASSTHROUGH); }
+	@Test public void registrazioneEROGAZIONEResponseResponseCharset() throws Throwable { _testResponse(TipoServizio.EROGAZIONE, API_REG, RES_RESPONSE, ENC_CHARSET, Outcome.CHARSET_ERROR); }
+	@Test public void registrazioneEROGAZIONEResponseDefaultCharset() throws Throwable { _testResponse(TipoServizio.EROGAZIONE, API_REG, RES_DEFAULT, ENC_CHARSET, Outcome.PASSTHROUGH); }
+	@Test public void registrazioneFRUIZIONEResponseResponseCharset() throws Throwable { _testResponse(TipoServizio.FRUIZIONE, API_REG, RES_RESPONSE, ENC_CHARSET, Outcome.CHARSET_ERROR); }
+	@Test public void registrazioneFRUIZIONEResponseDefaultCharset() throws Throwable { _testResponse(TipoServizio.FRUIZIONE, API_REG, RES_DEFAULT, ENC_CHARSET, Outcome.PASSTHROUGH); }
+
 	/* ====================================================================================== */
 	/* ================================== ENGINE — REQUEST side ============================= */
 	/* ====================================================================================== */
@@ -339,7 +477,9 @@ public class ContentEncodingEngine extends ConfigLoader {
 		request.setUrl(buildUrl(tipo, api, resource));
 		String wireContentEncoding = wireContentEncodingHeader(encoding);
 		if (wireContentEncoding != null) {
-			request.addHeader(HttpConstants.CONTENT_ENCODING, wireContentEncoding);
+			for (String line : wireContentEncoding.split(java.util.regex.Pattern.quote(ContentEncodingMockServer.REPLY_CONTENT_ENCODING_LINE_SEPARATOR))) {
+				request.addHeader(HttpConstants.CONTENT_ENCODING, line);
+			}
 		}
 		/* Mock: risponde plain, no encoding (testiamo solo il request side). */
 		request.addHeader(ContentEncodingMockServer.HEADER_REPLY_ENCODING, ContentEncodingMockServer.REPLY_ENCODING_NONE);
@@ -391,7 +531,14 @@ public class ContentEncodingEngine extends ConfigLoader {
 		request.setContent(plain);
 		request.setUrl(buildUrl(tipo, api, resource));
 		/* Pilota il mock: rispondi con questo encoding. */
-		request.addHeader(ContentEncodingMockServer.HEADER_REPLY_ENCODING, encoding);
+		if (isDichiaratoSenzaCodifica(encoding)) {
+			/* body in chiaro con il solo header Content-Encoding dichiarato */
+			request.addHeader(ContentEncodingMockServer.HEADER_REPLY_ENCODING, ContentEncodingMockServer.REPLY_ENCODING_NONE);
+			request.addHeader(ContentEncodingMockServer.HEADER_REPLY_CONTENT_ENCODING, encoding);
+		}
+		else {
+			request.addHeader(ContentEncodingMockServer.HEADER_REPLY_ENCODING, encoding);
+		}
 		/* Optional: invia anche Accept-Encoding lato client (verifica del passthrough). */
 		if (clientAcceptEncoding != null) {
 			request.addHeader(HttpConstants.ACCEPT_ENCODING, clientAcceptEncoding);
@@ -428,7 +575,7 @@ public class ContentEncodingEngine extends ConfigLoader {
 		String label = "[" + side + "/" + resource + "/" + encoding + "/" + tipo + "]";
 
 		switch (expected) {
-			case PASSTHROUGH:
+			case PASSTHROUGH -> {
 				assertEquals(label + " status code atteso 200", 200, response.getResultHTTPOperation());
 				DBVerifier.verify(idTransazione, esitoOk, this.libraryMode);
 				DBVerifier.notExistsDiagnostico(idTransazione, DIAG_DECOMPRESSED);
@@ -438,9 +585,9 @@ public class ContentEncodingEngine extends ConfigLoader {
 				} else {
 					verifyClientReceivedResponseBody(response, plain, encoding, /*decompressed*/ false, label);
 				}
-				break;
-
-			case DECOMPRESSED:
+				ContentEncodingTestUtils.verifyNessunDiagnosticoContentEncodingNonGestibile(idTransazione);
+			}
+			case DECOMPRESSED -> {
 				assertEquals(label + " status code atteso 200", 200, response.getResultHTTPOperation());
 				DBVerifier.verify(idTransazione, esitoOk, this.libraryMode);
 				DBVerifier.existsDiagnostico(idTransazione, DIAG_DECOMPRESSED);
@@ -450,34 +597,89 @@ public class ContentEncodingEngine extends ConfigLoader {
 				} else {
 					verifyClientReceivedResponseBody(response, plain, encoding, /*decompressed*/ true, label);
 				}
-				break;
-
-			case UNSUPPORTED_ERROR:
+				ContentEncodingTestUtils.verifyNessunDiagnosticoContentEncodingNonGestibile(idTransazione);
+			}
+			case UNSUPPORTED_ERROR -> {
 				if (response.getResultHTTPOperation() == 200) {
 					fail(label + " atteso errore ma il gateway ha risposto 200; idTransazione=" + idTransazione);
 				}
 				DBVerifier.existsDiagnostico(idTransazione, DIAG_UNSUPPORTED);
+				verifyDiagnosticoSpecifico(idTransazione, expected, tipo, side, encoding);
 				DBVerifier.notExistsDiagnostico(idTransazione, DIAG_DECOMPRESSED);
-				break;
+			}
+			case MULTIPLE_ERROR, INVALID_ERROR, CHARSET_ERROR -> {
+				if (response.getResultHTTPOperation() == 200) {
+					fail(label + " atteso errore ma il gateway ha risposto 200; idTransazione=" + idTransazione);
+				}
+				verifyDiagnosticoSpecifico(idTransazione, expected, tipo, side, encoding);
+				DBVerifier.notExistsDiagnostico(idTransazione, DIAG_UNSUPPORTED);
+				DBVerifier.notExistsDiagnostico(idTransazione, DIAG_DECOMPRESSED);
+			}
 		}
+
 
 		/* Verifica del passthrough dell'Accept-Encoding: GovWay deve propagare l'header del client
 		 * al backend, e NON deve aggiungerne uno suo se il client non l'ha mandato. Si applica solo
 		 * agli scenari NON UNSUPPORTED_ERROR (per gli error la response del mock non e' visibile). */
-		if (expected != Outcome.UNSUPPORTED_ERROR) {
+		if (!expected.isError()) {
 			verifyAcceptEncodingPassthrough(response, clientAcceptEncoding, label);
 		}
 
 		/* Per API con dump abilitato: presenza delle 4 righe dump_messaggi + verifica del
 		 * Content-Encoding nella tabella dump_header_trasporto. Salta gli UNSUPPORTED_ERROR
 		 * perche' il flusso si interrompe prima del dump del lato che ha generato l'errore. */
-		if (API_REG.equals(api) && expected != Outcome.UNSUPPORTED_ERROR) {
+		if (API_REG.equals(api) && !expected.isError()) {
 			DBVerifier.existsDumpMessaggio(idTransazione, TIPO_RICHIESTA_INGRESSO);
 			DBVerifier.existsDumpMessaggio(idTransazione, TIPO_RICHIESTA_USCITA);
 			DBVerifier.existsDumpMessaggio(idTransazione, TIPO_RISPOSTA_INGRESSO);
 			DBVerifier.existsDumpMessaggio(idTransazione, TIPO_RISPOSTA_USCITA);
 			verifyDumpContentEncodingHeaders(idTransazione, side, expected, encoding);
 		}
+	}
+
+	/**
+	 * Diagnostico specifico emesso, con la decompressione abilitata, per un Content-Encoding non gestibile:
+	 * testo, valore dell'header, codice del modulo (erogazione/fruizione, richiesta/risposta) e severità.
+	 */
+	private static void verifyDiagnosticoSpecifico(String idTransazione, Outcome expected, TipoServizio tipo, Side side, String encoding) throws Exception {
+		Kind kind = switch (expected) {
+		case MULTIPLE_ERROR -> Kind.MULTIPLE;
+		case INVALID_ERROR -> Kind.INVALID;
+		case CHARSET_ERROR -> Kind.CHARSET;
+		default -> Kind.UNSUPPORTED;
+		};
+		String frammento = switch (kind) {
+		case MULTIPLE -> ContentEncodingTestUtils.DIAG_MULTIPLE;
+		case INVALID -> ContentEncodingTestUtils.DIAG_INVALID;
+		case CHARSET -> ContentEncodingTestUtils.DIAG_CHARSET;
+		default -> DIAG_UNSUPPORTED;
+		};
+		boolean richiesta = side == Side.REQUEST;
+		String codice = ContentEncodingTestUtils.codiceDiagnosticoDecompressione(tipo, richiesta, kind);
+		String prefisso = richiesta ? "Body della richiesta con 'Content-Encoding: " : "Body della risposta con 'Content-Encoding: ";
+		String valore = richiesta ? wireContentEncodingHeader(encoding) : wireResponseContentEncodingHeader(encoding);
+		if (valore != null && valore.contains(ContentEncodingMockServer.REPLY_CONTENT_ENCODING_LINE_SEPARATOR)) {
+			/* righe multiple: l'ordine con cui vengono unite dipende dalla libreria */
+			ContentEncodingTestUtils.existsDiagnosticoCodice(idTransazione, ContentEncodingTestUtils.SEVERITA_ERROR_INTEGRATION, codice,
+					prefisso, frammento, HttpConstants.CONTENT_ENCODING_VALUE_DEFLATE, ENC_GZIP);
+		}
+		else {
+			ContentEncodingTestUtils.existsDiagnosticoCodice(idTransazione, ContentEncodingTestUtils.SEVERITA_ERROR_INTEGRATION, codice,
+					prefisso + valore + "' non gestibile", frammento);
+		}
+		if (Kind.INVALID.equals(kind)) {
+			DBVerifier.notExistsDiagnostico(idTransazione, ContentEncodingTestUtils.DIAG_CHARSET);
+		}
+	}
+
+	/** true per i valori dichiarati nell'header senza codificare i byte (vedi le costanti ENC_*). */
+	private static boolean isDichiaratoSenzaCodifica(String encoding) {
+		return ENC_DICHIARATI_SENZA_CODIFICA.contains(encoding);
+	}
+
+	/** Valore dell'header atteso a destinazione per i valori dichiarati: le righe multiple vengono unite da virgola. */
+	private static String valoreDichiarato(String encoding) {
+		return ContentEncodingTestUtils.normalizeContentEncoding(encoding.replace(ContentEncodingMockServer.REPLY_CONTENT_ENCODING_LINE_SEPARATOR, ","));
 	}
 
 	/**
@@ -542,7 +744,7 @@ public class ContentEncodingEngine extends ConfigLoader {
 	}
 
 	/** Valore atteso sul wire per il Content-Encoding presente nella response del mock. */
-	private String wireResponseContentEncodingHeader(String encoding) {
+	private static String wireResponseContentEncodingHeader(String encoding) {
 		if (ENC_DEFLATE_ZLIB.equals(encoding) || ENC_DEFLATE_RAW.equals(encoding)) {
 			return "deflate";
 		}
@@ -579,6 +781,10 @@ public class ContentEncodingEngine extends ConfigLoader {
 			if (!ENC_IDENTITY.equals(encoding)) {
 				assertNotNull(label + " atteso Content-Encoding preservato lato backend", receivedCE);
 			}
+			if (isDichiaratoSenzaCodifica(encoding)) {
+				assertEquals(label + " atteso Content-Encoding preservato identico lato backend", valoreDichiarato(encoding),
+						ContentEncodingTestUtils.normalizeContentEncoding(receivedCE));
+			}
 		}
 	}
 
@@ -596,6 +802,11 @@ public class ContentEncodingEngine extends ConfigLoader {
 			/* Passthrough: client riceve body raw + Content-Encoding preservato (se diverso da identity/none). */
 			if (ENC_IDENTITY.equals(encoding)) {
 				assertEquals(label + " body atteso identico (identity)", new String(expectedPlain), new String(body));
+			} else if (isDichiaratoSenzaCodifica(encoding)) {
+				/* body in chiaro con il solo header dichiarato: passthrough invariato */
+				assertEquals(label + " body atteso identico", new String(expectedPlain), new String(body));
+				assertEquals(label + " atteso Content-Encoding preservato", valoreDichiarato(encoding),
+						ContentEncodingTestUtils.normalizeContentEncoding(response.getHeader_compactMultipleValues(HttpConstants.CONTENT_ENCODING)));
 			} else if (ENC_BROTLI.equals(encoding)) {
 				/* Il mock dichiara CE=br senza comprimere davvero: passthrough lo lascia visibile al client. */
 				assertEquals(label + " atteso Content-Encoding=br preservato", ENC_BROTLI.toLowerCase(), responseCE != null ? responseCE.toLowerCase() : null);
@@ -685,7 +896,7 @@ public class ContentEncodingEngine extends ConfigLoader {
 	}
 
 	/** Mappa il marker test ai valori "ufficiali" del wire Content-Encoding (deflate-zlib/raw → deflate). */
-	private String wireContentEncodingHeader(String encoding) {
+	private static String wireContentEncodingHeader(String encoding) {
 		if (ENC_DEFLATE_ZLIB.equals(encoding) || ENC_DEFLATE_RAW.equals(encoding)) {
 			return "deflate";
 		}

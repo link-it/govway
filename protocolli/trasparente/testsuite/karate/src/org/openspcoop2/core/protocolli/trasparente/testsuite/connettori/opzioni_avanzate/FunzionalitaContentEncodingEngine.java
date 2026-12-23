@@ -29,7 +29,7 @@ import static org.openspcoop2.core.protocolli.trasparente.testsuite.connettori.o
 import static org.openspcoop2.core.protocolli.trasparente.testsuite.connettori.opzioni_avanzate.ContentEncodingTestUtils.verifyBackendRicevutoIdentico;
 import static org.openspcoop2.core.protocolli.trasparente.testsuite.connettori.opzioni_avanzate.ContentEncodingTestUtils.verifyBackendRicevutoInChiaro;
 import static org.openspcoop2.core.protocolli.trasparente.testsuite.connettori.opzioni_avanzate.ContentEncodingTestUtils.verifyBodyIdentico;
-import static org.openspcoop2.core.protocolli.trasparente.testsuite.connettori.opzioni_avanzate.ContentEncodingTestUtils.verifyDiagnosticoContenutoCompresso;
+import static org.openspcoop2.core.protocolli.trasparente.testsuite.connettori.opzioni_avanzate.ContentEncodingTestUtils.verifyDiagnosticoContenutoNonAccessibile;
 import static org.openspcoop2.core.protocolli.trasparente.testsuite.connettori.opzioni_avanzate.ContentEncodingTestUtils.verifyNoContentEncoding;
 
 import java.io.IOException;
@@ -119,7 +119,6 @@ public class FunzionalitaContentEncodingEngine extends ConfigLoader {
 		this.libraryMode = mode;
 	}
 
-	private static final String DIAG_UNSUPPORTED = "non gestibile dalla decompressione automatica";
 	private static final String DIAG_DECOMPRESSED = "applicata decompressione automatica";
 	/* Nuovo diagnostico della registrazione messaggi (analisi sez. 14 S6): da tenere allineato. */
 	private static final String DIAG_REGISTRAZIONE_SENZA_INTERPRETAZIONE = "registrato così come ricevuto";
@@ -187,6 +186,15 @@ public class FunzionalitaContentEncodingEngine extends ConfigLoader {
 	@Test public void erogazionePlainValidazioneJsonRichiestaBr() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_JSON, Direzione.RICHIESTA, Enc.BR); }
 	@Test public void erogazionePlainValidazioneJsonRichiestaDeflateGzip() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_JSON, Direzione.RICHIESTA, Enc.DEFLATE_GZIP); }
 	@Test public void erogazionePlainValidazioneJsonRichiestaGzipInvalid() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_JSON, Direzione.RICHIESTA, Enc.GZIP_INVALID); }
+	@Test public void erogazionePlainValidazioneJsonRichiestaCharset() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_JSON, Direzione.RICHIESTA, Enc.CHARSET); }
+	@Test public void erogazionePlainValidazioneJsonRichiestaCharsetParam() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_JSON, Direzione.RICHIESTA, Enc.CHARSET_PARAM); }
+	@Test public void erogazionePlainValidazioneJsonRichiestaUnknown() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_JSON, Direzione.RICHIESTA, Enc.UNKNOWN); }
+	@Test public void erogazionePlainValidazioneJsonRichiestaMultipleHeaders() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_JSON, Direzione.RICHIESTA, Enc.MULTIPLE_HEADERS); }
+	@Test public void erogazionePlainValidazioneJsonRichiestaCharsetIso() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_JSON, Direzione.RICHIESTA, Enc.CHARSET_ISO); }
+	@Test public void erogazionePlainValidazioneJsonRichiestaCharsetAscii() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_JSON, Direzione.RICHIESTA, Enc.CHARSET_ASCII); }
+	@Test public void erogazionePlainValidazioneJsonRichiestaMultipleInvalid() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_JSON, Direzione.RICHIESTA, Enc.MULTIPLE_INVALID); }
+	@Test public void erogazionePlainValidazioneJsonRichiestaBrUppercase() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_JSON, Direzione.RICHIESTA, Enc.BR_UPPERCASE); }
+	@Test public void erogazionePlainValidazioneJsonRichiestaZstd() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_JSON, Direzione.RICHIESTA, Enc.ZSTD); }
 	@Test public void erogazionePlainValidazioneJsonRispostaNone() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_JSON, Direzione.RISPOSTA, Enc.NONE); }
 	@Test public void erogazionePlainValidazioneJsonRispostaIdentity() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_JSON, Direzione.RISPOSTA, Enc.IDENTITY); }
 	@Test public void erogazionePlainValidazioneJsonRispostaGzip() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_JSON, Direzione.RISPOSTA, Enc.GZIP); }
@@ -197,6 +205,15 @@ public class FunzionalitaContentEncodingEngine extends ConfigLoader {
 	@Test public void erogazionePlainValidazioneJsonRispostaBr() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_JSON, Direzione.RISPOSTA, Enc.BR); }
 	@Test public void erogazionePlainValidazioneJsonRispostaDeflateGzip() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_JSON, Direzione.RISPOSTA, Enc.DEFLATE_GZIP); }
 	@Test public void erogazionePlainValidazioneJsonRispostaGzipInvalid() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_JSON, Direzione.RISPOSTA, Enc.GZIP_INVALID); }
+	@Test public void erogazionePlainValidazioneJsonRispostaCharset() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_JSON, Direzione.RISPOSTA, Enc.CHARSET); }
+	@Test public void erogazionePlainValidazioneJsonRispostaCharsetParam() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_JSON, Direzione.RISPOSTA, Enc.CHARSET_PARAM); }
+	@Test public void erogazionePlainValidazioneJsonRispostaUnknown() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_JSON, Direzione.RISPOSTA, Enc.UNKNOWN); }
+	@Test public void erogazionePlainValidazioneJsonRispostaMultipleHeaders() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_JSON, Direzione.RISPOSTA, Enc.MULTIPLE_HEADERS); }
+	@Test public void erogazionePlainValidazioneJsonRispostaCharsetIso() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_JSON, Direzione.RISPOSTA, Enc.CHARSET_ISO); }
+	@Test public void erogazionePlainValidazioneJsonRispostaCharsetAscii() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_JSON, Direzione.RISPOSTA, Enc.CHARSET_ASCII); }
+	@Test public void erogazionePlainValidazioneJsonRispostaMultipleInvalid() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_JSON, Direzione.RISPOSTA, Enc.MULTIPLE_INVALID); }
+	@Test public void erogazionePlainValidazioneJsonRispostaBrUppercase() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_JSON, Direzione.RISPOSTA, Enc.BR_UPPERCASE); }
+	@Test public void erogazionePlainValidazioneJsonRispostaZstd() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_JSON, Direzione.RISPOSTA, Enc.ZSTD); }
 	/* ---- erogazione PLAIN VALIDAZIONE_WARNING_JSON ---- */
 	@Test public void erogazionePlainValidazioneWarningJsonRichiestaNone() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_WARNING_JSON, Direzione.RICHIESTA, Enc.NONE); }
 	@Test public void erogazionePlainValidazioneWarningJsonRichiestaIdentity() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_WARNING_JSON, Direzione.RICHIESTA, Enc.IDENTITY); }
@@ -208,6 +225,10 @@ public class FunzionalitaContentEncodingEngine extends ConfigLoader {
 	@Test public void erogazionePlainValidazioneWarningJsonRichiestaBr() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_WARNING_JSON, Direzione.RICHIESTA, Enc.BR); }
 	@Test public void erogazionePlainValidazioneWarningJsonRichiestaDeflateGzip() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_WARNING_JSON, Direzione.RICHIESTA, Enc.DEFLATE_GZIP); }
 	@Test public void erogazionePlainValidazioneWarningJsonRichiestaGzipInvalid() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_WARNING_JSON, Direzione.RICHIESTA, Enc.GZIP_INVALID); }
+	@Test public void erogazionePlainValidazioneWarningJsonRichiestaCharset() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_WARNING_JSON, Direzione.RICHIESTA, Enc.CHARSET); }
+	@Test public void erogazionePlainValidazioneWarningJsonRichiestaCharsetParam() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_WARNING_JSON, Direzione.RICHIESTA, Enc.CHARSET_PARAM); }
+	@Test public void erogazionePlainValidazioneWarningJsonRichiestaUnknown() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_WARNING_JSON, Direzione.RICHIESTA, Enc.UNKNOWN); }
+	@Test public void erogazionePlainValidazioneWarningJsonRichiestaMultipleHeaders() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_WARNING_JSON, Direzione.RICHIESTA, Enc.MULTIPLE_HEADERS); }
 	@Test public void erogazionePlainValidazioneWarningJsonRispostaNone() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_WARNING_JSON, Direzione.RISPOSTA, Enc.NONE); }
 	@Test public void erogazionePlainValidazioneWarningJsonRispostaIdentity() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_WARNING_JSON, Direzione.RISPOSTA, Enc.IDENTITY); }
 	@Test public void erogazionePlainValidazioneWarningJsonRispostaGzip() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_WARNING_JSON, Direzione.RISPOSTA, Enc.GZIP); }
@@ -218,6 +239,10 @@ public class FunzionalitaContentEncodingEngine extends ConfigLoader {
 	@Test public void erogazionePlainValidazioneWarningJsonRispostaBr() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_WARNING_JSON, Direzione.RISPOSTA, Enc.BR); }
 	@Test public void erogazionePlainValidazioneWarningJsonRispostaDeflateGzip() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_WARNING_JSON, Direzione.RISPOSTA, Enc.DEFLATE_GZIP); }
 	@Test public void erogazionePlainValidazioneWarningJsonRispostaGzipInvalid() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_WARNING_JSON, Direzione.RISPOSTA, Enc.GZIP_INVALID); }
+	@Test public void erogazionePlainValidazioneWarningJsonRispostaCharset() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_WARNING_JSON, Direzione.RISPOSTA, Enc.CHARSET); }
+	@Test public void erogazionePlainValidazioneWarningJsonRispostaCharsetParam() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_WARNING_JSON, Direzione.RISPOSTA, Enc.CHARSET_PARAM); }
+	@Test public void erogazionePlainValidazioneWarningJsonRispostaUnknown() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_WARNING_JSON, Direzione.RISPOSTA, Enc.UNKNOWN); }
+	@Test public void erogazionePlainValidazioneWarningJsonRispostaMultipleHeaders() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_WARNING_JSON, Direzione.RISPOSTA, Enc.MULTIPLE_HEADERS); }
 	/* ---- erogazione PLAIN VALIDAZIONE_XML ---- */
 	@Test public void erogazionePlainValidazioneXmlRichiestaNone() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_XML, Direzione.RICHIESTA, Enc.NONE); }
 	@Test public void erogazionePlainValidazioneXmlRichiestaIdentity() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_XML, Direzione.RICHIESTA, Enc.IDENTITY); }
@@ -229,6 +254,10 @@ public class FunzionalitaContentEncodingEngine extends ConfigLoader {
 	@Test public void erogazionePlainValidazioneXmlRichiestaBr() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_XML, Direzione.RICHIESTA, Enc.BR); }
 	@Test public void erogazionePlainValidazioneXmlRichiestaDeflateGzip() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_XML, Direzione.RICHIESTA, Enc.DEFLATE_GZIP); }
 	@Test public void erogazionePlainValidazioneXmlRichiestaGzipInvalid() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_XML, Direzione.RICHIESTA, Enc.GZIP_INVALID); }
+	@Test public void erogazionePlainValidazioneXmlRichiestaCharset() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_XML, Direzione.RICHIESTA, Enc.CHARSET); }
+	@Test public void erogazionePlainValidazioneXmlRichiestaCharsetParam() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_XML, Direzione.RICHIESTA, Enc.CHARSET_PARAM); }
+	@Test public void erogazionePlainValidazioneXmlRichiestaUnknown() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_XML, Direzione.RICHIESTA, Enc.UNKNOWN); }
+	@Test public void erogazionePlainValidazioneXmlRichiestaMultipleHeaders() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_XML, Direzione.RICHIESTA, Enc.MULTIPLE_HEADERS); }
 	@Test public void erogazionePlainValidazioneXmlRispostaNone() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_XML, Direzione.RISPOSTA, Enc.NONE); }
 	@Test public void erogazionePlainValidazioneXmlRispostaIdentity() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_XML, Direzione.RISPOSTA, Enc.IDENTITY); }
 	@Test public void erogazionePlainValidazioneXmlRispostaGzip() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_XML, Direzione.RISPOSTA, Enc.GZIP); }
@@ -239,6 +268,10 @@ public class FunzionalitaContentEncodingEngine extends ConfigLoader {
 	@Test public void erogazionePlainValidazioneXmlRispostaBr() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_XML, Direzione.RISPOSTA, Enc.BR); }
 	@Test public void erogazionePlainValidazioneXmlRispostaDeflateGzip() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_XML, Direzione.RISPOSTA, Enc.DEFLATE_GZIP); }
 	@Test public void erogazionePlainValidazioneXmlRispostaGzipInvalid() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_XML, Direzione.RISPOSTA, Enc.GZIP_INVALID); }
+	@Test public void erogazionePlainValidazioneXmlRispostaCharset() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_XML, Direzione.RISPOSTA, Enc.CHARSET); }
+	@Test public void erogazionePlainValidazioneXmlRispostaCharsetParam() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_XML, Direzione.RISPOSTA, Enc.CHARSET_PARAM); }
+	@Test public void erogazionePlainValidazioneXmlRispostaUnknown() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_XML, Direzione.RISPOSTA, Enc.UNKNOWN); }
+	@Test public void erogazionePlainValidazioneXmlRispostaMultipleHeaders() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_XML, Direzione.RISPOSTA, Enc.MULTIPLE_HEADERS); }
 	/* ---- erogazione PLAIN VALIDAZIONE_MULTIPART ---- */
 	@Test public void erogazionePlainValidazioneMultipartRichiestaNone() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_MULTIPART, Direzione.RICHIESTA, Enc.NONE); }
 	@Test public void erogazionePlainValidazioneMultipartRichiestaIdentity() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_MULTIPART, Direzione.RICHIESTA, Enc.IDENTITY); }
@@ -250,6 +283,10 @@ public class FunzionalitaContentEncodingEngine extends ConfigLoader {
 	@Test public void erogazionePlainValidazioneMultipartRichiestaBr() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_MULTIPART, Direzione.RICHIESTA, Enc.BR); }
 	@Test public void erogazionePlainValidazioneMultipartRichiestaDeflateGzip() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_MULTIPART, Direzione.RICHIESTA, Enc.DEFLATE_GZIP); }
 	@Test public void erogazionePlainValidazioneMultipartRichiestaGzipInvalid() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_MULTIPART, Direzione.RICHIESTA, Enc.GZIP_INVALID); }
+	@Test public void erogazionePlainValidazioneMultipartRichiestaCharset() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_MULTIPART, Direzione.RICHIESTA, Enc.CHARSET); }
+	@Test public void erogazionePlainValidazioneMultipartRichiestaCharsetParam() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_MULTIPART, Direzione.RICHIESTA, Enc.CHARSET_PARAM); }
+	@Test public void erogazionePlainValidazioneMultipartRichiestaUnknown() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_MULTIPART, Direzione.RICHIESTA, Enc.UNKNOWN); }
+	@Test public void erogazionePlainValidazioneMultipartRichiestaMultipleHeaders() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_MULTIPART, Direzione.RICHIESTA, Enc.MULTIPLE_HEADERS); }
 	@Test public void erogazionePlainValidazioneMultipartRispostaNone() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_MULTIPART, Direzione.RISPOSTA, Enc.NONE); }
 	@Test public void erogazionePlainValidazioneMultipartRispostaIdentity() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_MULTIPART, Direzione.RISPOSTA, Enc.IDENTITY); }
 	@Test public void erogazionePlainValidazioneMultipartRispostaGzip() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_MULTIPART, Direzione.RISPOSTA, Enc.GZIP); }
@@ -260,6 +297,10 @@ public class FunzionalitaContentEncodingEngine extends ConfigLoader {
 	@Test public void erogazionePlainValidazioneMultipartRispostaBr() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_MULTIPART, Direzione.RISPOSTA, Enc.BR); }
 	@Test public void erogazionePlainValidazioneMultipartRispostaDeflateGzip() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_MULTIPART, Direzione.RISPOSTA, Enc.DEFLATE_GZIP); }
 	@Test public void erogazionePlainValidazioneMultipartRispostaGzipInvalid() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_MULTIPART, Direzione.RISPOSTA, Enc.GZIP_INVALID); }
+	@Test public void erogazionePlainValidazioneMultipartRispostaCharset() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_MULTIPART, Direzione.RISPOSTA, Enc.CHARSET); }
+	@Test public void erogazionePlainValidazioneMultipartRispostaCharsetParam() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_MULTIPART, Direzione.RISPOSTA, Enc.CHARSET_PARAM); }
+	@Test public void erogazionePlainValidazioneMultipartRispostaUnknown() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_MULTIPART, Direzione.RISPOSTA, Enc.UNKNOWN); }
+	@Test public void erogazionePlainValidazioneMultipartRispostaMultipleHeaders() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_MULTIPART, Direzione.RISPOSTA, Enc.MULTIPLE_HEADERS); }
 	/* ---- erogazione PLAIN VALIDAZIONE_BINARY ---- */
 	@Test public void erogazionePlainValidazioneBinaryRichiestaNone() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_BINARY, Direzione.RICHIESTA, Enc.NONE); }
 	@Test public void erogazionePlainValidazioneBinaryRichiestaIdentity() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_BINARY, Direzione.RICHIESTA, Enc.IDENTITY); }
@@ -271,6 +312,10 @@ public class FunzionalitaContentEncodingEngine extends ConfigLoader {
 	@Test public void erogazionePlainValidazioneBinaryRichiestaBr() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_BINARY, Direzione.RICHIESTA, Enc.BR); }
 	@Test public void erogazionePlainValidazioneBinaryRichiestaDeflateGzip() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_BINARY, Direzione.RICHIESTA, Enc.DEFLATE_GZIP); }
 	@Test public void erogazionePlainValidazioneBinaryRichiestaGzipInvalid() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_BINARY, Direzione.RICHIESTA, Enc.GZIP_INVALID); }
+	@Test public void erogazionePlainValidazioneBinaryRichiestaCharset() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_BINARY, Direzione.RICHIESTA, Enc.CHARSET); }
+	@Test public void erogazionePlainValidazioneBinaryRichiestaCharsetParam() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_BINARY, Direzione.RICHIESTA, Enc.CHARSET_PARAM); }
+	@Test public void erogazionePlainValidazioneBinaryRichiestaUnknown() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_BINARY, Direzione.RICHIESTA, Enc.UNKNOWN); }
+	@Test public void erogazionePlainValidazioneBinaryRichiestaMultipleHeaders() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_BINARY, Direzione.RICHIESTA, Enc.MULTIPLE_HEADERS); }
 	@Test public void erogazionePlainValidazioneBinaryRispostaNone() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_BINARY, Direzione.RISPOSTA, Enc.NONE); }
 	@Test public void erogazionePlainValidazioneBinaryRispostaIdentity() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_BINARY, Direzione.RISPOSTA, Enc.IDENTITY); }
 	@Test public void erogazionePlainValidazioneBinaryRispostaGzip() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_BINARY, Direzione.RISPOSTA, Enc.GZIP); }
@@ -281,6 +326,10 @@ public class FunzionalitaContentEncodingEngine extends ConfigLoader {
 	@Test public void erogazionePlainValidazioneBinaryRispostaBr() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_BINARY, Direzione.RISPOSTA, Enc.BR); }
 	@Test public void erogazionePlainValidazioneBinaryRispostaDeflateGzip() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_BINARY, Direzione.RISPOSTA, Enc.DEFLATE_GZIP); }
 	@Test public void erogazionePlainValidazioneBinaryRispostaGzipInvalid() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_BINARY, Direzione.RISPOSTA, Enc.GZIP_INVALID); }
+	@Test public void erogazionePlainValidazioneBinaryRispostaCharset() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_BINARY, Direzione.RISPOSTA, Enc.CHARSET); }
+	@Test public void erogazionePlainValidazioneBinaryRispostaCharsetParam() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_BINARY, Direzione.RISPOSTA, Enc.CHARSET_PARAM); }
+	@Test public void erogazionePlainValidazioneBinaryRispostaUnknown() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_BINARY, Direzione.RISPOSTA, Enc.UNKNOWN); }
+	@Test public void erogazionePlainValidazioneBinaryRispostaMultipleHeaders() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_BINARY, Direzione.RISPOSTA, Enc.MULTIPLE_HEADERS); }
 	/* ---- erogazione PLAIN CORRELAZIONE_JSON ---- */
 	@Test public void erogazionePlainCorrelazioneJsonRichiestaNone() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.CORRELAZIONE_JSON, Direzione.RICHIESTA, Enc.NONE); }
 	@Test public void erogazionePlainCorrelazioneJsonRichiestaIdentity() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.CORRELAZIONE_JSON, Direzione.RICHIESTA, Enc.IDENTITY); }
@@ -292,6 +341,10 @@ public class FunzionalitaContentEncodingEngine extends ConfigLoader {
 	@Test public void erogazionePlainCorrelazioneJsonRichiestaBr() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.CORRELAZIONE_JSON, Direzione.RICHIESTA, Enc.BR); }
 	@Test public void erogazionePlainCorrelazioneJsonRichiestaDeflateGzip() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.CORRELAZIONE_JSON, Direzione.RICHIESTA, Enc.DEFLATE_GZIP); }
 	@Test public void erogazionePlainCorrelazioneJsonRichiestaGzipInvalid() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.CORRELAZIONE_JSON, Direzione.RICHIESTA, Enc.GZIP_INVALID); }
+	@Test public void erogazionePlainCorrelazioneJsonRichiestaCharset() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.CORRELAZIONE_JSON, Direzione.RICHIESTA, Enc.CHARSET); }
+	@Test public void erogazionePlainCorrelazioneJsonRichiestaCharsetParam() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.CORRELAZIONE_JSON, Direzione.RICHIESTA, Enc.CHARSET_PARAM); }
+	@Test public void erogazionePlainCorrelazioneJsonRichiestaUnknown() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.CORRELAZIONE_JSON, Direzione.RICHIESTA, Enc.UNKNOWN); }
+	@Test public void erogazionePlainCorrelazioneJsonRichiestaMultipleHeaders() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.CORRELAZIONE_JSON, Direzione.RICHIESTA, Enc.MULTIPLE_HEADERS); }
 	@Test public void erogazionePlainCorrelazioneJsonRispostaNone() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.CORRELAZIONE_JSON, Direzione.RISPOSTA, Enc.NONE); }
 	@Test public void erogazionePlainCorrelazioneJsonRispostaIdentity() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.CORRELAZIONE_JSON, Direzione.RISPOSTA, Enc.IDENTITY); }
 	@Test public void erogazionePlainCorrelazioneJsonRispostaGzip() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.CORRELAZIONE_JSON, Direzione.RISPOSTA, Enc.GZIP); }
@@ -302,6 +355,10 @@ public class FunzionalitaContentEncodingEngine extends ConfigLoader {
 	@Test public void erogazionePlainCorrelazioneJsonRispostaBr() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.CORRELAZIONE_JSON, Direzione.RISPOSTA, Enc.BR); }
 	@Test public void erogazionePlainCorrelazioneJsonRispostaDeflateGzip() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.CORRELAZIONE_JSON, Direzione.RISPOSTA, Enc.DEFLATE_GZIP); }
 	@Test public void erogazionePlainCorrelazioneJsonRispostaGzipInvalid() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.CORRELAZIONE_JSON, Direzione.RISPOSTA, Enc.GZIP_INVALID); }
+	@Test public void erogazionePlainCorrelazioneJsonRispostaCharset() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.CORRELAZIONE_JSON, Direzione.RISPOSTA, Enc.CHARSET); }
+	@Test public void erogazionePlainCorrelazioneJsonRispostaCharsetParam() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.CORRELAZIONE_JSON, Direzione.RISPOSTA, Enc.CHARSET_PARAM); }
+	@Test public void erogazionePlainCorrelazioneJsonRispostaUnknown() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.CORRELAZIONE_JSON, Direzione.RISPOSTA, Enc.UNKNOWN); }
+	@Test public void erogazionePlainCorrelazioneJsonRispostaMultipleHeaders() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.CORRELAZIONE_JSON, Direzione.RISPOSTA, Enc.MULTIPLE_HEADERS); }
 	/* ---- erogazione PLAIN TRASFORMAZIONE_RICHIESTA_JSON ---- */
 	@Test public void erogazionePlainTrasformazioneRichiestaJsonRichiestaNone() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.TRASFORMAZIONE_RICHIESTA_JSON, Direzione.RICHIESTA, Enc.NONE); }
 	@Test public void erogazionePlainTrasformazioneRichiestaJsonRichiestaIdentity() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.TRASFORMAZIONE_RICHIESTA_JSON, Direzione.RICHIESTA, Enc.IDENTITY); }
@@ -313,6 +370,10 @@ public class FunzionalitaContentEncodingEngine extends ConfigLoader {
 	@Test public void erogazionePlainTrasformazioneRichiestaJsonRichiestaBr() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.TRASFORMAZIONE_RICHIESTA_JSON, Direzione.RICHIESTA, Enc.BR); }
 	@Test public void erogazionePlainTrasformazioneRichiestaJsonRichiestaDeflateGzip() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.TRASFORMAZIONE_RICHIESTA_JSON, Direzione.RICHIESTA, Enc.DEFLATE_GZIP); }
 	@Test public void erogazionePlainTrasformazioneRichiestaJsonRichiestaGzipInvalid() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.TRASFORMAZIONE_RICHIESTA_JSON, Direzione.RICHIESTA, Enc.GZIP_INVALID); }
+	@Test public void erogazionePlainTrasformazioneRichiestaJsonRichiestaCharset() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.TRASFORMAZIONE_RICHIESTA_JSON, Direzione.RICHIESTA, Enc.CHARSET); }
+	@Test public void erogazionePlainTrasformazioneRichiestaJsonRichiestaCharsetParam() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.TRASFORMAZIONE_RICHIESTA_JSON, Direzione.RICHIESTA, Enc.CHARSET_PARAM); }
+	@Test public void erogazionePlainTrasformazioneRichiestaJsonRichiestaUnknown() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.TRASFORMAZIONE_RICHIESTA_JSON, Direzione.RICHIESTA, Enc.UNKNOWN); }
+	@Test public void erogazionePlainTrasformazioneRichiestaJsonRichiestaMultipleHeaders() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.TRASFORMAZIONE_RICHIESTA_JSON, Direzione.RICHIESTA, Enc.MULTIPLE_HEADERS); }
 	/* ---- erogazione PLAIN TRASFORMAZIONE_RISPOSTA_JSON ---- */
 	@Test public void erogazionePlainTrasformazioneRispostaJsonRispostaNone() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.TRASFORMAZIONE_RISPOSTA_JSON, Direzione.RISPOSTA, Enc.NONE); }
 	@Test public void erogazionePlainTrasformazioneRispostaJsonRispostaIdentity() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.TRASFORMAZIONE_RISPOSTA_JSON, Direzione.RISPOSTA, Enc.IDENTITY); }
@@ -324,6 +385,10 @@ public class FunzionalitaContentEncodingEngine extends ConfigLoader {
 	@Test public void erogazionePlainTrasformazioneRispostaJsonRispostaBr() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.TRASFORMAZIONE_RISPOSTA_JSON, Direzione.RISPOSTA, Enc.BR); }
 	@Test public void erogazionePlainTrasformazioneRispostaJsonRispostaDeflateGzip() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.TRASFORMAZIONE_RISPOSTA_JSON, Direzione.RISPOSTA, Enc.DEFLATE_GZIP); }
 	@Test public void erogazionePlainTrasformazioneRispostaJsonRispostaGzipInvalid() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.TRASFORMAZIONE_RISPOSTA_JSON, Direzione.RISPOSTA, Enc.GZIP_INVALID); }
+	@Test public void erogazionePlainTrasformazioneRispostaJsonRispostaCharset() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.TRASFORMAZIONE_RISPOSTA_JSON, Direzione.RISPOSTA, Enc.CHARSET); }
+	@Test public void erogazionePlainTrasformazioneRispostaJsonRispostaCharsetParam() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.TRASFORMAZIONE_RISPOSTA_JSON, Direzione.RISPOSTA, Enc.CHARSET_PARAM); }
+	@Test public void erogazionePlainTrasformazioneRispostaJsonRispostaUnknown() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.TRASFORMAZIONE_RISPOSTA_JSON, Direzione.RISPOSTA, Enc.UNKNOWN); }
+	@Test public void erogazionePlainTrasformazioneRispostaJsonRispostaMultipleHeaders() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.TRASFORMAZIONE_RISPOSTA_JSON, Direzione.RISPOSTA, Enc.MULTIPLE_HEADERS); }
 	/* ---- erogazione PLAIN REGISTRAZIONE_JSON ---- */
 	@Test public void erogazionePlainRegistrazioneJsonRichiestaNone() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.REGISTRAZIONE_JSON, Direzione.RICHIESTA, Enc.NONE); }
 	@Test public void erogazionePlainRegistrazioneJsonRichiestaIdentity() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.REGISTRAZIONE_JSON, Direzione.RICHIESTA, Enc.IDENTITY); }
@@ -335,6 +400,10 @@ public class FunzionalitaContentEncodingEngine extends ConfigLoader {
 	@Test public void erogazionePlainRegistrazioneJsonRichiestaBr() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.REGISTRAZIONE_JSON, Direzione.RICHIESTA, Enc.BR); }
 	@Test public void erogazionePlainRegistrazioneJsonRichiestaDeflateGzip() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.REGISTRAZIONE_JSON, Direzione.RICHIESTA, Enc.DEFLATE_GZIP); }
 	@Test public void erogazionePlainRegistrazioneJsonRichiestaGzipInvalid() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.REGISTRAZIONE_JSON, Direzione.RICHIESTA, Enc.GZIP_INVALID); }
+	@Test public void erogazionePlainRegistrazioneJsonRichiestaCharset() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.REGISTRAZIONE_JSON, Direzione.RICHIESTA, Enc.CHARSET); }
+	@Test public void erogazionePlainRegistrazioneJsonRichiestaCharsetParam() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.REGISTRAZIONE_JSON, Direzione.RICHIESTA, Enc.CHARSET_PARAM); }
+	@Test public void erogazionePlainRegistrazioneJsonRichiestaUnknown() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.REGISTRAZIONE_JSON, Direzione.RICHIESTA, Enc.UNKNOWN); }
+	@Test public void erogazionePlainRegistrazioneJsonRichiestaMultipleHeaders() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.REGISTRAZIONE_JSON, Direzione.RICHIESTA, Enc.MULTIPLE_HEADERS); }
 	@Test public void erogazionePlainRegistrazioneJsonRispostaNone() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.REGISTRAZIONE_JSON, Direzione.RISPOSTA, Enc.NONE); }
 	@Test public void erogazionePlainRegistrazioneJsonRispostaIdentity() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.REGISTRAZIONE_JSON, Direzione.RISPOSTA, Enc.IDENTITY); }
 	@Test public void erogazionePlainRegistrazioneJsonRispostaGzip() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.REGISTRAZIONE_JSON, Direzione.RISPOSTA, Enc.GZIP); }
@@ -345,6 +414,10 @@ public class FunzionalitaContentEncodingEngine extends ConfigLoader {
 	@Test public void erogazionePlainRegistrazioneJsonRispostaBr() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.REGISTRAZIONE_JSON, Direzione.RISPOSTA, Enc.BR); }
 	@Test public void erogazionePlainRegistrazioneJsonRispostaDeflateGzip() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.REGISTRAZIONE_JSON, Direzione.RISPOSTA, Enc.DEFLATE_GZIP); }
 	@Test public void erogazionePlainRegistrazioneJsonRispostaGzipInvalid() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.REGISTRAZIONE_JSON, Direzione.RISPOSTA, Enc.GZIP_INVALID); }
+	@Test public void erogazionePlainRegistrazioneJsonRispostaCharset() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.REGISTRAZIONE_JSON, Direzione.RISPOSTA, Enc.CHARSET); }
+	@Test public void erogazionePlainRegistrazioneJsonRispostaCharsetParam() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.REGISTRAZIONE_JSON, Direzione.RISPOSTA, Enc.CHARSET_PARAM); }
+	@Test public void erogazionePlainRegistrazioneJsonRispostaUnknown() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.REGISTRAZIONE_JSON, Direzione.RISPOSTA, Enc.UNKNOWN); }
+	@Test public void erogazionePlainRegistrazioneJsonRispostaMultipleHeaders() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.REGISTRAZIONE_JSON, Direzione.RISPOSTA, Enc.MULTIPLE_HEADERS); }
 	/* ---- erogazione PLAIN REGISTRAZIONE_MULTIPART ---- */
 	@Test public void erogazionePlainRegistrazioneMultipartRichiestaNone() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.REGISTRAZIONE_MULTIPART, Direzione.RICHIESTA, Enc.NONE); }
 	@Test public void erogazionePlainRegistrazioneMultipartRichiestaIdentity() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.REGISTRAZIONE_MULTIPART, Direzione.RICHIESTA, Enc.IDENTITY); }
@@ -356,6 +429,10 @@ public class FunzionalitaContentEncodingEngine extends ConfigLoader {
 	@Test public void erogazionePlainRegistrazioneMultipartRichiestaBr() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.REGISTRAZIONE_MULTIPART, Direzione.RICHIESTA, Enc.BR); }
 	@Test public void erogazionePlainRegistrazioneMultipartRichiestaDeflateGzip() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.REGISTRAZIONE_MULTIPART, Direzione.RICHIESTA, Enc.DEFLATE_GZIP); }
 	@Test public void erogazionePlainRegistrazioneMultipartRichiestaGzipInvalid() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.REGISTRAZIONE_MULTIPART, Direzione.RICHIESTA, Enc.GZIP_INVALID); }
+	@Test public void erogazionePlainRegistrazioneMultipartRichiestaCharset() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.REGISTRAZIONE_MULTIPART, Direzione.RICHIESTA, Enc.CHARSET); }
+	@Test public void erogazionePlainRegistrazioneMultipartRichiestaCharsetParam() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.REGISTRAZIONE_MULTIPART, Direzione.RICHIESTA, Enc.CHARSET_PARAM); }
+	@Test public void erogazionePlainRegistrazioneMultipartRichiestaUnknown() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.REGISTRAZIONE_MULTIPART, Direzione.RICHIESTA, Enc.UNKNOWN); }
+	@Test public void erogazionePlainRegistrazioneMultipartRichiestaMultipleHeaders() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.REGISTRAZIONE_MULTIPART, Direzione.RICHIESTA, Enc.MULTIPLE_HEADERS); }
 	@Test public void erogazionePlainRegistrazioneMultipartRispostaNone() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.REGISTRAZIONE_MULTIPART, Direzione.RISPOSTA, Enc.NONE); }
 	@Test public void erogazionePlainRegistrazioneMultipartRispostaIdentity() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.REGISTRAZIONE_MULTIPART, Direzione.RISPOSTA, Enc.IDENTITY); }
 	@Test public void erogazionePlainRegistrazioneMultipartRispostaGzip() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.REGISTRAZIONE_MULTIPART, Direzione.RISPOSTA, Enc.GZIP); }
@@ -366,6 +443,10 @@ public class FunzionalitaContentEncodingEngine extends ConfigLoader {
 	@Test public void erogazionePlainRegistrazioneMultipartRispostaBr() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.REGISTRAZIONE_MULTIPART, Direzione.RISPOSTA, Enc.BR); }
 	@Test public void erogazionePlainRegistrazioneMultipartRispostaDeflateGzip() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.REGISTRAZIONE_MULTIPART, Direzione.RISPOSTA, Enc.DEFLATE_GZIP); }
 	@Test public void erogazionePlainRegistrazioneMultipartRispostaGzipInvalid() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.REGISTRAZIONE_MULTIPART, Direzione.RISPOSTA, Enc.GZIP_INVALID); }
+	@Test public void erogazionePlainRegistrazioneMultipartRispostaCharset() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.REGISTRAZIONE_MULTIPART, Direzione.RISPOSTA, Enc.CHARSET); }
+	@Test public void erogazionePlainRegistrazioneMultipartRispostaCharsetParam() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.REGISTRAZIONE_MULTIPART, Direzione.RISPOSTA, Enc.CHARSET_PARAM); }
+	@Test public void erogazionePlainRegistrazioneMultipartRispostaUnknown() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.REGISTRAZIONE_MULTIPART, Direzione.RISPOSTA, Enc.UNKNOWN); }
+	@Test public void erogazionePlainRegistrazioneMultipartRispostaMultipleHeaders() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.REGISTRAZIONE_MULTIPART, Direzione.RISPOSTA, Enc.MULTIPLE_HEADERS); }
 	/* ---- erogazione PLAIN CACHING_JSON ---- */
 	@Test public void erogazionePlainCachingJsonRichiestaNone() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.CACHING_JSON, Direzione.RICHIESTA, Enc.NONE); }
 	@Test public void erogazionePlainCachingJsonRichiestaIdentity() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.CACHING_JSON, Direzione.RICHIESTA, Enc.IDENTITY); }
@@ -377,6 +458,10 @@ public class FunzionalitaContentEncodingEngine extends ConfigLoader {
 	@Test public void erogazionePlainCachingJsonRichiestaBr() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.CACHING_JSON, Direzione.RICHIESTA, Enc.BR); }
 	@Test public void erogazionePlainCachingJsonRichiestaDeflateGzip() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.CACHING_JSON, Direzione.RICHIESTA, Enc.DEFLATE_GZIP); }
 	@Test public void erogazionePlainCachingJsonRichiestaGzipInvalid() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.CACHING_JSON, Direzione.RICHIESTA, Enc.GZIP_INVALID); }
+	@Test public void erogazionePlainCachingJsonRichiestaCharset() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.CACHING_JSON, Direzione.RICHIESTA, Enc.CHARSET); }
+	@Test public void erogazionePlainCachingJsonRichiestaCharsetParam() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.CACHING_JSON, Direzione.RICHIESTA, Enc.CHARSET_PARAM); }
+	@Test public void erogazionePlainCachingJsonRichiestaUnknown() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.CACHING_JSON, Direzione.RICHIESTA, Enc.UNKNOWN); }
+	@Test public void erogazionePlainCachingJsonRichiestaMultipleHeaders() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.CACHING_JSON, Direzione.RICHIESTA, Enc.MULTIPLE_HEADERS); }
 	@Test public void erogazionePlainCachingJsonRispostaNone() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.CACHING_JSON, Direzione.RISPOSTA, Enc.NONE); }
 	@Test public void erogazionePlainCachingJsonRispostaIdentity() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.CACHING_JSON, Direzione.RISPOSTA, Enc.IDENTITY); }
 	@Test public void erogazionePlainCachingJsonRispostaGzip() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.CACHING_JSON, Direzione.RISPOSTA, Enc.GZIP); }
@@ -387,6 +472,10 @@ public class FunzionalitaContentEncodingEngine extends ConfigLoader {
 	@Test public void erogazionePlainCachingJsonRispostaBr() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.CACHING_JSON, Direzione.RISPOSTA, Enc.BR); }
 	@Test public void erogazionePlainCachingJsonRispostaDeflateGzip() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.CACHING_JSON, Direzione.RISPOSTA, Enc.DEFLATE_GZIP); }
 	@Test public void erogazionePlainCachingJsonRispostaGzipInvalid() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.CACHING_JSON, Direzione.RISPOSTA, Enc.GZIP_INVALID); }
+	@Test public void erogazionePlainCachingJsonRispostaCharset() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.CACHING_JSON, Direzione.RISPOSTA, Enc.CHARSET); }
+	@Test public void erogazionePlainCachingJsonRispostaCharsetParam() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.CACHING_JSON, Direzione.RISPOSTA, Enc.CHARSET_PARAM); }
+	@Test public void erogazionePlainCachingJsonRispostaUnknown() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.CACHING_JSON, Direzione.RISPOSTA, Enc.UNKNOWN); }
+	@Test public void erogazionePlainCachingJsonRispostaMultipleHeaders() throws Exception { _test(TipoServizio.EROGAZIONE, Api.PLAIN, Funzionalita.CACHING_JSON, Direzione.RISPOSTA, Enc.MULTIPLE_HEADERS); }
 	/* ---- erogazione PLAIN validazione con contenuto non valido, archivio gzip, dimensione massima ---- */
 	@Test public void erogazionePlainValidazioneJsonNonValidoRichiestaNone() throws Exception { _testValidazioneContenutoNonValido(TipoServizio.EROGAZIONE, Api.PLAIN, Direzione.RICHIESTA, Enc.NONE); }
 	@Test public void erogazionePlainValidazioneGzipFileRichiesta() throws Exception { _testValidazioneGzipFile(TipoServizio.EROGAZIONE, Api.PLAIN, Direzione.RICHIESTA); }
@@ -408,6 +497,15 @@ public class FunzionalitaContentEncodingEngine extends ConfigLoader {
 	@Test public void erogazioneDecompressValidazioneJsonRichiestaBr() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_JSON, Direzione.RICHIESTA, Enc.BR); }
 	@Test public void erogazioneDecompressValidazioneJsonRichiestaDeflateGzip() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_JSON, Direzione.RICHIESTA, Enc.DEFLATE_GZIP); }
 	@Test public void erogazioneDecompressValidazioneJsonRichiestaGzipInvalid() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_JSON, Direzione.RICHIESTA, Enc.GZIP_INVALID); }
+	@Test public void erogazioneDecompressValidazioneJsonRichiestaCharset() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_JSON, Direzione.RICHIESTA, Enc.CHARSET); }
+	@Test public void erogazioneDecompressValidazioneJsonRichiestaCharsetParam() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_JSON, Direzione.RICHIESTA, Enc.CHARSET_PARAM); }
+	@Test public void erogazioneDecompressValidazioneJsonRichiestaUnknown() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_JSON, Direzione.RICHIESTA, Enc.UNKNOWN); }
+	@Test public void erogazioneDecompressValidazioneJsonRichiestaMultipleHeaders() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_JSON, Direzione.RICHIESTA, Enc.MULTIPLE_HEADERS); }
+	@Test public void erogazioneDecompressValidazioneJsonRichiestaCharsetIso() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_JSON, Direzione.RICHIESTA, Enc.CHARSET_ISO); }
+	@Test public void erogazioneDecompressValidazioneJsonRichiestaCharsetAscii() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_JSON, Direzione.RICHIESTA, Enc.CHARSET_ASCII); }
+	@Test public void erogazioneDecompressValidazioneJsonRichiestaMultipleInvalid() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_JSON, Direzione.RICHIESTA, Enc.MULTIPLE_INVALID); }
+	@Test public void erogazioneDecompressValidazioneJsonRichiestaBrUppercase() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_JSON, Direzione.RICHIESTA, Enc.BR_UPPERCASE); }
+	@Test public void erogazioneDecompressValidazioneJsonRichiestaZstd() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_JSON, Direzione.RICHIESTA, Enc.ZSTD); }
 	@Test public void erogazioneDecompressValidazioneJsonRispostaNone() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_JSON, Direzione.RISPOSTA, Enc.NONE); }
 	@Test public void erogazioneDecompressValidazioneJsonRispostaIdentity() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_JSON, Direzione.RISPOSTA, Enc.IDENTITY); }
 	@Test public void erogazioneDecompressValidazioneJsonRispostaGzip() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_JSON, Direzione.RISPOSTA, Enc.GZIP); }
@@ -418,6 +516,15 @@ public class FunzionalitaContentEncodingEngine extends ConfigLoader {
 	@Test public void erogazioneDecompressValidazioneJsonRispostaBr() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_JSON, Direzione.RISPOSTA, Enc.BR); }
 	@Test public void erogazioneDecompressValidazioneJsonRispostaDeflateGzip() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_JSON, Direzione.RISPOSTA, Enc.DEFLATE_GZIP); }
 	@Test public void erogazioneDecompressValidazioneJsonRispostaGzipInvalid() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_JSON, Direzione.RISPOSTA, Enc.GZIP_INVALID); }
+	@Test public void erogazioneDecompressValidazioneJsonRispostaCharset() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_JSON, Direzione.RISPOSTA, Enc.CHARSET); }
+	@Test public void erogazioneDecompressValidazioneJsonRispostaCharsetParam() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_JSON, Direzione.RISPOSTA, Enc.CHARSET_PARAM); }
+	@Test public void erogazioneDecompressValidazioneJsonRispostaUnknown() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_JSON, Direzione.RISPOSTA, Enc.UNKNOWN); }
+	@Test public void erogazioneDecompressValidazioneJsonRispostaMultipleHeaders() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_JSON, Direzione.RISPOSTA, Enc.MULTIPLE_HEADERS); }
+	@Test public void erogazioneDecompressValidazioneJsonRispostaCharsetIso() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_JSON, Direzione.RISPOSTA, Enc.CHARSET_ISO); }
+	@Test public void erogazioneDecompressValidazioneJsonRispostaCharsetAscii() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_JSON, Direzione.RISPOSTA, Enc.CHARSET_ASCII); }
+	@Test public void erogazioneDecompressValidazioneJsonRispostaMultipleInvalid() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_JSON, Direzione.RISPOSTA, Enc.MULTIPLE_INVALID); }
+	@Test public void erogazioneDecompressValidazioneJsonRispostaBrUppercase() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_JSON, Direzione.RISPOSTA, Enc.BR_UPPERCASE); }
+	@Test public void erogazioneDecompressValidazioneJsonRispostaZstd() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_JSON, Direzione.RISPOSTA, Enc.ZSTD); }
 	/* ---- erogazione DECOMPRESS VALIDAZIONE_WARNING_JSON ---- */
 	@Test public void erogazioneDecompressValidazioneWarningJsonRichiestaNone() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_WARNING_JSON, Direzione.RICHIESTA, Enc.NONE); }
 	@Test public void erogazioneDecompressValidazioneWarningJsonRichiestaIdentity() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_WARNING_JSON, Direzione.RICHIESTA, Enc.IDENTITY); }
@@ -429,6 +536,10 @@ public class FunzionalitaContentEncodingEngine extends ConfigLoader {
 	@Test public void erogazioneDecompressValidazioneWarningJsonRichiestaBr() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_WARNING_JSON, Direzione.RICHIESTA, Enc.BR); }
 	@Test public void erogazioneDecompressValidazioneWarningJsonRichiestaDeflateGzip() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_WARNING_JSON, Direzione.RICHIESTA, Enc.DEFLATE_GZIP); }
 	@Test public void erogazioneDecompressValidazioneWarningJsonRichiestaGzipInvalid() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_WARNING_JSON, Direzione.RICHIESTA, Enc.GZIP_INVALID); }
+	@Test public void erogazioneDecompressValidazioneWarningJsonRichiestaCharset() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_WARNING_JSON, Direzione.RICHIESTA, Enc.CHARSET); }
+	@Test public void erogazioneDecompressValidazioneWarningJsonRichiestaCharsetParam() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_WARNING_JSON, Direzione.RICHIESTA, Enc.CHARSET_PARAM); }
+	@Test public void erogazioneDecompressValidazioneWarningJsonRichiestaUnknown() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_WARNING_JSON, Direzione.RICHIESTA, Enc.UNKNOWN); }
+	@Test public void erogazioneDecompressValidazioneWarningJsonRichiestaMultipleHeaders() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_WARNING_JSON, Direzione.RICHIESTA, Enc.MULTIPLE_HEADERS); }
 	@Test public void erogazioneDecompressValidazioneWarningJsonRispostaNone() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_WARNING_JSON, Direzione.RISPOSTA, Enc.NONE); }
 	@Test public void erogazioneDecompressValidazioneWarningJsonRispostaIdentity() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_WARNING_JSON, Direzione.RISPOSTA, Enc.IDENTITY); }
 	@Test public void erogazioneDecompressValidazioneWarningJsonRispostaGzip() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_WARNING_JSON, Direzione.RISPOSTA, Enc.GZIP); }
@@ -439,6 +550,10 @@ public class FunzionalitaContentEncodingEngine extends ConfigLoader {
 	@Test public void erogazioneDecompressValidazioneWarningJsonRispostaBr() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_WARNING_JSON, Direzione.RISPOSTA, Enc.BR); }
 	@Test public void erogazioneDecompressValidazioneWarningJsonRispostaDeflateGzip() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_WARNING_JSON, Direzione.RISPOSTA, Enc.DEFLATE_GZIP); }
 	@Test public void erogazioneDecompressValidazioneWarningJsonRispostaGzipInvalid() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_WARNING_JSON, Direzione.RISPOSTA, Enc.GZIP_INVALID); }
+	@Test public void erogazioneDecompressValidazioneWarningJsonRispostaCharset() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_WARNING_JSON, Direzione.RISPOSTA, Enc.CHARSET); }
+	@Test public void erogazioneDecompressValidazioneWarningJsonRispostaCharsetParam() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_WARNING_JSON, Direzione.RISPOSTA, Enc.CHARSET_PARAM); }
+	@Test public void erogazioneDecompressValidazioneWarningJsonRispostaUnknown() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_WARNING_JSON, Direzione.RISPOSTA, Enc.UNKNOWN); }
+	@Test public void erogazioneDecompressValidazioneWarningJsonRispostaMultipleHeaders() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_WARNING_JSON, Direzione.RISPOSTA, Enc.MULTIPLE_HEADERS); }
 	/* ---- erogazione DECOMPRESS VALIDAZIONE_XML ---- */
 	@Test public void erogazioneDecompressValidazioneXmlRichiestaNone() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_XML, Direzione.RICHIESTA, Enc.NONE); }
 	@Test public void erogazioneDecompressValidazioneXmlRichiestaIdentity() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_XML, Direzione.RICHIESTA, Enc.IDENTITY); }
@@ -450,6 +565,10 @@ public class FunzionalitaContentEncodingEngine extends ConfigLoader {
 	@Test public void erogazioneDecompressValidazioneXmlRichiestaBr() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_XML, Direzione.RICHIESTA, Enc.BR); }
 	@Test public void erogazioneDecompressValidazioneXmlRichiestaDeflateGzip() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_XML, Direzione.RICHIESTA, Enc.DEFLATE_GZIP); }
 	@Test public void erogazioneDecompressValidazioneXmlRichiestaGzipInvalid() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_XML, Direzione.RICHIESTA, Enc.GZIP_INVALID); }
+	@Test public void erogazioneDecompressValidazioneXmlRichiestaCharset() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_XML, Direzione.RICHIESTA, Enc.CHARSET); }
+	@Test public void erogazioneDecompressValidazioneXmlRichiestaCharsetParam() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_XML, Direzione.RICHIESTA, Enc.CHARSET_PARAM); }
+	@Test public void erogazioneDecompressValidazioneXmlRichiestaUnknown() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_XML, Direzione.RICHIESTA, Enc.UNKNOWN); }
+	@Test public void erogazioneDecompressValidazioneXmlRichiestaMultipleHeaders() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_XML, Direzione.RICHIESTA, Enc.MULTIPLE_HEADERS); }
 	@Test public void erogazioneDecompressValidazioneXmlRispostaNone() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_XML, Direzione.RISPOSTA, Enc.NONE); }
 	@Test public void erogazioneDecompressValidazioneXmlRispostaIdentity() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_XML, Direzione.RISPOSTA, Enc.IDENTITY); }
 	@Test public void erogazioneDecompressValidazioneXmlRispostaGzip() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_XML, Direzione.RISPOSTA, Enc.GZIP); }
@@ -460,6 +579,10 @@ public class FunzionalitaContentEncodingEngine extends ConfigLoader {
 	@Test public void erogazioneDecompressValidazioneXmlRispostaBr() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_XML, Direzione.RISPOSTA, Enc.BR); }
 	@Test public void erogazioneDecompressValidazioneXmlRispostaDeflateGzip() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_XML, Direzione.RISPOSTA, Enc.DEFLATE_GZIP); }
 	@Test public void erogazioneDecompressValidazioneXmlRispostaGzipInvalid() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_XML, Direzione.RISPOSTA, Enc.GZIP_INVALID); }
+	@Test public void erogazioneDecompressValidazioneXmlRispostaCharset() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_XML, Direzione.RISPOSTA, Enc.CHARSET); }
+	@Test public void erogazioneDecompressValidazioneXmlRispostaCharsetParam() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_XML, Direzione.RISPOSTA, Enc.CHARSET_PARAM); }
+	@Test public void erogazioneDecompressValidazioneXmlRispostaUnknown() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_XML, Direzione.RISPOSTA, Enc.UNKNOWN); }
+	@Test public void erogazioneDecompressValidazioneXmlRispostaMultipleHeaders() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_XML, Direzione.RISPOSTA, Enc.MULTIPLE_HEADERS); }
 	/* ---- erogazione DECOMPRESS VALIDAZIONE_MULTIPART ---- */
 	@Test public void erogazioneDecompressValidazioneMultipartRichiestaNone() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_MULTIPART, Direzione.RICHIESTA, Enc.NONE); }
 	@Test public void erogazioneDecompressValidazioneMultipartRichiestaIdentity() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_MULTIPART, Direzione.RICHIESTA, Enc.IDENTITY); }
@@ -471,6 +594,10 @@ public class FunzionalitaContentEncodingEngine extends ConfigLoader {
 	@Test public void erogazioneDecompressValidazioneMultipartRichiestaBr() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_MULTIPART, Direzione.RICHIESTA, Enc.BR); }
 	@Test public void erogazioneDecompressValidazioneMultipartRichiestaDeflateGzip() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_MULTIPART, Direzione.RICHIESTA, Enc.DEFLATE_GZIP); }
 	@Test public void erogazioneDecompressValidazioneMultipartRichiestaGzipInvalid() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_MULTIPART, Direzione.RICHIESTA, Enc.GZIP_INVALID); }
+	@Test public void erogazioneDecompressValidazioneMultipartRichiestaCharset() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_MULTIPART, Direzione.RICHIESTA, Enc.CHARSET); }
+	@Test public void erogazioneDecompressValidazioneMultipartRichiestaCharsetParam() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_MULTIPART, Direzione.RICHIESTA, Enc.CHARSET_PARAM); }
+	@Test public void erogazioneDecompressValidazioneMultipartRichiestaUnknown() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_MULTIPART, Direzione.RICHIESTA, Enc.UNKNOWN); }
+	@Test public void erogazioneDecompressValidazioneMultipartRichiestaMultipleHeaders() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_MULTIPART, Direzione.RICHIESTA, Enc.MULTIPLE_HEADERS); }
 	@Test public void erogazioneDecompressValidazioneMultipartRispostaNone() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_MULTIPART, Direzione.RISPOSTA, Enc.NONE); }
 	@Test public void erogazioneDecompressValidazioneMultipartRispostaIdentity() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_MULTIPART, Direzione.RISPOSTA, Enc.IDENTITY); }
 	@Test public void erogazioneDecompressValidazioneMultipartRispostaGzip() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_MULTIPART, Direzione.RISPOSTA, Enc.GZIP); }
@@ -481,6 +608,10 @@ public class FunzionalitaContentEncodingEngine extends ConfigLoader {
 	@Test public void erogazioneDecompressValidazioneMultipartRispostaBr() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_MULTIPART, Direzione.RISPOSTA, Enc.BR); }
 	@Test public void erogazioneDecompressValidazioneMultipartRispostaDeflateGzip() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_MULTIPART, Direzione.RISPOSTA, Enc.DEFLATE_GZIP); }
 	@Test public void erogazioneDecompressValidazioneMultipartRispostaGzipInvalid() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_MULTIPART, Direzione.RISPOSTA, Enc.GZIP_INVALID); }
+	@Test public void erogazioneDecompressValidazioneMultipartRispostaCharset() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_MULTIPART, Direzione.RISPOSTA, Enc.CHARSET); }
+	@Test public void erogazioneDecompressValidazioneMultipartRispostaCharsetParam() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_MULTIPART, Direzione.RISPOSTA, Enc.CHARSET_PARAM); }
+	@Test public void erogazioneDecompressValidazioneMultipartRispostaUnknown() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_MULTIPART, Direzione.RISPOSTA, Enc.UNKNOWN); }
+	@Test public void erogazioneDecompressValidazioneMultipartRispostaMultipleHeaders() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_MULTIPART, Direzione.RISPOSTA, Enc.MULTIPLE_HEADERS); }
 	/* ---- erogazione DECOMPRESS VALIDAZIONE_BINARY ---- */
 	@Test public void erogazioneDecompressValidazioneBinaryRichiestaNone() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_BINARY, Direzione.RICHIESTA, Enc.NONE); }
 	@Test public void erogazioneDecompressValidazioneBinaryRichiestaIdentity() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_BINARY, Direzione.RICHIESTA, Enc.IDENTITY); }
@@ -492,6 +623,10 @@ public class FunzionalitaContentEncodingEngine extends ConfigLoader {
 	@Test public void erogazioneDecompressValidazioneBinaryRichiestaBr() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_BINARY, Direzione.RICHIESTA, Enc.BR); }
 	@Test public void erogazioneDecompressValidazioneBinaryRichiestaDeflateGzip() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_BINARY, Direzione.RICHIESTA, Enc.DEFLATE_GZIP); }
 	@Test public void erogazioneDecompressValidazioneBinaryRichiestaGzipInvalid() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_BINARY, Direzione.RICHIESTA, Enc.GZIP_INVALID); }
+	@Test public void erogazioneDecompressValidazioneBinaryRichiestaCharset() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_BINARY, Direzione.RICHIESTA, Enc.CHARSET); }
+	@Test public void erogazioneDecompressValidazioneBinaryRichiestaCharsetParam() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_BINARY, Direzione.RICHIESTA, Enc.CHARSET_PARAM); }
+	@Test public void erogazioneDecompressValidazioneBinaryRichiestaUnknown() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_BINARY, Direzione.RICHIESTA, Enc.UNKNOWN); }
+	@Test public void erogazioneDecompressValidazioneBinaryRichiestaMultipleHeaders() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_BINARY, Direzione.RICHIESTA, Enc.MULTIPLE_HEADERS); }
 	@Test public void erogazioneDecompressValidazioneBinaryRispostaNone() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_BINARY, Direzione.RISPOSTA, Enc.NONE); }
 	@Test public void erogazioneDecompressValidazioneBinaryRispostaIdentity() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_BINARY, Direzione.RISPOSTA, Enc.IDENTITY); }
 	@Test public void erogazioneDecompressValidazioneBinaryRispostaGzip() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_BINARY, Direzione.RISPOSTA, Enc.GZIP); }
@@ -502,6 +637,10 @@ public class FunzionalitaContentEncodingEngine extends ConfigLoader {
 	@Test public void erogazioneDecompressValidazioneBinaryRispostaBr() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_BINARY, Direzione.RISPOSTA, Enc.BR); }
 	@Test public void erogazioneDecompressValidazioneBinaryRispostaDeflateGzip() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_BINARY, Direzione.RISPOSTA, Enc.DEFLATE_GZIP); }
 	@Test public void erogazioneDecompressValidazioneBinaryRispostaGzipInvalid() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_BINARY, Direzione.RISPOSTA, Enc.GZIP_INVALID); }
+	@Test public void erogazioneDecompressValidazioneBinaryRispostaCharset() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_BINARY, Direzione.RISPOSTA, Enc.CHARSET); }
+	@Test public void erogazioneDecompressValidazioneBinaryRispostaCharsetParam() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_BINARY, Direzione.RISPOSTA, Enc.CHARSET_PARAM); }
+	@Test public void erogazioneDecompressValidazioneBinaryRispostaUnknown() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_BINARY, Direzione.RISPOSTA, Enc.UNKNOWN); }
+	@Test public void erogazioneDecompressValidazioneBinaryRispostaMultipleHeaders() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_BINARY, Direzione.RISPOSTA, Enc.MULTIPLE_HEADERS); }
 	/* ---- erogazione DECOMPRESS CORRELAZIONE_JSON ---- */
 	@Test public void erogazioneDecompressCorrelazioneJsonRichiestaNone() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.CORRELAZIONE_JSON, Direzione.RICHIESTA, Enc.NONE); }
 	@Test public void erogazioneDecompressCorrelazioneJsonRichiestaIdentity() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.CORRELAZIONE_JSON, Direzione.RICHIESTA, Enc.IDENTITY); }
@@ -513,6 +652,10 @@ public class FunzionalitaContentEncodingEngine extends ConfigLoader {
 	@Test public void erogazioneDecompressCorrelazioneJsonRichiestaBr() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.CORRELAZIONE_JSON, Direzione.RICHIESTA, Enc.BR); }
 	@Test public void erogazioneDecompressCorrelazioneJsonRichiestaDeflateGzip() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.CORRELAZIONE_JSON, Direzione.RICHIESTA, Enc.DEFLATE_GZIP); }
 	@Test public void erogazioneDecompressCorrelazioneJsonRichiestaGzipInvalid() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.CORRELAZIONE_JSON, Direzione.RICHIESTA, Enc.GZIP_INVALID); }
+	@Test public void erogazioneDecompressCorrelazioneJsonRichiestaCharset() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.CORRELAZIONE_JSON, Direzione.RICHIESTA, Enc.CHARSET); }
+	@Test public void erogazioneDecompressCorrelazioneJsonRichiestaCharsetParam() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.CORRELAZIONE_JSON, Direzione.RICHIESTA, Enc.CHARSET_PARAM); }
+	@Test public void erogazioneDecompressCorrelazioneJsonRichiestaUnknown() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.CORRELAZIONE_JSON, Direzione.RICHIESTA, Enc.UNKNOWN); }
+	@Test public void erogazioneDecompressCorrelazioneJsonRichiestaMultipleHeaders() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.CORRELAZIONE_JSON, Direzione.RICHIESTA, Enc.MULTIPLE_HEADERS); }
 	@Test public void erogazioneDecompressCorrelazioneJsonRispostaNone() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.CORRELAZIONE_JSON, Direzione.RISPOSTA, Enc.NONE); }
 	@Test public void erogazioneDecompressCorrelazioneJsonRispostaIdentity() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.CORRELAZIONE_JSON, Direzione.RISPOSTA, Enc.IDENTITY); }
 	@Test public void erogazioneDecompressCorrelazioneJsonRispostaGzip() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.CORRELAZIONE_JSON, Direzione.RISPOSTA, Enc.GZIP); }
@@ -523,6 +666,10 @@ public class FunzionalitaContentEncodingEngine extends ConfigLoader {
 	@Test public void erogazioneDecompressCorrelazioneJsonRispostaBr() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.CORRELAZIONE_JSON, Direzione.RISPOSTA, Enc.BR); }
 	@Test public void erogazioneDecompressCorrelazioneJsonRispostaDeflateGzip() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.CORRELAZIONE_JSON, Direzione.RISPOSTA, Enc.DEFLATE_GZIP); }
 	@Test public void erogazioneDecompressCorrelazioneJsonRispostaGzipInvalid() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.CORRELAZIONE_JSON, Direzione.RISPOSTA, Enc.GZIP_INVALID); }
+	@Test public void erogazioneDecompressCorrelazioneJsonRispostaCharset() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.CORRELAZIONE_JSON, Direzione.RISPOSTA, Enc.CHARSET); }
+	@Test public void erogazioneDecompressCorrelazioneJsonRispostaCharsetParam() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.CORRELAZIONE_JSON, Direzione.RISPOSTA, Enc.CHARSET_PARAM); }
+	@Test public void erogazioneDecompressCorrelazioneJsonRispostaUnknown() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.CORRELAZIONE_JSON, Direzione.RISPOSTA, Enc.UNKNOWN); }
+	@Test public void erogazioneDecompressCorrelazioneJsonRispostaMultipleHeaders() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.CORRELAZIONE_JSON, Direzione.RISPOSTA, Enc.MULTIPLE_HEADERS); }
 	/* ---- erogazione DECOMPRESS TRASFORMAZIONE_RICHIESTA_JSON ---- */
 	@Test public void erogazioneDecompressTrasformazioneRichiestaJsonRichiestaNone() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.TRASFORMAZIONE_RICHIESTA_JSON, Direzione.RICHIESTA, Enc.NONE); }
 	@Test public void erogazioneDecompressTrasformazioneRichiestaJsonRichiestaIdentity() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.TRASFORMAZIONE_RICHIESTA_JSON, Direzione.RICHIESTA, Enc.IDENTITY); }
@@ -534,6 +681,10 @@ public class FunzionalitaContentEncodingEngine extends ConfigLoader {
 	@Test public void erogazioneDecompressTrasformazioneRichiestaJsonRichiestaBr() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.TRASFORMAZIONE_RICHIESTA_JSON, Direzione.RICHIESTA, Enc.BR); }
 	@Test public void erogazioneDecompressTrasformazioneRichiestaJsonRichiestaDeflateGzip() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.TRASFORMAZIONE_RICHIESTA_JSON, Direzione.RICHIESTA, Enc.DEFLATE_GZIP); }
 	@Test public void erogazioneDecompressTrasformazioneRichiestaJsonRichiestaGzipInvalid() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.TRASFORMAZIONE_RICHIESTA_JSON, Direzione.RICHIESTA, Enc.GZIP_INVALID); }
+	@Test public void erogazioneDecompressTrasformazioneRichiestaJsonRichiestaCharset() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.TRASFORMAZIONE_RICHIESTA_JSON, Direzione.RICHIESTA, Enc.CHARSET); }
+	@Test public void erogazioneDecompressTrasformazioneRichiestaJsonRichiestaCharsetParam() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.TRASFORMAZIONE_RICHIESTA_JSON, Direzione.RICHIESTA, Enc.CHARSET_PARAM); }
+	@Test public void erogazioneDecompressTrasformazioneRichiestaJsonRichiestaUnknown() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.TRASFORMAZIONE_RICHIESTA_JSON, Direzione.RICHIESTA, Enc.UNKNOWN); }
+	@Test public void erogazioneDecompressTrasformazioneRichiestaJsonRichiestaMultipleHeaders() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.TRASFORMAZIONE_RICHIESTA_JSON, Direzione.RICHIESTA, Enc.MULTIPLE_HEADERS); }
 	/* ---- erogazione DECOMPRESS TRASFORMAZIONE_RISPOSTA_JSON ---- */
 	@Test public void erogazioneDecompressTrasformazioneRispostaJsonRispostaNone() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.TRASFORMAZIONE_RISPOSTA_JSON, Direzione.RISPOSTA, Enc.NONE); }
 	@Test public void erogazioneDecompressTrasformazioneRispostaJsonRispostaIdentity() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.TRASFORMAZIONE_RISPOSTA_JSON, Direzione.RISPOSTA, Enc.IDENTITY); }
@@ -545,6 +696,10 @@ public class FunzionalitaContentEncodingEngine extends ConfigLoader {
 	@Test public void erogazioneDecompressTrasformazioneRispostaJsonRispostaBr() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.TRASFORMAZIONE_RISPOSTA_JSON, Direzione.RISPOSTA, Enc.BR); }
 	@Test public void erogazioneDecompressTrasformazioneRispostaJsonRispostaDeflateGzip() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.TRASFORMAZIONE_RISPOSTA_JSON, Direzione.RISPOSTA, Enc.DEFLATE_GZIP); }
 	@Test public void erogazioneDecompressTrasformazioneRispostaJsonRispostaGzipInvalid() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.TRASFORMAZIONE_RISPOSTA_JSON, Direzione.RISPOSTA, Enc.GZIP_INVALID); }
+	@Test public void erogazioneDecompressTrasformazioneRispostaJsonRispostaCharset() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.TRASFORMAZIONE_RISPOSTA_JSON, Direzione.RISPOSTA, Enc.CHARSET); }
+	@Test public void erogazioneDecompressTrasformazioneRispostaJsonRispostaCharsetParam() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.TRASFORMAZIONE_RISPOSTA_JSON, Direzione.RISPOSTA, Enc.CHARSET_PARAM); }
+	@Test public void erogazioneDecompressTrasformazioneRispostaJsonRispostaUnknown() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.TRASFORMAZIONE_RISPOSTA_JSON, Direzione.RISPOSTA, Enc.UNKNOWN); }
+	@Test public void erogazioneDecompressTrasformazioneRispostaJsonRispostaMultipleHeaders() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.TRASFORMAZIONE_RISPOSTA_JSON, Direzione.RISPOSTA, Enc.MULTIPLE_HEADERS); }
 	/* ---- erogazione DECOMPRESS REGISTRAZIONE_JSON ---- */
 	@Test public void erogazioneDecompressRegistrazioneJsonRichiestaNone() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.REGISTRAZIONE_JSON, Direzione.RICHIESTA, Enc.NONE); }
 	@Test public void erogazioneDecompressRegistrazioneJsonRichiestaIdentity() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.REGISTRAZIONE_JSON, Direzione.RICHIESTA, Enc.IDENTITY); }
@@ -556,6 +711,10 @@ public class FunzionalitaContentEncodingEngine extends ConfigLoader {
 	@Test public void erogazioneDecompressRegistrazioneJsonRichiestaBr() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.REGISTRAZIONE_JSON, Direzione.RICHIESTA, Enc.BR); }
 	@Test public void erogazioneDecompressRegistrazioneJsonRichiestaDeflateGzip() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.REGISTRAZIONE_JSON, Direzione.RICHIESTA, Enc.DEFLATE_GZIP); }
 	@Test public void erogazioneDecompressRegistrazioneJsonRichiestaGzipInvalid() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.REGISTRAZIONE_JSON, Direzione.RICHIESTA, Enc.GZIP_INVALID); }
+	@Test public void erogazioneDecompressRegistrazioneJsonRichiestaCharset() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.REGISTRAZIONE_JSON, Direzione.RICHIESTA, Enc.CHARSET); }
+	@Test public void erogazioneDecompressRegistrazioneJsonRichiestaCharsetParam() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.REGISTRAZIONE_JSON, Direzione.RICHIESTA, Enc.CHARSET_PARAM); }
+	@Test public void erogazioneDecompressRegistrazioneJsonRichiestaUnknown() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.REGISTRAZIONE_JSON, Direzione.RICHIESTA, Enc.UNKNOWN); }
+	@Test public void erogazioneDecompressRegistrazioneJsonRichiestaMultipleHeaders() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.REGISTRAZIONE_JSON, Direzione.RICHIESTA, Enc.MULTIPLE_HEADERS); }
 	@Test public void erogazioneDecompressRegistrazioneJsonRispostaNone() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.REGISTRAZIONE_JSON, Direzione.RISPOSTA, Enc.NONE); }
 	@Test public void erogazioneDecompressRegistrazioneJsonRispostaIdentity() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.REGISTRAZIONE_JSON, Direzione.RISPOSTA, Enc.IDENTITY); }
 	@Test public void erogazioneDecompressRegistrazioneJsonRispostaGzip() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.REGISTRAZIONE_JSON, Direzione.RISPOSTA, Enc.GZIP); }
@@ -566,6 +725,10 @@ public class FunzionalitaContentEncodingEngine extends ConfigLoader {
 	@Test public void erogazioneDecompressRegistrazioneJsonRispostaBr() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.REGISTRAZIONE_JSON, Direzione.RISPOSTA, Enc.BR); }
 	@Test public void erogazioneDecompressRegistrazioneJsonRispostaDeflateGzip() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.REGISTRAZIONE_JSON, Direzione.RISPOSTA, Enc.DEFLATE_GZIP); }
 	@Test public void erogazioneDecompressRegistrazioneJsonRispostaGzipInvalid() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.REGISTRAZIONE_JSON, Direzione.RISPOSTA, Enc.GZIP_INVALID); }
+	@Test public void erogazioneDecompressRegistrazioneJsonRispostaCharset() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.REGISTRAZIONE_JSON, Direzione.RISPOSTA, Enc.CHARSET); }
+	@Test public void erogazioneDecompressRegistrazioneJsonRispostaCharsetParam() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.REGISTRAZIONE_JSON, Direzione.RISPOSTA, Enc.CHARSET_PARAM); }
+	@Test public void erogazioneDecompressRegistrazioneJsonRispostaUnknown() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.REGISTRAZIONE_JSON, Direzione.RISPOSTA, Enc.UNKNOWN); }
+	@Test public void erogazioneDecompressRegistrazioneJsonRispostaMultipleHeaders() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.REGISTRAZIONE_JSON, Direzione.RISPOSTA, Enc.MULTIPLE_HEADERS); }
 	/* ---- erogazione DECOMPRESS REGISTRAZIONE_MULTIPART ---- */
 	@Test public void erogazioneDecompressRegistrazioneMultipartRichiestaNone() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.REGISTRAZIONE_MULTIPART, Direzione.RICHIESTA, Enc.NONE); }
 	@Test public void erogazioneDecompressRegistrazioneMultipartRichiestaIdentity() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.REGISTRAZIONE_MULTIPART, Direzione.RICHIESTA, Enc.IDENTITY); }
@@ -577,6 +740,10 @@ public class FunzionalitaContentEncodingEngine extends ConfigLoader {
 	@Test public void erogazioneDecompressRegistrazioneMultipartRichiestaBr() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.REGISTRAZIONE_MULTIPART, Direzione.RICHIESTA, Enc.BR); }
 	@Test public void erogazioneDecompressRegistrazioneMultipartRichiestaDeflateGzip() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.REGISTRAZIONE_MULTIPART, Direzione.RICHIESTA, Enc.DEFLATE_GZIP); }
 	@Test public void erogazioneDecompressRegistrazioneMultipartRichiestaGzipInvalid() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.REGISTRAZIONE_MULTIPART, Direzione.RICHIESTA, Enc.GZIP_INVALID); }
+	@Test public void erogazioneDecompressRegistrazioneMultipartRichiestaCharset() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.REGISTRAZIONE_MULTIPART, Direzione.RICHIESTA, Enc.CHARSET); }
+	@Test public void erogazioneDecompressRegistrazioneMultipartRichiestaCharsetParam() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.REGISTRAZIONE_MULTIPART, Direzione.RICHIESTA, Enc.CHARSET_PARAM); }
+	@Test public void erogazioneDecompressRegistrazioneMultipartRichiestaUnknown() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.REGISTRAZIONE_MULTIPART, Direzione.RICHIESTA, Enc.UNKNOWN); }
+	@Test public void erogazioneDecompressRegistrazioneMultipartRichiestaMultipleHeaders() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.REGISTRAZIONE_MULTIPART, Direzione.RICHIESTA, Enc.MULTIPLE_HEADERS); }
 	@Test public void erogazioneDecompressRegistrazioneMultipartRispostaNone() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.REGISTRAZIONE_MULTIPART, Direzione.RISPOSTA, Enc.NONE); }
 	@Test public void erogazioneDecompressRegistrazioneMultipartRispostaIdentity() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.REGISTRAZIONE_MULTIPART, Direzione.RISPOSTA, Enc.IDENTITY); }
 	@Test public void erogazioneDecompressRegistrazioneMultipartRispostaGzip() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.REGISTRAZIONE_MULTIPART, Direzione.RISPOSTA, Enc.GZIP); }
@@ -587,6 +754,10 @@ public class FunzionalitaContentEncodingEngine extends ConfigLoader {
 	@Test public void erogazioneDecompressRegistrazioneMultipartRispostaBr() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.REGISTRAZIONE_MULTIPART, Direzione.RISPOSTA, Enc.BR); }
 	@Test public void erogazioneDecompressRegistrazioneMultipartRispostaDeflateGzip() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.REGISTRAZIONE_MULTIPART, Direzione.RISPOSTA, Enc.DEFLATE_GZIP); }
 	@Test public void erogazioneDecompressRegistrazioneMultipartRispostaGzipInvalid() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.REGISTRAZIONE_MULTIPART, Direzione.RISPOSTA, Enc.GZIP_INVALID); }
+	@Test public void erogazioneDecompressRegistrazioneMultipartRispostaCharset() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.REGISTRAZIONE_MULTIPART, Direzione.RISPOSTA, Enc.CHARSET); }
+	@Test public void erogazioneDecompressRegistrazioneMultipartRispostaCharsetParam() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.REGISTRAZIONE_MULTIPART, Direzione.RISPOSTA, Enc.CHARSET_PARAM); }
+	@Test public void erogazioneDecompressRegistrazioneMultipartRispostaUnknown() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.REGISTRAZIONE_MULTIPART, Direzione.RISPOSTA, Enc.UNKNOWN); }
+	@Test public void erogazioneDecompressRegistrazioneMultipartRispostaMultipleHeaders() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.REGISTRAZIONE_MULTIPART, Direzione.RISPOSTA, Enc.MULTIPLE_HEADERS); }
 	/* ---- erogazione DECOMPRESS CACHING_JSON ---- */
 	@Test public void erogazioneDecompressCachingJsonRichiestaNone() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.CACHING_JSON, Direzione.RICHIESTA, Enc.NONE); }
 	@Test public void erogazioneDecompressCachingJsonRichiestaIdentity() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.CACHING_JSON, Direzione.RICHIESTA, Enc.IDENTITY); }
@@ -598,6 +769,10 @@ public class FunzionalitaContentEncodingEngine extends ConfigLoader {
 	@Test public void erogazioneDecompressCachingJsonRichiestaBr() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.CACHING_JSON, Direzione.RICHIESTA, Enc.BR); }
 	@Test public void erogazioneDecompressCachingJsonRichiestaDeflateGzip() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.CACHING_JSON, Direzione.RICHIESTA, Enc.DEFLATE_GZIP); }
 	@Test public void erogazioneDecompressCachingJsonRichiestaGzipInvalid() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.CACHING_JSON, Direzione.RICHIESTA, Enc.GZIP_INVALID); }
+	@Test public void erogazioneDecompressCachingJsonRichiestaCharset() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.CACHING_JSON, Direzione.RICHIESTA, Enc.CHARSET); }
+	@Test public void erogazioneDecompressCachingJsonRichiestaCharsetParam() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.CACHING_JSON, Direzione.RICHIESTA, Enc.CHARSET_PARAM); }
+	@Test public void erogazioneDecompressCachingJsonRichiestaUnknown() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.CACHING_JSON, Direzione.RICHIESTA, Enc.UNKNOWN); }
+	@Test public void erogazioneDecompressCachingJsonRichiestaMultipleHeaders() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.CACHING_JSON, Direzione.RICHIESTA, Enc.MULTIPLE_HEADERS); }
 	@Test public void erogazioneDecompressCachingJsonRispostaNone() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.CACHING_JSON, Direzione.RISPOSTA, Enc.NONE); }
 	@Test public void erogazioneDecompressCachingJsonRispostaIdentity() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.CACHING_JSON, Direzione.RISPOSTA, Enc.IDENTITY); }
 	@Test public void erogazioneDecompressCachingJsonRispostaGzip() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.CACHING_JSON, Direzione.RISPOSTA, Enc.GZIP); }
@@ -608,6 +783,10 @@ public class FunzionalitaContentEncodingEngine extends ConfigLoader {
 	@Test public void erogazioneDecompressCachingJsonRispostaBr() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.CACHING_JSON, Direzione.RISPOSTA, Enc.BR); }
 	@Test public void erogazioneDecompressCachingJsonRispostaDeflateGzip() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.CACHING_JSON, Direzione.RISPOSTA, Enc.DEFLATE_GZIP); }
 	@Test public void erogazioneDecompressCachingJsonRispostaGzipInvalid() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.CACHING_JSON, Direzione.RISPOSTA, Enc.GZIP_INVALID); }
+	@Test public void erogazioneDecompressCachingJsonRispostaCharset() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.CACHING_JSON, Direzione.RISPOSTA, Enc.CHARSET); }
+	@Test public void erogazioneDecompressCachingJsonRispostaCharsetParam() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.CACHING_JSON, Direzione.RISPOSTA, Enc.CHARSET_PARAM); }
+	@Test public void erogazioneDecompressCachingJsonRispostaUnknown() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.CACHING_JSON, Direzione.RISPOSTA, Enc.UNKNOWN); }
+	@Test public void erogazioneDecompressCachingJsonRispostaMultipleHeaders() throws Exception { _test(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Funzionalita.CACHING_JSON, Direzione.RISPOSTA, Enc.MULTIPLE_HEADERS); }
 	/* ---- erogazione DECOMPRESS validazione con contenuto non valido, archivio gzip, dimensione massima ---- */
 	@Test public void erogazioneDecompressValidazioneJsonNonValidoRichiestaGzip() throws Exception { _testValidazioneContenutoNonValido(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Direzione.RICHIESTA, Enc.GZIP); }
 	@Test public void erogazioneDecompressValidazioneGzipFileRichiesta() throws Exception { _testValidazioneGzipFile(TipoServizio.EROGAZIONE, Api.DECOMPRESS, Direzione.RICHIESTA); }
@@ -629,6 +808,15 @@ public class FunzionalitaContentEncodingEngine extends ConfigLoader {
 	@Test public void fruizionePlainValidazioneJsonRichiestaBr() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_JSON, Direzione.RICHIESTA, Enc.BR); }
 	@Test public void fruizionePlainValidazioneJsonRichiestaDeflateGzip() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_JSON, Direzione.RICHIESTA, Enc.DEFLATE_GZIP); }
 	@Test public void fruizionePlainValidazioneJsonRichiestaGzipInvalid() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_JSON, Direzione.RICHIESTA, Enc.GZIP_INVALID); }
+	@Test public void fruizionePlainValidazioneJsonRichiestaCharset() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_JSON, Direzione.RICHIESTA, Enc.CHARSET); }
+	@Test public void fruizionePlainValidazioneJsonRichiestaCharsetParam() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_JSON, Direzione.RICHIESTA, Enc.CHARSET_PARAM); }
+	@Test public void fruizionePlainValidazioneJsonRichiestaUnknown() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_JSON, Direzione.RICHIESTA, Enc.UNKNOWN); }
+	@Test public void fruizionePlainValidazioneJsonRichiestaMultipleHeaders() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_JSON, Direzione.RICHIESTA, Enc.MULTIPLE_HEADERS); }
+	@Test public void fruizionePlainValidazioneJsonRichiestaCharsetIso() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_JSON, Direzione.RICHIESTA, Enc.CHARSET_ISO); }
+	@Test public void fruizionePlainValidazioneJsonRichiestaCharsetAscii() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_JSON, Direzione.RICHIESTA, Enc.CHARSET_ASCII); }
+	@Test public void fruizionePlainValidazioneJsonRichiestaMultipleInvalid() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_JSON, Direzione.RICHIESTA, Enc.MULTIPLE_INVALID); }
+	@Test public void fruizionePlainValidazioneJsonRichiestaBrUppercase() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_JSON, Direzione.RICHIESTA, Enc.BR_UPPERCASE); }
+	@Test public void fruizionePlainValidazioneJsonRichiestaZstd() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_JSON, Direzione.RICHIESTA, Enc.ZSTD); }
 	@Test public void fruizionePlainValidazioneJsonRispostaNone() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_JSON, Direzione.RISPOSTA, Enc.NONE); }
 	@Test public void fruizionePlainValidazioneJsonRispostaIdentity() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_JSON, Direzione.RISPOSTA, Enc.IDENTITY); }
 	@Test public void fruizionePlainValidazioneJsonRispostaGzip() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_JSON, Direzione.RISPOSTA, Enc.GZIP); }
@@ -639,6 +827,15 @@ public class FunzionalitaContentEncodingEngine extends ConfigLoader {
 	@Test public void fruizionePlainValidazioneJsonRispostaBr() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_JSON, Direzione.RISPOSTA, Enc.BR); }
 	@Test public void fruizionePlainValidazioneJsonRispostaDeflateGzip() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_JSON, Direzione.RISPOSTA, Enc.DEFLATE_GZIP); }
 	@Test public void fruizionePlainValidazioneJsonRispostaGzipInvalid() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_JSON, Direzione.RISPOSTA, Enc.GZIP_INVALID); }
+	@Test public void fruizionePlainValidazioneJsonRispostaCharset() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_JSON, Direzione.RISPOSTA, Enc.CHARSET); }
+	@Test public void fruizionePlainValidazioneJsonRispostaCharsetParam() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_JSON, Direzione.RISPOSTA, Enc.CHARSET_PARAM); }
+	@Test public void fruizionePlainValidazioneJsonRispostaUnknown() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_JSON, Direzione.RISPOSTA, Enc.UNKNOWN); }
+	@Test public void fruizionePlainValidazioneJsonRispostaMultipleHeaders() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_JSON, Direzione.RISPOSTA, Enc.MULTIPLE_HEADERS); }
+	@Test public void fruizionePlainValidazioneJsonRispostaCharsetIso() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_JSON, Direzione.RISPOSTA, Enc.CHARSET_ISO); }
+	@Test public void fruizionePlainValidazioneJsonRispostaCharsetAscii() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_JSON, Direzione.RISPOSTA, Enc.CHARSET_ASCII); }
+	@Test public void fruizionePlainValidazioneJsonRispostaMultipleInvalid() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_JSON, Direzione.RISPOSTA, Enc.MULTIPLE_INVALID); }
+	@Test public void fruizionePlainValidazioneJsonRispostaBrUppercase() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_JSON, Direzione.RISPOSTA, Enc.BR_UPPERCASE); }
+	@Test public void fruizionePlainValidazioneJsonRispostaZstd() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_JSON, Direzione.RISPOSTA, Enc.ZSTD); }
 	/* ---- fruizione PLAIN VALIDAZIONE_WARNING_JSON ---- */
 	@Test public void fruizionePlainValidazioneWarningJsonRichiestaNone() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_WARNING_JSON, Direzione.RICHIESTA, Enc.NONE); }
 	@Test public void fruizionePlainValidazioneWarningJsonRichiestaIdentity() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_WARNING_JSON, Direzione.RICHIESTA, Enc.IDENTITY); }
@@ -650,6 +847,10 @@ public class FunzionalitaContentEncodingEngine extends ConfigLoader {
 	@Test public void fruizionePlainValidazioneWarningJsonRichiestaBr() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_WARNING_JSON, Direzione.RICHIESTA, Enc.BR); }
 	@Test public void fruizionePlainValidazioneWarningJsonRichiestaDeflateGzip() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_WARNING_JSON, Direzione.RICHIESTA, Enc.DEFLATE_GZIP); }
 	@Test public void fruizionePlainValidazioneWarningJsonRichiestaGzipInvalid() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_WARNING_JSON, Direzione.RICHIESTA, Enc.GZIP_INVALID); }
+	@Test public void fruizionePlainValidazioneWarningJsonRichiestaCharset() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_WARNING_JSON, Direzione.RICHIESTA, Enc.CHARSET); }
+	@Test public void fruizionePlainValidazioneWarningJsonRichiestaCharsetParam() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_WARNING_JSON, Direzione.RICHIESTA, Enc.CHARSET_PARAM); }
+	@Test public void fruizionePlainValidazioneWarningJsonRichiestaUnknown() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_WARNING_JSON, Direzione.RICHIESTA, Enc.UNKNOWN); }
+	@Test public void fruizionePlainValidazioneWarningJsonRichiestaMultipleHeaders() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_WARNING_JSON, Direzione.RICHIESTA, Enc.MULTIPLE_HEADERS); }
 	@Test public void fruizionePlainValidazioneWarningJsonRispostaNone() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_WARNING_JSON, Direzione.RISPOSTA, Enc.NONE); }
 	@Test public void fruizionePlainValidazioneWarningJsonRispostaIdentity() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_WARNING_JSON, Direzione.RISPOSTA, Enc.IDENTITY); }
 	@Test public void fruizionePlainValidazioneWarningJsonRispostaGzip() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_WARNING_JSON, Direzione.RISPOSTA, Enc.GZIP); }
@@ -660,6 +861,10 @@ public class FunzionalitaContentEncodingEngine extends ConfigLoader {
 	@Test public void fruizionePlainValidazioneWarningJsonRispostaBr() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_WARNING_JSON, Direzione.RISPOSTA, Enc.BR); }
 	@Test public void fruizionePlainValidazioneWarningJsonRispostaDeflateGzip() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_WARNING_JSON, Direzione.RISPOSTA, Enc.DEFLATE_GZIP); }
 	@Test public void fruizionePlainValidazioneWarningJsonRispostaGzipInvalid() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_WARNING_JSON, Direzione.RISPOSTA, Enc.GZIP_INVALID); }
+	@Test public void fruizionePlainValidazioneWarningJsonRispostaCharset() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_WARNING_JSON, Direzione.RISPOSTA, Enc.CHARSET); }
+	@Test public void fruizionePlainValidazioneWarningJsonRispostaCharsetParam() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_WARNING_JSON, Direzione.RISPOSTA, Enc.CHARSET_PARAM); }
+	@Test public void fruizionePlainValidazioneWarningJsonRispostaUnknown() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_WARNING_JSON, Direzione.RISPOSTA, Enc.UNKNOWN); }
+	@Test public void fruizionePlainValidazioneWarningJsonRispostaMultipleHeaders() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_WARNING_JSON, Direzione.RISPOSTA, Enc.MULTIPLE_HEADERS); }
 	/* ---- fruizione PLAIN VALIDAZIONE_XML ---- */
 	@Test public void fruizionePlainValidazioneXmlRichiestaNone() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_XML, Direzione.RICHIESTA, Enc.NONE); }
 	@Test public void fruizionePlainValidazioneXmlRichiestaIdentity() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_XML, Direzione.RICHIESTA, Enc.IDENTITY); }
@@ -671,6 +876,10 @@ public class FunzionalitaContentEncodingEngine extends ConfigLoader {
 	@Test public void fruizionePlainValidazioneXmlRichiestaBr() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_XML, Direzione.RICHIESTA, Enc.BR); }
 	@Test public void fruizionePlainValidazioneXmlRichiestaDeflateGzip() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_XML, Direzione.RICHIESTA, Enc.DEFLATE_GZIP); }
 	@Test public void fruizionePlainValidazioneXmlRichiestaGzipInvalid() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_XML, Direzione.RICHIESTA, Enc.GZIP_INVALID); }
+	@Test public void fruizionePlainValidazioneXmlRichiestaCharset() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_XML, Direzione.RICHIESTA, Enc.CHARSET); }
+	@Test public void fruizionePlainValidazioneXmlRichiestaCharsetParam() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_XML, Direzione.RICHIESTA, Enc.CHARSET_PARAM); }
+	@Test public void fruizionePlainValidazioneXmlRichiestaUnknown() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_XML, Direzione.RICHIESTA, Enc.UNKNOWN); }
+	@Test public void fruizionePlainValidazioneXmlRichiestaMultipleHeaders() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_XML, Direzione.RICHIESTA, Enc.MULTIPLE_HEADERS); }
 	@Test public void fruizionePlainValidazioneXmlRispostaNone() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_XML, Direzione.RISPOSTA, Enc.NONE); }
 	@Test public void fruizionePlainValidazioneXmlRispostaIdentity() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_XML, Direzione.RISPOSTA, Enc.IDENTITY); }
 	@Test public void fruizionePlainValidazioneXmlRispostaGzip() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_XML, Direzione.RISPOSTA, Enc.GZIP); }
@@ -681,6 +890,10 @@ public class FunzionalitaContentEncodingEngine extends ConfigLoader {
 	@Test public void fruizionePlainValidazioneXmlRispostaBr() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_XML, Direzione.RISPOSTA, Enc.BR); }
 	@Test public void fruizionePlainValidazioneXmlRispostaDeflateGzip() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_XML, Direzione.RISPOSTA, Enc.DEFLATE_GZIP); }
 	@Test public void fruizionePlainValidazioneXmlRispostaGzipInvalid() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_XML, Direzione.RISPOSTA, Enc.GZIP_INVALID); }
+	@Test public void fruizionePlainValidazioneXmlRispostaCharset() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_XML, Direzione.RISPOSTA, Enc.CHARSET); }
+	@Test public void fruizionePlainValidazioneXmlRispostaCharsetParam() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_XML, Direzione.RISPOSTA, Enc.CHARSET_PARAM); }
+	@Test public void fruizionePlainValidazioneXmlRispostaUnknown() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_XML, Direzione.RISPOSTA, Enc.UNKNOWN); }
+	@Test public void fruizionePlainValidazioneXmlRispostaMultipleHeaders() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_XML, Direzione.RISPOSTA, Enc.MULTIPLE_HEADERS); }
 	/* ---- fruizione PLAIN VALIDAZIONE_MULTIPART ---- */
 	@Test public void fruizionePlainValidazioneMultipartRichiestaNone() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_MULTIPART, Direzione.RICHIESTA, Enc.NONE); }
 	@Test public void fruizionePlainValidazioneMultipartRichiestaIdentity() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_MULTIPART, Direzione.RICHIESTA, Enc.IDENTITY); }
@@ -692,6 +905,10 @@ public class FunzionalitaContentEncodingEngine extends ConfigLoader {
 	@Test public void fruizionePlainValidazioneMultipartRichiestaBr() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_MULTIPART, Direzione.RICHIESTA, Enc.BR); }
 	@Test public void fruizionePlainValidazioneMultipartRichiestaDeflateGzip() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_MULTIPART, Direzione.RICHIESTA, Enc.DEFLATE_GZIP); }
 	@Test public void fruizionePlainValidazioneMultipartRichiestaGzipInvalid() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_MULTIPART, Direzione.RICHIESTA, Enc.GZIP_INVALID); }
+	@Test public void fruizionePlainValidazioneMultipartRichiestaCharset() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_MULTIPART, Direzione.RICHIESTA, Enc.CHARSET); }
+	@Test public void fruizionePlainValidazioneMultipartRichiestaCharsetParam() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_MULTIPART, Direzione.RICHIESTA, Enc.CHARSET_PARAM); }
+	@Test public void fruizionePlainValidazioneMultipartRichiestaUnknown() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_MULTIPART, Direzione.RICHIESTA, Enc.UNKNOWN); }
+	@Test public void fruizionePlainValidazioneMultipartRichiestaMultipleHeaders() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_MULTIPART, Direzione.RICHIESTA, Enc.MULTIPLE_HEADERS); }
 	@Test public void fruizionePlainValidazioneMultipartRispostaNone() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_MULTIPART, Direzione.RISPOSTA, Enc.NONE); }
 	@Test public void fruizionePlainValidazioneMultipartRispostaIdentity() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_MULTIPART, Direzione.RISPOSTA, Enc.IDENTITY); }
 	@Test public void fruizionePlainValidazioneMultipartRispostaGzip() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_MULTIPART, Direzione.RISPOSTA, Enc.GZIP); }
@@ -702,6 +919,10 @@ public class FunzionalitaContentEncodingEngine extends ConfigLoader {
 	@Test public void fruizionePlainValidazioneMultipartRispostaBr() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_MULTIPART, Direzione.RISPOSTA, Enc.BR); }
 	@Test public void fruizionePlainValidazioneMultipartRispostaDeflateGzip() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_MULTIPART, Direzione.RISPOSTA, Enc.DEFLATE_GZIP); }
 	@Test public void fruizionePlainValidazioneMultipartRispostaGzipInvalid() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_MULTIPART, Direzione.RISPOSTA, Enc.GZIP_INVALID); }
+	@Test public void fruizionePlainValidazioneMultipartRispostaCharset() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_MULTIPART, Direzione.RISPOSTA, Enc.CHARSET); }
+	@Test public void fruizionePlainValidazioneMultipartRispostaCharsetParam() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_MULTIPART, Direzione.RISPOSTA, Enc.CHARSET_PARAM); }
+	@Test public void fruizionePlainValidazioneMultipartRispostaUnknown() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_MULTIPART, Direzione.RISPOSTA, Enc.UNKNOWN); }
+	@Test public void fruizionePlainValidazioneMultipartRispostaMultipleHeaders() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_MULTIPART, Direzione.RISPOSTA, Enc.MULTIPLE_HEADERS); }
 	/* ---- fruizione PLAIN VALIDAZIONE_BINARY ---- */
 	@Test public void fruizionePlainValidazioneBinaryRichiestaNone() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_BINARY, Direzione.RICHIESTA, Enc.NONE); }
 	@Test public void fruizionePlainValidazioneBinaryRichiestaIdentity() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_BINARY, Direzione.RICHIESTA, Enc.IDENTITY); }
@@ -713,6 +934,10 @@ public class FunzionalitaContentEncodingEngine extends ConfigLoader {
 	@Test public void fruizionePlainValidazioneBinaryRichiestaBr() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_BINARY, Direzione.RICHIESTA, Enc.BR); }
 	@Test public void fruizionePlainValidazioneBinaryRichiestaDeflateGzip() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_BINARY, Direzione.RICHIESTA, Enc.DEFLATE_GZIP); }
 	@Test public void fruizionePlainValidazioneBinaryRichiestaGzipInvalid() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_BINARY, Direzione.RICHIESTA, Enc.GZIP_INVALID); }
+	@Test public void fruizionePlainValidazioneBinaryRichiestaCharset() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_BINARY, Direzione.RICHIESTA, Enc.CHARSET); }
+	@Test public void fruizionePlainValidazioneBinaryRichiestaCharsetParam() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_BINARY, Direzione.RICHIESTA, Enc.CHARSET_PARAM); }
+	@Test public void fruizionePlainValidazioneBinaryRichiestaUnknown() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_BINARY, Direzione.RICHIESTA, Enc.UNKNOWN); }
+	@Test public void fruizionePlainValidazioneBinaryRichiestaMultipleHeaders() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_BINARY, Direzione.RICHIESTA, Enc.MULTIPLE_HEADERS); }
 	@Test public void fruizionePlainValidazioneBinaryRispostaNone() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_BINARY, Direzione.RISPOSTA, Enc.NONE); }
 	@Test public void fruizionePlainValidazioneBinaryRispostaIdentity() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_BINARY, Direzione.RISPOSTA, Enc.IDENTITY); }
 	@Test public void fruizionePlainValidazioneBinaryRispostaGzip() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_BINARY, Direzione.RISPOSTA, Enc.GZIP); }
@@ -723,6 +948,10 @@ public class FunzionalitaContentEncodingEngine extends ConfigLoader {
 	@Test public void fruizionePlainValidazioneBinaryRispostaBr() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_BINARY, Direzione.RISPOSTA, Enc.BR); }
 	@Test public void fruizionePlainValidazioneBinaryRispostaDeflateGzip() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_BINARY, Direzione.RISPOSTA, Enc.DEFLATE_GZIP); }
 	@Test public void fruizionePlainValidazioneBinaryRispostaGzipInvalid() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_BINARY, Direzione.RISPOSTA, Enc.GZIP_INVALID); }
+	@Test public void fruizionePlainValidazioneBinaryRispostaCharset() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_BINARY, Direzione.RISPOSTA, Enc.CHARSET); }
+	@Test public void fruizionePlainValidazioneBinaryRispostaCharsetParam() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_BINARY, Direzione.RISPOSTA, Enc.CHARSET_PARAM); }
+	@Test public void fruizionePlainValidazioneBinaryRispostaUnknown() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_BINARY, Direzione.RISPOSTA, Enc.UNKNOWN); }
+	@Test public void fruizionePlainValidazioneBinaryRispostaMultipleHeaders() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.VALIDAZIONE_BINARY, Direzione.RISPOSTA, Enc.MULTIPLE_HEADERS); }
 	/* ---- fruizione PLAIN CORRELAZIONE_JSON ---- */
 	@Test public void fruizionePlainCorrelazioneJsonRichiestaNone() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.CORRELAZIONE_JSON, Direzione.RICHIESTA, Enc.NONE); }
 	@Test public void fruizionePlainCorrelazioneJsonRichiestaIdentity() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.CORRELAZIONE_JSON, Direzione.RICHIESTA, Enc.IDENTITY); }
@@ -734,6 +963,10 @@ public class FunzionalitaContentEncodingEngine extends ConfigLoader {
 	@Test public void fruizionePlainCorrelazioneJsonRichiestaBr() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.CORRELAZIONE_JSON, Direzione.RICHIESTA, Enc.BR); }
 	@Test public void fruizionePlainCorrelazioneJsonRichiestaDeflateGzip() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.CORRELAZIONE_JSON, Direzione.RICHIESTA, Enc.DEFLATE_GZIP); }
 	@Test public void fruizionePlainCorrelazioneJsonRichiestaGzipInvalid() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.CORRELAZIONE_JSON, Direzione.RICHIESTA, Enc.GZIP_INVALID); }
+	@Test public void fruizionePlainCorrelazioneJsonRichiestaCharset() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.CORRELAZIONE_JSON, Direzione.RICHIESTA, Enc.CHARSET); }
+	@Test public void fruizionePlainCorrelazioneJsonRichiestaCharsetParam() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.CORRELAZIONE_JSON, Direzione.RICHIESTA, Enc.CHARSET_PARAM); }
+	@Test public void fruizionePlainCorrelazioneJsonRichiestaUnknown() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.CORRELAZIONE_JSON, Direzione.RICHIESTA, Enc.UNKNOWN); }
+	@Test public void fruizionePlainCorrelazioneJsonRichiestaMultipleHeaders() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.CORRELAZIONE_JSON, Direzione.RICHIESTA, Enc.MULTIPLE_HEADERS); }
 	@Test public void fruizionePlainCorrelazioneJsonRispostaNone() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.CORRELAZIONE_JSON, Direzione.RISPOSTA, Enc.NONE); }
 	@Test public void fruizionePlainCorrelazioneJsonRispostaIdentity() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.CORRELAZIONE_JSON, Direzione.RISPOSTA, Enc.IDENTITY); }
 	@Test public void fruizionePlainCorrelazioneJsonRispostaGzip() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.CORRELAZIONE_JSON, Direzione.RISPOSTA, Enc.GZIP); }
@@ -744,6 +977,10 @@ public class FunzionalitaContentEncodingEngine extends ConfigLoader {
 	@Test public void fruizionePlainCorrelazioneJsonRispostaBr() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.CORRELAZIONE_JSON, Direzione.RISPOSTA, Enc.BR); }
 	@Test public void fruizionePlainCorrelazioneJsonRispostaDeflateGzip() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.CORRELAZIONE_JSON, Direzione.RISPOSTA, Enc.DEFLATE_GZIP); }
 	@Test public void fruizionePlainCorrelazioneJsonRispostaGzipInvalid() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.CORRELAZIONE_JSON, Direzione.RISPOSTA, Enc.GZIP_INVALID); }
+	@Test public void fruizionePlainCorrelazioneJsonRispostaCharset() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.CORRELAZIONE_JSON, Direzione.RISPOSTA, Enc.CHARSET); }
+	@Test public void fruizionePlainCorrelazioneJsonRispostaCharsetParam() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.CORRELAZIONE_JSON, Direzione.RISPOSTA, Enc.CHARSET_PARAM); }
+	@Test public void fruizionePlainCorrelazioneJsonRispostaUnknown() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.CORRELAZIONE_JSON, Direzione.RISPOSTA, Enc.UNKNOWN); }
+	@Test public void fruizionePlainCorrelazioneJsonRispostaMultipleHeaders() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.CORRELAZIONE_JSON, Direzione.RISPOSTA, Enc.MULTIPLE_HEADERS); }
 	/* ---- fruizione PLAIN TRASFORMAZIONE_RICHIESTA_JSON ---- */
 	@Test public void fruizionePlainTrasformazioneRichiestaJsonRichiestaNone() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.TRASFORMAZIONE_RICHIESTA_JSON, Direzione.RICHIESTA, Enc.NONE); }
 	@Test public void fruizionePlainTrasformazioneRichiestaJsonRichiestaIdentity() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.TRASFORMAZIONE_RICHIESTA_JSON, Direzione.RICHIESTA, Enc.IDENTITY); }
@@ -755,6 +992,10 @@ public class FunzionalitaContentEncodingEngine extends ConfigLoader {
 	@Test public void fruizionePlainTrasformazioneRichiestaJsonRichiestaBr() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.TRASFORMAZIONE_RICHIESTA_JSON, Direzione.RICHIESTA, Enc.BR); }
 	@Test public void fruizionePlainTrasformazioneRichiestaJsonRichiestaDeflateGzip() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.TRASFORMAZIONE_RICHIESTA_JSON, Direzione.RICHIESTA, Enc.DEFLATE_GZIP); }
 	@Test public void fruizionePlainTrasformazioneRichiestaJsonRichiestaGzipInvalid() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.TRASFORMAZIONE_RICHIESTA_JSON, Direzione.RICHIESTA, Enc.GZIP_INVALID); }
+	@Test public void fruizionePlainTrasformazioneRichiestaJsonRichiestaCharset() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.TRASFORMAZIONE_RICHIESTA_JSON, Direzione.RICHIESTA, Enc.CHARSET); }
+	@Test public void fruizionePlainTrasformazioneRichiestaJsonRichiestaCharsetParam() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.TRASFORMAZIONE_RICHIESTA_JSON, Direzione.RICHIESTA, Enc.CHARSET_PARAM); }
+	@Test public void fruizionePlainTrasformazioneRichiestaJsonRichiestaUnknown() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.TRASFORMAZIONE_RICHIESTA_JSON, Direzione.RICHIESTA, Enc.UNKNOWN); }
+	@Test public void fruizionePlainTrasformazioneRichiestaJsonRichiestaMultipleHeaders() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.TRASFORMAZIONE_RICHIESTA_JSON, Direzione.RICHIESTA, Enc.MULTIPLE_HEADERS); }
 	/* ---- fruizione PLAIN TRASFORMAZIONE_RISPOSTA_JSON ---- */
 	@Test public void fruizionePlainTrasformazioneRispostaJsonRispostaNone() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.TRASFORMAZIONE_RISPOSTA_JSON, Direzione.RISPOSTA, Enc.NONE); }
 	@Test public void fruizionePlainTrasformazioneRispostaJsonRispostaIdentity() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.TRASFORMAZIONE_RISPOSTA_JSON, Direzione.RISPOSTA, Enc.IDENTITY); }
@@ -766,6 +1007,10 @@ public class FunzionalitaContentEncodingEngine extends ConfigLoader {
 	@Test public void fruizionePlainTrasformazioneRispostaJsonRispostaBr() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.TRASFORMAZIONE_RISPOSTA_JSON, Direzione.RISPOSTA, Enc.BR); }
 	@Test public void fruizionePlainTrasformazioneRispostaJsonRispostaDeflateGzip() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.TRASFORMAZIONE_RISPOSTA_JSON, Direzione.RISPOSTA, Enc.DEFLATE_GZIP); }
 	@Test public void fruizionePlainTrasformazioneRispostaJsonRispostaGzipInvalid() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.TRASFORMAZIONE_RISPOSTA_JSON, Direzione.RISPOSTA, Enc.GZIP_INVALID); }
+	@Test public void fruizionePlainTrasformazioneRispostaJsonRispostaCharset() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.TRASFORMAZIONE_RISPOSTA_JSON, Direzione.RISPOSTA, Enc.CHARSET); }
+	@Test public void fruizionePlainTrasformazioneRispostaJsonRispostaCharsetParam() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.TRASFORMAZIONE_RISPOSTA_JSON, Direzione.RISPOSTA, Enc.CHARSET_PARAM); }
+	@Test public void fruizionePlainTrasformazioneRispostaJsonRispostaUnknown() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.TRASFORMAZIONE_RISPOSTA_JSON, Direzione.RISPOSTA, Enc.UNKNOWN); }
+	@Test public void fruizionePlainTrasformazioneRispostaJsonRispostaMultipleHeaders() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.TRASFORMAZIONE_RISPOSTA_JSON, Direzione.RISPOSTA, Enc.MULTIPLE_HEADERS); }
 	/* ---- fruizione PLAIN REGISTRAZIONE_JSON ---- */
 	@Test public void fruizionePlainRegistrazioneJsonRichiestaNone() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.REGISTRAZIONE_JSON, Direzione.RICHIESTA, Enc.NONE); }
 	@Test public void fruizionePlainRegistrazioneJsonRichiestaIdentity() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.REGISTRAZIONE_JSON, Direzione.RICHIESTA, Enc.IDENTITY); }
@@ -777,6 +1022,10 @@ public class FunzionalitaContentEncodingEngine extends ConfigLoader {
 	@Test public void fruizionePlainRegistrazioneJsonRichiestaBr() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.REGISTRAZIONE_JSON, Direzione.RICHIESTA, Enc.BR); }
 	@Test public void fruizionePlainRegistrazioneJsonRichiestaDeflateGzip() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.REGISTRAZIONE_JSON, Direzione.RICHIESTA, Enc.DEFLATE_GZIP); }
 	@Test public void fruizionePlainRegistrazioneJsonRichiestaGzipInvalid() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.REGISTRAZIONE_JSON, Direzione.RICHIESTA, Enc.GZIP_INVALID); }
+	@Test public void fruizionePlainRegistrazioneJsonRichiestaCharset() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.REGISTRAZIONE_JSON, Direzione.RICHIESTA, Enc.CHARSET); }
+	@Test public void fruizionePlainRegistrazioneJsonRichiestaCharsetParam() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.REGISTRAZIONE_JSON, Direzione.RICHIESTA, Enc.CHARSET_PARAM); }
+	@Test public void fruizionePlainRegistrazioneJsonRichiestaUnknown() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.REGISTRAZIONE_JSON, Direzione.RICHIESTA, Enc.UNKNOWN); }
+	@Test public void fruizionePlainRegistrazioneJsonRichiestaMultipleHeaders() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.REGISTRAZIONE_JSON, Direzione.RICHIESTA, Enc.MULTIPLE_HEADERS); }
 	@Test public void fruizionePlainRegistrazioneJsonRispostaNone() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.REGISTRAZIONE_JSON, Direzione.RISPOSTA, Enc.NONE); }
 	@Test public void fruizionePlainRegistrazioneJsonRispostaIdentity() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.REGISTRAZIONE_JSON, Direzione.RISPOSTA, Enc.IDENTITY); }
 	@Test public void fruizionePlainRegistrazioneJsonRispostaGzip() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.REGISTRAZIONE_JSON, Direzione.RISPOSTA, Enc.GZIP); }
@@ -787,6 +1036,10 @@ public class FunzionalitaContentEncodingEngine extends ConfigLoader {
 	@Test public void fruizionePlainRegistrazioneJsonRispostaBr() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.REGISTRAZIONE_JSON, Direzione.RISPOSTA, Enc.BR); }
 	@Test public void fruizionePlainRegistrazioneJsonRispostaDeflateGzip() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.REGISTRAZIONE_JSON, Direzione.RISPOSTA, Enc.DEFLATE_GZIP); }
 	@Test public void fruizionePlainRegistrazioneJsonRispostaGzipInvalid() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.REGISTRAZIONE_JSON, Direzione.RISPOSTA, Enc.GZIP_INVALID); }
+	@Test public void fruizionePlainRegistrazioneJsonRispostaCharset() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.REGISTRAZIONE_JSON, Direzione.RISPOSTA, Enc.CHARSET); }
+	@Test public void fruizionePlainRegistrazioneJsonRispostaCharsetParam() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.REGISTRAZIONE_JSON, Direzione.RISPOSTA, Enc.CHARSET_PARAM); }
+	@Test public void fruizionePlainRegistrazioneJsonRispostaUnknown() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.REGISTRAZIONE_JSON, Direzione.RISPOSTA, Enc.UNKNOWN); }
+	@Test public void fruizionePlainRegistrazioneJsonRispostaMultipleHeaders() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.REGISTRAZIONE_JSON, Direzione.RISPOSTA, Enc.MULTIPLE_HEADERS); }
 	/* ---- fruizione PLAIN REGISTRAZIONE_MULTIPART ---- */
 	@Test public void fruizionePlainRegistrazioneMultipartRichiestaNone() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.REGISTRAZIONE_MULTIPART, Direzione.RICHIESTA, Enc.NONE); }
 	@Test public void fruizionePlainRegistrazioneMultipartRichiestaIdentity() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.REGISTRAZIONE_MULTIPART, Direzione.RICHIESTA, Enc.IDENTITY); }
@@ -798,6 +1051,10 @@ public class FunzionalitaContentEncodingEngine extends ConfigLoader {
 	@Test public void fruizionePlainRegistrazioneMultipartRichiestaBr() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.REGISTRAZIONE_MULTIPART, Direzione.RICHIESTA, Enc.BR); }
 	@Test public void fruizionePlainRegistrazioneMultipartRichiestaDeflateGzip() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.REGISTRAZIONE_MULTIPART, Direzione.RICHIESTA, Enc.DEFLATE_GZIP); }
 	@Test public void fruizionePlainRegistrazioneMultipartRichiestaGzipInvalid() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.REGISTRAZIONE_MULTIPART, Direzione.RICHIESTA, Enc.GZIP_INVALID); }
+	@Test public void fruizionePlainRegistrazioneMultipartRichiestaCharset() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.REGISTRAZIONE_MULTIPART, Direzione.RICHIESTA, Enc.CHARSET); }
+	@Test public void fruizionePlainRegistrazioneMultipartRichiestaCharsetParam() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.REGISTRAZIONE_MULTIPART, Direzione.RICHIESTA, Enc.CHARSET_PARAM); }
+	@Test public void fruizionePlainRegistrazioneMultipartRichiestaUnknown() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.REGISTRAZIONE_MULTIPART, Direzione.RICHIESTA, Enc.UNKNOWN); }
+	@Test public void fruizionePlainRegistrazioneMultipartRichiestaMultipleHeaders() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.REGISTRAZIONE_MULTIPART, Direzione.RICHIESTA, Enc.MULTIPLE_HEADERS); }
 	@Test public void fruizionePlainRegistrazioneMultipartRispostaNone() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.REGISTRAZIONE_MULTIPART, Direzione.RISPOSTA, Enc.NONE); }
 	@Test public void fruizionePlainRegistrazioneMultipartRispostaIdentity() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.REGISTRAZIONE_MULTIPART, Direzione.RISPOSTA, Enc.IDENTITY); }
 	@Test public void fruizionePlainRegistrazioneMultipartRispostaGzip() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.REGISTRAZIONE_MULTIPART, Direzione.RISPOSTA, Enc.GZIP); }
@@ -808,6 +1065,10 @@ public class FunzionalitaContentEncodingEngine extends ConfigLoader {
 	@Test public void fruizionePlainRegistrazioneMultipartRispostaBr() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.REGISTRAZIONE_MULTIPART, Direzione.RISPOSTA, Enc.BR); }
 	@Test public void fruizionePlainRegistrazioneMultipartRispostaDeflateGzip() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.REGISTRAZIONE_MULTIPART, Direzione.RISPOSTA, Enc.DEFLATE_GZIP); }
 	@Test public void fruizionePlainRegistrazioneMultipartRispostaGzipInvalid() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.REGISTRAZIONE_MULTIPART, Direzione.RISPOSTA, Enc.GZIP_INVALID); }
+	@Test public void fruizionePlainRegistrazioneMultipartRispostaCharset() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.REGISTRAZIONE_MULTIPART, Direzione.RISPOSTA, Enc.CHARSET); }
+	@Test public void fruizionePlainRegistrazioneMultipartRispostaCharsetParam() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.REGISTRAZIONE_MULTIPART, Direzione.RISPOSTA, Enc.CHARSET_PARAM); }
+	@Test public void fruizionePlainRegistrazioneMultipartRispostaUnknown() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.REGISTRAZIONE_MULTIPART, Direzione.RISPOSTA, Enc.UNKNOWN); }
+	@Test public void fruizionePlainRegistrazioneMultipartRispostaMultipleHeaders() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.REGISTRAZIONE_MULTIPART, Direzione.RISPOSTA, Enc.MULTIPLE_HEADERS); }
 	/* ---- fruizione PLAIN CACHING_JSON ---- */
 	@Test public void fruizionePlainCachingJsonRichiestaNone() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.CACHING_JSON, Direzione.RICHIESTA, Enc.NONE); }
 	@Test public void fruizionePlainCachingJsonRichiestaIdentity() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.CACHING_JSON, Direzione.RICHIESTA, Enc.IDENTITY); }
@@ -819,6 +1080,10 @@ public class FunzionalitaContentEncodingEngine extends ConfigLoader {
 	@Test public void fruizionePlainCachingJsonRichiestaBr() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.CACHING_JSON, Direzione.RICHIESTA, Enc.BR); }
 	@Test public void fruizionePlainCachingJsonRichiestaDeflateGzip() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.CACHING_JSON, Direzione.RICHIESTA, Enc.DEFLATE_GZIP); }
 	@Test public void fruizionePlainCachingJsonRichiestaGzipInvalid() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.CACHING_JSON, Direzione.RICHIESTA, Enc.GZIP_INVALID); }
+	@Test public void fruizionePlainCachingJsonRichiestaCharset() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.CACHING_JSON, Direzione.RICHIESTA, Enc.CHARSET); }
+	@Test public void fruizionePlainCachingJsonRichiestaCharsetParam() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.CACHING_JSON, Direzione.RICHIESTA, Enc.CHARSET_PARAM); }
+	@Test public void fruizionePlainCachingJsonRichiestaUnknown() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.CACHING_JSON, Direzione.RICHIESTA, Enc.UNKNOWN); }
+	@Test public void fruizionePlainCachingJsonRichiestaMultipleHeaders() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.CACHING_JSON, Direzione.RICHIESTA, Enc.MULTIPLE_HEADERS); }
 	@Test public void fruizionePlainCachingJsonRispostaNone() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.CACHING_JSON, Direzione.RISPOSTA, Enc.NONE); }
 	@Test public void fruizionePlainCachingJsonRispostaIdentity() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.CACHING_JSON, Direzione.RISPOSTA, Enc.IDENTITY); }
 	@Test public void fruizionePlainCachingJsonRispostaGzip() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.CACHING_JSON, Direzione.RISPOSTA, Enc.GZIP); }
@@ -829,6 +1094,10 @@ public class FunzionalitaContentEncodingEngine extends ConfigLoader {
 	@Test public void fruizionePlainCachingJsonRispostaBr() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.CACHING_JSON, Direzione.RISPOSTA, Enc.BR); }
 	@Test public void fruizionePlainCachingJsonRispostaDeflateGzip() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.CACHING_JSON, Direzione.RISPOSTA, Enc.DEFLATE_GZIP); }
 	@Test public void fruizionePlainCachingJsonRispostaGzipInvalid() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.CACHING_JSON, Direzione.RISPOSTA, Enc.GZIP_INVALID); }
+	@Test public void fruizionePlainCachingJsonRispostaCharset() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.CACHING_JSON, Direzione.RISPOSTA, Enc.CHARSET); }
+	@Test public void fruizionePlainCachingJsonRispostaCharsetParam() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.CACHING_JSON, Direzione.RISPOSTA, Enc.CHARSET_PARAM); }
+	@Test public void fruizionePlainCachingJsonRispostaUnknown() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.CACHING_JSON, Direzione.RISPOSTA, Enc.UNKNOWN); }
+	@Test public void fruizionePlainCachingJsonRispostaMultipleHeaders() throws Exception { _test(TipoServizio.FRUIZIONE, Api.PLAIN, Funzionalita.CACHING_JSON, Direzione.RISPOSTA, Enc.MULTIPLE_HEADERS); }
 	/* ---- fruizione PLAIN validazione con contenuto non valido, archivio gzip, dimensione massima ---- */
 	@Test public void fruizionePlainValidazioneJsonNonValidoRichiestaNone() throws Exception { _testValidazioneContenutoNonValido(TipoServizio.FRUIZIONE, Api.PLAIN, Direzione.RICHIESTA, Enc.NONE); }
 	@Test public void fruizionePlainValidazioneGzipFileRichiesta() throws Exception { _testValidazioneGzipFile(TipoServizio.FRUIZIONE, Api.PLAIN, Direzione.RICHIESTA); }
@@ -850,6 +1119,15 @@ public class FunzionalitaContentEncodingEngine extends ConfigLoader {
 	@Test public void fruizioneDecompressValidazioneJsonRichiestaBr() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_JSON, Direzione.RICHIESTA, Enc.BR); }
 	@Test public void fruizioneDecompressValidazioneJsonRichiestaDeflateGzip() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_JSON, Direzione.RICHIESTA, Enc.DEFLATE_GZIP); }
 	@Test public void fruizioneDecompressValidazioneJsonRichiestaGzipInvalid() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_JSON, Direzione.RICHIESTA, Enc.GZIP_INVALID); }
+	@Test public void fruizioneDecompressValidazioneJsonRichiestaCharset() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_JSON, Direzione.RICHIESTA, Enc.CHARSET); }
+	@Test public void fruizioneDecompressValidazioneJsonRichiestaCharsetParam() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_JSON, Direzione.RICHIESTA, Enc.CHARSET_PARAM); }
+	@Test public void fruizioneDecompressValidazioneJsonRichiestaUnknown() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_JSON, Direzione.RICHIESTA, Enc.UNKNOWN); }
+	@Test public void fruizioneDecompressValidazioneJsonRichiestaMultipleHeaders() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_JSON, Direzione.RICHIESTA, Enc.MULTIPLE_HEADERS); }
+	@Test public void fruizioneDecompressValidazioneJsonRichiestaCharsetIso() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_JSON, Direzione.RICHIESTA, Enc.CHARSET_ISO); }
+	@Test public void fruizioneDecompressValidazioneJsonRichiestaCharsetAscii() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_JSON, Direzione.RICHIESTA, Enc.CHARSET_ASCII); }
+	@Test public void fruizioneDecompressValidazioneJsonRichiestaMultipleInvalid() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_JSON, Direzione.RICHIESTA, Enc.MULTIPLE_INVALID); }
+	@Test public void fruizioneDecompressValidazioneJsonRichiestaBrUppercase() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_JSON, Direzione.RICHIESTA, Enc.BR_UPPERCASE); }
+	@Test public void fruizioneDecompressValidazioneJsonRichiestaZstd() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_JSON, Direzione.RICHIESTA, Enc.ZSTD); }
 	@Test public void fruizioneDecompressValidazioneJsonRispostaNone() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_JSON, Direzione.RISPOSTA, Enc.NONE); }
 	@Test public void fruizioneDecompressValidazioneJsonRispostaIdentity() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_JSON, Direzione.RISPOSTA, Enc.IDENTITY); }
 	@Test public void fruizioneDecompressValidazioneJsonRispostaGzip() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_JSON, Direzione.RISPOSTA, Enc.GZIP); }
@@ -860,6 +1138,15 @@ public class FunzionalitaContentEncodingEngine extends ConfigLoader {
 	@Test public void fruizioneDecompressValidazioneJsonRispostaBr() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_JSON, Direzione.RISPOSTA, Enc.BR); }
 	@Test public void fruizioneDecompressValidazioneJsonRispostaDeflateGzip() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_JSON, Direzione.RISPOSTA, Enc.DEFLATE_GZIP); }
 	@Test public void fruizioneDecompressValidazioneJsonRispostaGzipInvalid() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_JSON, Direzione.RISPOSTA, Enc.GZIP_INVALID); }
+	@Test public void fruizioneDecompressValidazioneJsonRispostaCharset() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_JSON, Direzione.RISPOSTA, Enc.CHARSET); }
+	@Test public void fruizioneDecompressValidazioneJsonRispostaCharsetParam() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_JSON, Direzione.RISPOSTA, Enc.CHARSET_PARAM); }
+	@Test public void fruizioneDecompressValidazioneJsonRispostaUnknown() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_JSON, Direzione.RISPOSTA, Enc.UNKNOWN); }
+	@Test public void fruizioneDecompressValidazioneJsonRispostaMultipleHeaders() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_JSON, Direzione.RISPOSTA, Enc.MULTIPLE_HEADERS); }
+	@Test public void fruizioneDecompressValidazioneJsonRispostaCharsetIso() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_JSON, Direzione.RISPOSTA, Enc.CHARSET_ISO); }
+	@Test public void fruizioneDecompressValidazioneJsonRispostaCharsetAscii() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_JSON, Direzione.RISPOSTA, Enc.CHARSET_ASCII); }
+	@Test public void fruizioneDecompressValidazioneJsonRispostaMultipleInvalid() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_JSON, Direzione.RISPOSTA, Enc.MULTIPLE_INVALID); }
+	@Test public void fruizioneDecompressValidazioneJsonRispostaBrUppercase() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_JSON, Direzione.RISPOSTA, Enc.BR_UPPERCASE); }
+	@Test public void fruizioneDecompressValidazioneJsonRispostaZstd() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_JSON, Direzione.RISPOSTA, Enc.ZSTD); }
 	/* ---- fruizione DECOMPRESS VALIDAZIONE_WARNING_JSON ---- */
 	@Test public void fruizioneDecompressValidazioneWarningJsonRichiestaNone() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_WARNING_JSON, Direzione.RICHIESTA, Enc.NONE); }
 	@Test public void fruizioneDecompressValidazioneWarningJsonRichiestaIdentity() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_WARNING_JSON, Direzione.RICHIESTA, Enc.IDENTITY); }
@@ -871,6 +1158,10 @@ public class FunzionalitaContentEncodingEngine extends ConfigLoader {
 	@Test public void fruizioneDecompressValidazioneWarningJsonRichiestaBr() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_WARNING_JSON, Direzione.RICHIESTA, Enc.BR); }
 	@Test public void fruizioneDecompressValidazioneWarningJsonRichiestaDeflateGzip() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_WARNING_JSON, Direzione.RICHIESTA, Enc.DEFLATE_GZIP); }
 	@Test public void fruizioneDecompressValidazioneWarningJsonRichiestaGzipInvalid() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_WARNING_JSON, Direzione.RICHIESTA, Enc.GZIP_INVALID); }
+	@Test public void fruizioneDecompressValidazioneWarningJsonRichiestaCharset() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_WARNING_JSON, Direzione.RICHIESTA, Enc.CHARSET); }
+	@Test public void fruizioneDecompressValidazioneWarningJsonRichiestaCharsetParam() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_WARNING_JSON, Direzione.RICHIESTA, Enc.CHARSET_PARAM); }
+	@Test public void fruizioneDecompressValidazioneWarningJsonRichiestaUnknown() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_WARNING_JSON, Direzione.RICHIESTA, Enc.UNKNOWN); }
+	@Test public void fruizioneDecompressValidazioneWarningJsonRichiestaMultipleHeaders() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_WARNING_JSON, Direzione.RICHIESTA, Enc.MULTIPLE_HEADERS); }
 	@Test public void fruizioneDecompressValidazioneWarningJsonRispostaNone() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_WARNING_JSON, Direzione.RISPOSTA, Enc.NONE); }
 	@Test public void fruizioneDecompressValidazioneWarningJsonRispostaIdentity() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_WARNING_JSON, Direzione.RISPOSTA, Enc.IDENTITY); }
 	@Test public void fruizioneDecompressValidazioneWarningJsonRispostaGzip() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_WARNING_JSON, Direzione.RISPOSTA, Enc.GZIP); }
@@ -881,6 +1172,10 @@ public class FunzionalitaContentEncodingEngine extends ConfigLoader {
 	@Test public void fruizioneDecompressValidazioneWarningJsonRispostaBr() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_WARNING_JSON, Direzione.RISPOSTA, Enc.BR); }
 	@Test public void fruizioneDecompressValidazioneWarningJsonRispostaDeflateGzip() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_WARNING_JSON, Direzione.RISPOSTA, Enc.DEFLATE_GZIP); }
 	@Test public void fruizioneDecompressValidazioneWarningJsonRispostaGzipInvalid() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_WARNING_JSON, Direzione.RISPOSTA, Enc.GZIP_INVALID); }
+	@Test public void fruizioneDecompressValidazioneWarningJsonRispostaCharset() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_WARNING_JSON, Direzione.RISPOSTA, Enc.CHARSET); }
+	@Test public void fruizioneDecompressValidazioneWarningJsonRispostaCharsetParam() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_WARNING_JSON, Direzione.RISPOSTA, Enc.CHARSET_PARAM); }
+	@Test public void fruizioneDecompressValidazioneWarningJsonRispostaUnknown() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_WARNING_JSON, Direzione.RISPOSTA, Enc.UNKNOWN); }
+	@Test public void fruizioneDecompressValidazioneWarningJsonRispostaMultipleHeaders() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_WARNING_JSON, Direzione.RISPOSTA, Enc.MULTIPLE_HEADERS); }
 	/* ---- fruizione DECOMPRESS VALIDAZIONE_XML ---- */
 	@Test public void fruizioneDecompressValidazioneXmlRichiestaNone() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_XML, Direzione.RICHIESTA, Enc.NONE); }
 	@Test public void fruizioneDecompressValidazioneXmlRichiestaIdentity() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_XML, Direzione.RICHIESTA, Enc.IDENTITY); }
@@ -892,6 +1187,10 @@ public class FunzionalitaContentEncodingEngine extends ConfigLoader {
 	@Test public void fruizioneDecompressValidazioneXmlRichiestaBr() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_XML, Direzione.RICHIESTA, Enc.BR); }
 	@Test public void fruizioneDecompressValidazioneXmlRichiestaDeflateGzip() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_XML, Direzione.RICHIESTA, Enc.DEFLATE_GZIP); }
 	@Test public void fruizioneDecompressValidazioneXmlRichiestaGzipInvalid() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_XML, Direzione.RICHIESTA, Enc.GZIP_INVALID); }
+	@Test public void fruizioneDecompressValidazioneXmlRichiestaCharset() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_XML, Direzione.RICHIESTA, Enc.CHARSET); }
+	@Test public void fruizioneDecompressValidazioneXmlRichiestaCharsetParam() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_XML, Direzione.RICHIESTA, Enc.CHARSET_PARAM); }
+	@Test public void fruizioneDecompressValidazioneXmlRichiestaUnknown() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_XML, Direzione.RICHIESTA, Enc.UNKNOWN); }
+	@Test public void fruizioneDecompressValidazioneXmlRichiestaMultipleHeaders() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_XML, Direzione.RICHIESTA, Enc.MULTIPLE_HEADERS); }
 	@Test public void fruizioneDecompressValidazioneXmlRispostaNone() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_XML, Direzione.RISPOSTA, Enc.NONE); }
 	@Test public void fruizioneDecompressValidazioneXmlRispostaIdentity() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_XML, Direzione.RISPOSTA, Enc.IDENTITY); }
 	@Test public void fruizioneDecompressValidazioneXmlRispostaGzip() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_XML, Direzione.RISPOSTA, Enc.GZIP); }
@@ -902,6 +1201,10 @@ public class FunzionalitaContentEncodingEngine extends ConfigLoader {
 	@Test public void fruizioneDecompressValidazioneXmlRispostaBr() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_XML, Direzione.RISPOSTA, Enc.BR); }
 	@Test public void fruizioneDecompressValidazioneXmlRispostaDeflateGzip() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_XML, Direzione.RISPOSTA, Enc.DEFLATE_GZIP); }
 	@Test public void fruizioneDecompressValidazioneXmlRispostaGzipInvalid() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_XML, Direzione.RISPOSTA, Enc.GZIP_INVALID); }
+	@Test public void fruizioneDecompressValidazioneXmlRispostaCharset() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_XML, Direzione.RISPOSTA, Enc.CHARSET); }
+	@Test public void fruizioneDecompressValidazioneXmlRispostaCharsetParam() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_XML, Direzione.RISPOSTA, Enc.CHARSET_PARAM); }
+	@Test public void fruizioneDecompressValidazioneXmlRispostaUnknown() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_XML, Direzione.RISPOSTA, Enc.UNKNOWN); }
+	@Test public void fruizioneDecompressValidazioneXmlRispostaMultipleHeaders() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_XML, Direzione.RISPOSTA, Enc.MULTIPLE_HEADERS); }
 	/* ---- fruizione DECOMPRESS VALIDAZIONE_MULTIPART ---- */
 	@Test public void fruizioneDecompressValidazioneMultipartRichiestaNone() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_MULTIPART, Direzione.RICHIESTA, Enc.NONE); }
 	@Test public void fruizioneDecompressValidazioneMultipartRichiestaIdentity() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_MULTIPART, Direzione.RICHIESTA, Enc.IDENTITY); }
@@ -913,6 +1216,10 @@ public class FunzionalitaContentEncodingEngine extends ConfigLoader {
 	@Test public void fruizioneDecompressValidazioneMultipartRichiestaBr() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_MULTIPART, Direzione.RICHIESTA, Enc.BR); }
 	@Test public void fruizioneDecompressValidazioneMultipartRichiestaDeflateGzip() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_MULTIPART, Direzione.RICHIESTA, Enc.DEFLATE_GZIP); }
 	@Test public void fruizioneDecompressValidazioneMultipartRichiestaGzipInvalid() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_MULTIPART, Direzione.RICHIESTA, Enc.GZIP_INVALID); }
+	@Test public void fruizioneDecompressValidazioneMultipartRichiestaCharset() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_MULTIPART, Direzione.RICHIESTA, Enc.CHARSET); }
+	@Test public void fruizioneDecompressValidazioneMultipartRichiestaCharsetParam() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_MULTIPART, Direzione.RICHIESTA, Enc.CHARSET_PARAM); }
+	@Test public void fruizioneDecompressValidazioneMultipartRichiestaUnknown() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_MULTIPART, Direzione.RICHIESTA, Enc.UNKNOWN); }
+	@Test public void fruizioneDecompressValidazioneMultipartRichiestaMultipleHeaders() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_MULTIPART, Direzione.RICHIESTA, Enc.MULTIPLE_HEADERS); }
 	@Test public void fruizioneDecompressValidazioneMultipartRispostaNone() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_MULTIPART, Direzione.RISPOSTA, Enc.NONE); }
 	@Test public void fruizioneDecompressValidazioneMultipartRispostaIdentity() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_MULTIPART, Direzione.RISPOSTA, Enc.IDENTITY); }
 	@Test public void fruizioneDecompressValidazioneMultipartRispostaGzip() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_MULTIPART, Direzione.RISPOSTA, Enc.GZIP); }
@@ -923,6 +1230,10 @@ public class FunzionalitaContentEncodingEngine extends ConfigLoader {
 	@Test public void fruizioneDecompressValidazioneMultipartRispostaBr() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_MULTIPART, Direzione.RISPOSTA, Enc.BR); }
 	@Test public void fruizioneDecompressValidazioneMultipartRispostaDeflateGzip() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_MULTIPART, Direzione.RISPOSTA, Enc.DEFLATE_GZIP); }
 	@Test public void fruizioneDecompressValidazioneMultipartRispostaGzipInvalid() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_MULTIPART, Direzione.RISPOSTA, Enc.GZIP_INVALID); }
+	@Test public void fruizioneDecompressValidazioneMultipartRispostaCharset() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_MULTIPART, Direzione.RISPOSTA, Enc.CHARSET); }
+	@Test public void fruizioneDecompressValidazioneMultipartRispostaCharsetParam() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_MULTIPART, Direzione.RISPOSTA, Enc.CHARSET_PARAM); }
+	@Test public void fruizioneDecompressValidazioneMultipartRispostaUnknown() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_MULTIPART, Direzione.RISPOSTA, Enc.UNKNOWN); }
+	@Test public void fruizioneDecompressValidazioneMultipartRispostaMultipleHeaders() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_MULTIPART, Direzione.RISPOSTA, Enc.MULTIPLE_HEADERS); }
 	/* ---- fruizione DECOMPRESS VALIDAZIONE_BINARY ---- */
 	@Test public void fruizioneDecompressValidazioneBinaryRichiestaNone() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_BINARY, Direzione.RICHIESTA, Enc.NONE); }
 	@Test public void fruizioneDecompressValidazioneBinaryRichiestaIdentity() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_BINARY, Direzione.RICHIESTA, Enc.IDENTITY); }
@@ -934,6 +1245,10 @@ public class FunzionalitaContentEncodingEngine extends ConfigLoader {
 	@Test public void fruizioneDecompressValidazioneBinaryRichiestaBr() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_BINARY, Direzione.RICHIESTA, Enc.BR); }
 	@Test public void fruizioneDecompressValidazioneBinaryRichiestaDeflateGzip() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_BINARY, Direzione.RICHIESTA, Enc.DEFLATE_GZIP); }
 	@Test public void fruizioneDecompressValidazioneBinaryRichiestaGzipInvalid() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_BINARY, Direzione.RICHIESTA, Enc.GZIP_INVALID); }
+	@Test public void fruizioneDecompressValidazioneBinaryRichiestaCharset() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_BINARY, Direzione.RICHIESTA, Enc.CHARSET); }
+	@Test public void fruizioneDecompressValidazioneBinaryRichiestaCharsetParam() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_BINARY, Direzione.RICHIESTA, Enc.CHARSET_PARAM); }
+	@Test public void fruizioneDecompressValidazioneBinaryRichiestaUnknown() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_BINARY, Direzione.RICHIESTA, Enc.UNKNOWN); }
+	@Test public void fruizioneDecompressValidazioneBinaryRichiestaMultipleHeaders() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_BINARY, Direzione.RICHIESTA, Enc.MULTIPLE_HEADERS); }
 	@Test public void fruizioneDecompressValidazioneBinaryRispostaNone() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_BINARY, Direzione.RISPOSTA, Enc.NONE); }
 	@Test public void fruizioneDecompressValidazioneBinaryRispostaIdentity() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_BINARY, Direzione.RISPOSTA, Enc.IDENTITY); }
 	@Test public void fruizioneDecompressValidazioneBinaryRispostaGzip() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_BINARY, Direzione.RISPOSTA, Enc.GZIP); }
@@ -944,6 +1259,10 @@ public class FunzionalitaContentEncodingEngine extends ConfigLoader {
 	@Test public void fruizioneDecompressValidazioneBinaryRispostaBr() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_BINARY, Direzione.RISPOSTA, Enc.BR); }
 	@Test public void fruizioneDecompressValidazioneBinaryRispostaDeflateGzip() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_BINARY, Direzione.RISPOSTA, Enc.DEFLATE_GZIP); }
 	@Test public void fruizioneDecompressValidazioneBinaryRispostaGzipInvalid() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_BINARY, Direzione.RISPOSTA, Enc.GZIP_INVALID); }
+	@Test public void fruizioneDecompressValidazioneBinaryRispostaCharset() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_BINARY, Direzione.RISPOSTA, Enc.CHARSET); }
+	@Test public void fruizioneDecompressValidazioneBinaryRispostaCharsetParam() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_BINARY, Direzione.RISPOSTA, Enc.CHARSET_PARAM); }
+	@Test public void fruizioneDecompressValidazioneBinaryRispostaUnknown() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_BINARY, Direzione.RISPOSTA, Enc.UNKNOWN); }
+	@Test public void fruizioneDecompressValidazioneBinaryRispostaMultipleHeaders() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.VALIDAZIONE_BINARY, Direzione.RISPOSTA, Enc.MULTIPLE_HEADERS); }
 	/* ---- fruizione DECOMPRESS CORRELAZIONE_JSON ---- */
 	@Test public void fruizioneDecompressCorrelazioneJsonRichiestaNone() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.CORRELAZIONE_JSON, Direzione.RICHIESTA, Enc.NONE); }
 	@Test public void fruizioneDecompressCorrelazioneJsonRichiestaIdentity() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.CORRELAZIONE_JSON, Direzione.RICHIESTA, Enc.IDENTITY); }
@@ -955,6 +1274,10 @@ public class FunzionalitaContentEncodingEngine extends ConfigLoader {
 	@Test public void fruizioneDecompressCorrelazioneJsonRichiestaBr() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.CORRELAZIONE_JSON, Direzione.RICHIESTA, Enc.BR); }
 	@Test public void fruizioneDecompressCorrelazioneJsonRichiestaDeflateGzip() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.CORRELAZIONE_JSON, Direzione.RICHIESTA, Enc.DEFLATE_GZIP); }
 	@Test public void fruizioneDecompressCorrelazioneJsonRichiestaGzipInvalid() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.CORRELAZIONE_JSON, Direzione.RICHIESTA, Enc.GZIP_INVALID); }
+	@Test public void fruizioneDecompressCorrelazioneJsonRichiestaCharset() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.CORRELAZIONE_JSON, Direzione.RICHIESTA, Enc.CHARSET); }
+	@Test public void fruizioneDecompressCorrelazioneJsonRichiestaCharsetParam() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.CORRELAZIONE_JSON, Direzione.RICHIESTA, Enc.CHARSET_PARAM); }
+	@Test public void fruizioneDecompressCorrelazioneJsonRichiestaUnknown() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.CORRELAZIONE_JSON, Direzione.RICHIESTA, Enc.UNKNOWN); }
+	@Test public void fruizioneDecompressCorrelazioneJsonRichiestaMultipleHeaders() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.CORRELAZIONE_JSON, Direzione.RICHIESTA, Enc.MULTIPLE_HEADERS); }
 	@Test public void fruizioneDecompressCorrelazioneJsonRispostaNone() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.CORRELAZIONE_JSON, Direzione.RISPOSTA, Enc.NONE); }
 	@Test public void fruizioneDecompressCorrelazioneJsonRispostaIdentity() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.CORRELAZIONE_JSON, Direzione.RISPOSTA, Enc.IDENTITY); }
 	@Test public void fruizioneDecompressCorrelazioneJsonRispostaGzip() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.CORRELAZIONE_JSON, Direzione.RISPOSTA, Enc.GZIP); }
@@ -965,6 +1288,10 @@ public class FunzionalitaContentEncodingEngine extends ConfigLoader {
 	@Test public void fruizioneDecompressCorrelazioneJsonRispostaBr() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.CORRELAZIONE_JSON, Direzione.RISPOSTA, Enc.BR); }
 	@Test public void fruizioneDecompressCorrelazioneJsonRispostaDeflateGzip() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.CORRELAZIONE_JSON, Direzione.RISPOSTA, Enc.DEFLATE_GZIP); }
 	@Test public void fruizioneDecompressCorrelazioneJsonRispostaGzipInvalid() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.CORRELAZIONE_JSON, Direzione.RISPOSTA, Enc.GZIP_INVALID); }
+	@Test public void fruizioneDecompressCorrelazioneJsonRispostaCharset() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.CORRELAZIONE_JSON, Direzione.RISPOSTA, Enc.CHARSET); }
+	@Test public void fruizioneDecompressCorrelazioneJsonRispostaCharsetParam() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.CORRELAZIONE_JSON, Direzione.RISPOSTA, Enc.CHARSET_PARAM); }
+	@Test public void fruizioneDecompressCorrelazioneJsonRispostaUnknown() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.CORRELAZIONE_JSON, Direzione.RISPOSTA, Enc.UNKNOWN); }
+	@Test public void fruizioneDecompressCorrelazioneJsonRispostaMultipleHeaders() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.CORRELAZIONE_JSON, Direzione.RISPOSTA, Enc.MULTIPLE_HEADERS); }
 	/* ---- fruizione DECOMPRESS TRASFORMAZIONE_RICHIESTA_JSON ---- */
 	@Test public void fruizioneDecompressTrasformazioneRichiestaJsonRichiestaNone() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.TRASFORMAZIONE_RICHIESTA_JSON, Direzione.RICHIESTA, Enc.NONE); }
 	@Test public void fruizioneDecompressTrasformazioneRichiestaJsonRichiestaIdentity() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.TRASFORMAZIONE_RICHIESTA_JSON, Direzione.RICHIESTA, Enc.IDENTITY); }
@@ -976,6 +1303,10 @@ public class FunzionalitaContentEncodingEngine extends ConfigLoader {
 	@Test public void fruizioneDecompressTrasformazioneRichiestaJsonRichiestaBr() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.TRASFORMAZIONE_RICHIESTA_JSON, Direzione.RICHIESTA, Enc.BR); }
 	@Test public void fruizioneDecompressTrasformazioneRichiestaJsonRichiestaDeflateGzip() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.TRASFORMAZIONE_RICHIESTA_JSON, Direzione.RICHIESTA, Enc.DEFLATE_GZIP); }
 	@Test public void fruizioneDecompressTrasformazioneRichiestaJsonRichiestaGzipInvalid() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.TRASFORMAZIONE_RICHIESTA_JSON, Direzione.RICHIESTA, Enc.GZIP_INVALID); }
+	@Test public void fruizioneDecompressTrasformazioneRichiestaJsonRichiestaCharset() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.TRASFORMAZIONE_RICHIESTA_JSON, Direzione.RICHIESTA, Enc.CHARSET); }
+	@Test public void fruizioneDecompressTrasformazioneRichiestaJsonRichiestaCharsetParam() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.TRASFORMAZIONE_RICHIESTA_JSON, Direzione.RICHIESTA, Enc.CHARSET_PARAM); }
+	@Test public void fruizioneDecompressTrasformazioneRichiestaJsonRichiestaUnknown() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.TRASFORMAZIONE_RICHIESTA_JSON, Direzione.RICHIESTA, Enc.UNKNOWN); }
+	@Test public void fruizioneDecompressTrasformazioneRichiestaJsonRichiestaMultipleHeaders() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.TRASFORMAZIONE_RICHIESTA_JSON, Direzione.RICHIESTA, Enc.MULTIPLE_HEADERS); }
 	/* ---- fruizione DECOMPRESS TRASFORMAZIONE_RISPOSTA_JSON ---- */
 	@Test public void fruizioneDecompressTrasformazioneRispostaJsonRispostaNone() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.TRASFORMAZIONE_RISPOSTA_JSON, Direzione.RISPOSTA, Enc.NONE); }
 	@Test public void fruizioneDecompressTrasformazioneRispostaJsonRispostaIdentity() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.TRASFORMAZIONE_RISPOSTA_JSON, Direzione.RISPOSTA, Enc.IDENTITY); }
@@ -987,6 +1318,10 @@ public class FunzionalitaContentEncodingEngine extends ConfigLoader {
 	@Test public void fruizioneDecompressTrasformazioneRispostaJsonRispostaBr() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.TRASFORMAZIONE_RISPOSTA_JSON, Direzione.RISPOSTA, Enc.BR); }
 	@Test public void fruizioneDecompressTrasformazioneRispostaJsonRispostaDeflateGzip() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.TRASFORMAZIONE_RISPOSTA_JSON, Direzione.RISPOSTA, Enc.DEFLATE_GZIP); }
 	@Test public void fruizioneDecompressTrasformazioneRispostaJsonRispostaGzipInvalid() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.TRASFORMAZIONE_RISPOSTA_JSON, Direzione.RISPOSTA, Enc.GZIP_INVALID); }
+	@Test public void fruizioneDecompressTrasformazioneRispostaJsonRispostaCharset() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.TRASFORMAZIONE_RISPOSTA_JSON, Direzione.RISPOSTA, Enc.CHARSET); }
+	@Test public void fruizioneDecompressTrasformazioneRispostaJsonRispostaCharsetParam() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.TRASFORMAZIONE_RISPOSTA_JSON, Direzione.RISPOSTA, Enc.CHARSET_PARAM); }
+	@Test public void fruizioneDecompressTrasformazioneRispostaJsonRispostaUnknown() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.TRASFORMAZIONE_RISPOSTA_JSON, Direzione.RISPOSTA, Enc.UNKNOWN); }
+	@Test public void fruizioneDecompressTrasformazioneRispostaJsonRispostaMultipleHeaders() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.TRASFORMAZIONE_RISPOSTA_JSON, Direzione.RISPOSTA, Enc.MULTIPLE_HEADERS); }
 	/* ---- fruizione DECOMPRESS REGISTRAZIONE_JSON ---- */
 	@Test public void fruizioneDecompressRegistrazioneJsonRichiestaNone() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.REGISTRAZIONE_JSON, Direzione.RICHIESTA, Enc.NONE); }
 	@Test public void fruizioneDecompressRegistrazioneJsonRichiestaIdentity() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.REGISTRAZIONE_JSON, Direzione.RICHIESTA, Enc.IDENTITY); }
@@ -998,6 +1333,10 @@ public class FunzionalitaContentEncodingEngine extends ConfigLoader {
 	@Test public void fruizioneDecompressRegistrazioneJsonRichiestaBr() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.REGISTRAZIONE_JSON, Direzione.RICHIESTA, Enc.BR); }
 	@Test public void fruizioneDecompressRegistrazioneJsonRichiestaDeflateGzip() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.REGISTRAZIONE_JSON, Direzione.RICHIESTA, Enc.DEFLATE_GZIP); }
 	@Test public void fruizioneDecompressRegistrazioneJsonRichiestaGzipInvalid() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.REGISTRAZIONE_JSON, Direzione.RICHIESTA, Enc.GZIP_INVALID); }
+	@Test public void fruizioneDecompressRegistrazioneJsonRichiestaCharset() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.REGISTRAZIONE_JSON, Direzione.RICHIESTA, Enc.CHARSET); }
+	@Test public void fruizioneDecompressRegistrazioneJsonRichiestaCharsetParam() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.REGISTRAZIONE_JSON, Direzione.RICHIESTA, Enc.CHARSET_PARAM); }
+	@Test public void fruizioneDecompressRegistrazioneJsonRichiestaUnknown() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.REGISTRAZIONE_JSON, Direzione.RICHIESTA, Enc.UNKNOWN); }
+	@Test public void fruizioneDecompressRegistrazioneJsonRichiestaMultipleHeaders() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.REGISTRAZIONE_JSON, Direzione.RICHIESTA, Enc.MULTIPLE_HEADERS); }
 	@Test public void fruizioneDecompressRegistrazioneJsonRispostaNone() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.REGISTRAZIONE_JSON, Direzione.RISPOSTA, Enc.NONE); }
 	@Test public void fruizioneDecompressRegistrazioneJsonRispostaIdentity() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.REGISTRAZIONE_JSON, Direzione.RISPOSTA, Enc.IDENTITY); }
 	@Test public void fruizioneDecompressRegistrazioneJsonRispostaGzip() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.REGISTRAZIONE_JSON, Direzione.RISPOSTA, Enc.GZIP); }
@@ -1008,6 +1347,10 @@ public class FunzionalitaContentEncodingEngine extends ConfigLoader {
 	@Test public void fruizioneDecompressRegistrazioneJsonRispostaBr() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.REGISTRAZIONE_JSON, Direzione.RISPOSTA, Enc.BR); }
 	@Test public void fruizioneDecompressRegistrazioneJsonRispostaDeflateGzip() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.REGISTRAZIONE_JSON, Direzione.RISPOSTA, Enc.DEFLATE_GZIP); }
 	@Test public void fruizioneDecompressRegistrazioneJsonRispostaGzipInvalid() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.REGISTRAZIONE_JSON, Direzione.RISPOSTA, Enc.GZIP_INVALID); }
+	@Test public void fruizioneDecompressRegistrazioneJsonRispostaCharset() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.REGISTRAZIONE_JSON, Direzione.RISPOSTA, Enc.CHARSET); }
+	@Test public void fruizioneDecompressRegistrazioneJsonRispostaCharsetParam() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.REGISTRAZIONE_JSON, Direzione.RISPOSTA, Enc.CHARSET_PARAM); }
+	@Test public void fruizioneDecompressRegistrazioneJsonRispostaUnknown() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.REGISTRAZIONE_JSON, Direzione.RISPOSTA, Enc.UNKNOWN); }
+	@Test public void fruizioneDecompressRegistrazioneJsonRispostaMultipleHeaders() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.REGISTRAZIONE_JSON, Direzione.RISPOSTA, Enc.MULTIPLE_HEADERS); }
 	/* ---- fruizione DECOMPRESS REGISTRAZIONE_MULTIPART ---- */
 	@Test public void fruizioneDecompressRegistrazioneMultipartRichiestaNone() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.REGISTRAZIONE_MULTIPART, Direzione.RICHIESTA, Enc.NONE); }
 	@Test public void fruizioneDecompressRegistrazioneMultipartRichiestaIdentity() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.REGISTRAZIONE_MULTIPART, Direzione.RICHIESTA, Enc.IDENTITY); }
@@ -1019,6 +1362,10 @@ public class FunzionalitaContentEncodingEngine extends ConfigLoader {
 	@Test public void fruizioneDecompressRegistrazioneMultipartRichiestaBr() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.REGISTRAZIONE_MULTIPART, Direzione.RICHIESTA, Enc.BR); }
 	@Test public void fruizioneDecompressRegistrazioneMultipartRichiestaDeflateGzip() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.REGISTRAZIONE_MULTIPART, Direzione.RICHIESTA, Enc.DEFLATE_GZIP); }
 	@Test public void fruizioneDecompressRegistrazioneMultipartRichiestaGzipInvalid() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.REGISTRAZIONE_MULTIPART, Direzione.RICHIESTA, Enc.GZIP_INVALID); }
+	@Test public void fruizioneDecompressRegistrazioneMultipartRichiestaCharset() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.REGISTRAZIONE_MULTIPART, Direzione.RICHIESTA, Enc.CHARSET); }
+	@Test public void fruizioneDecompressRegistrazioneMultipartRichiestaCharsetParam() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.REGISTRAZIONE_MULTIPART, Direzione.RICHIESTA, Enc.CHARSET_PARAM); }
+	@Test public void fruizioneDecompressRegistrazioneMultipartRichiestaUnknown() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.REGISTRAZIONE_MULTIPART, Direzione.RICHIESTA, Enc.UNKNOWN); }
+	@Test public void fruizioneDecompressRegistrazioneMultipartRichiestaMultipleHeaders() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.REGISTRAZIONE_MULTIPART, Direzione.RICHIESTA, Enc.MULTIPLE_HEADERS); }
 	@Test public void fruizioneDecompressRegistrazioneMultipartRispostaNone() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.REGISTRAZIONE_MULTIPART, Direzione.RISPOSTA, Enc.NONE); }
 	@Test public void fruizioneDecompressRegistrazioneMultipartRispostaIdentity() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.REGISTRAZIONE_MULTIPART, Direzione.RISPOSTA, Enc.IDENTITY); }
 	@Test public void fruizioneDecompressRegistrazioneMultipartRispostaGzip() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.REGISTRAZIONE_MULTIPART, Direzione.RISPOSTA, Enc.GZIP); }
@@ -1029,6 +1376,10 @@ public class FunzionalitaContentEncodingEngine extends ConfigLoader {
 	@Test public void fruizioneDecompressRegistrazioneMultipartRispostaBr() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.REGISTRAZIONE_MULTIPART, Direzione.RISPOSTA, Enc.BR); }
 	@Test public void fruizioneDecompressRegistrazioneMultipartRispostaDeflateGzip() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.REGISTRAZIONE_MULTIPART, Direzione.RISPOSTA, Enc.DEFLATE_GZIP); }
 	@Test public void fruizioneDecompressRegistrazioneMultipartRispostaGzipInvalid() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.REGISTRAZIONE_MULTIPART, Direzione.RISPOSTA, Enc.GZIP_INVALID); }
+	@Test public void fruizioneDecompressRegistrazioneMultipartRispostaCharset() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.REGISTRAZIONE_MULTIPART, Direzione.RISPOSTA, Enc.CHARSET); }
+	@Test public void fruizioneDecompressRegistrazioneMultipartRispostaCharsetParam() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.REGISTRAZIONE_MULTIPART, Direzione.RISPOSTA, Enc.CHARSET_PARAM); }
+	@Test public void fruizioneDecompressRegistrazioneMultipartRispostaUnknown() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.REGISTRAZIONE_MULTIPART, Direzione.RISPOSTA, Enc.UNKNOWN); }
+	@Test public void fruizioneDecompressRegistrazioneMultipartRispostaMultipleHeaders() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.REGISTRAZIONE_MULTIPART, Direzione.RISPOSTA, Enc.MULTIPLE_HEADERS); }
 	/* ---- fruizione DECOMPRESS CACHING_JSON ---- */
 	@Test public void fruizioneDecompressCachingJsonRichiestaNone() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.CACHING_JSON, Direzione.RICHIESTA, Enc.NONE); }
 	@Test public void fruizioneDecompressCachingJsonRichiestaIdentity() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.CACHING_JSON, Direzione.RICHIESTA, Enc.IDENTITY); }
@@ -1040,6 +1391,10 @@ public class FunzionalitaContentEncodingEngine extends ConfigLoader {
 	@Test public void fruizioneDecompressCachingJsonRichiestaBr() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.CACHING_JSON, Direzione.RICHIESTA, Enc.BR); }
 	@Test public void fruizioneDecompressCachingJsonRichiestaDeflateGzip() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.CACHING_JSON, Direzione.RICHIESTA, Enc.DEFLATE_GZIP); }
 	@Test public void fruizioneDecompressCachingJsonRichiestaGzipInvalid() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.CACHING_JSON, Direzione.RICHIESTA, Enc.GZIP_INVALID); }
+	@Test public void fruizioneDecompressCachingJsonRichiestaCharset() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.CACHING_JSON, Direzione.RICHIESTA, Enc.CHARSET); }
+	@Test public void fruizioneDecompressCachingJsonRichiestaCharsetParam() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.CACHING_JSON, Direzione.RICHIESTA, Enc.CHARSET_PARAM); }
+	@Test public void fruizioneDecompressCachingJsonRichiestaUnknown() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.CACHING_JSON, Direzione.RICHIESTA, Enc.UNKNOWN); }
+	@Test public void fruizioneDecompressCachingJsonRichiestaMultipleHeaders() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.CACHING_JSON, Direzione.RICHIESTA, Enc.MULTIPLE_HEADERS); }
 	@Test public void fruizioneDecompressCachingJsonRispostaNone() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.CACHING_JSON, Direzione.RISPOSTA, Enc.NONE); }
 	@Test public void fruizioneDecompressCachingJsonRispostaIdentity() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.CACHING_JSON, Direzione.RISPOSTA, Enc.IDENTITY); }
 	@Test public void fruizioneDecompressCachingJsonRispostaGzip() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.CACHING_JSON, Direzione.RISPOSTA, Enc.GZIP); }
@@ -1050,6 +1405,10 @@ public class FunzionalitaContentEncodingEngine extends ConfigLoader {
 	@Test public void fruizioneDecompressCachingJsonRispostaBr() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.CACHING_JSON, Direzione.RISPOSTA, Enc.BR); }
 	@Test public void fruizioneDecompressCachingJsonRispostaDeflateGzip() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.CACHING_JSON, Direzione.RISPOSTA, Enc.DEFLATE_GZIP); }
 	@Test public void fruizioneDecompressCachingJsonRispostaGzipInvalid() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.CACHING_JSON, Direzione.RISPOSTA, Enc.GZIP_INVALID); }
+	@Test public void fruizioneDecompressCachingJsonRispostaCharset() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.CACHING_JSON, Direzione.RISPOSTA, Enc.CHARSET); }
+	@Test public void fruizioneDecompressCachingJsonRispostaCharsetParam() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.CACHING_JSON, Direzione.RISPOSTA, Enc.CHARSET_PARAM); }
+	@Test public void fruizioneDecompressCachingJsonRispostaUnknown() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.CACHING_JSON, Direzione.RISPOSTA, Enc.UNKNOWN); }
+	@Test public void fruizioneDecompressCachingJsonRispostaMultipleHeaders() throws Exception { _test(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Funzionalita.CACHING_JSON, Direzione.RISPOSTA, Enc.MULTIPLE_HEADERS); }
 	/* ---- fruizione DECOMPRESS validazione con contenuto non valido, archivio gzip, dimensione massima ---- */
 	@Test public void fruizioneDecompressValidazioneJsonNonValidoRichiestaGzip() throws Exception { _testValidazioneContenutoNonValido(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Direzione.RICHIESTA, Enc.GZIP); }
 	@Test public void fruizioneDecompressValidazioneGzipFileRichiesta() throws Exception { _testValidazioneGzipFile(TipoServizio.FRUIZIONE, Api.DECOMPRESS, Direzione.RICHIESTA); }
@@ -1080,10 +1439,10 @@ public class FunzionalitaContentEncodingEngine extends ConfigLoader {
 		byte[] onWire = null;
 		if (Direzione.RICHIESTA.equals(direzione)) {
 			onWire = encodeForRequest(plain, enc);
-			response = invoke(tipo, api, f, onWire, requestDeclaredEncoding(enc), rispostaBackendRichiesta(f, id), Enc.NONE);
+			response = invoke(tipo, api, f, onWire, enc, rispostaBackendRichiesta(f, id), Enc.NONE);
 		}
 		else {
-			response = invoke(tipo, api, f, richiestaInChiaro(f, id), "", plain, enc);
+			response = invoke(tipo, api, f, richiestaInChiaro(f, id), Enc.NONE, plain, enc);
 		}
 		String idTransazione = idTransazione(response, label);
 
@@ -1092,6 +1451,7 @@ public class FunzionalitaContentEncodingEngine extends ConfigLoader {
 			verifyOk(response, label);
 			verifyDestinatario(response, direzione, f, plain, onWire, enc, id, true, label);
 			verifyFunzionalita(idTransazione, f, direzione, id, label);
+			ContentEncodingTestUtils.verifyNessunDiagnosticoContentEncodingNonGestibile(idTransazione);
 			if (Funzionalita.CACHING_JSON.equals(f)) {
 				verifyCacheHit(tipo, api, f, direzione, onWire, plain, enc, id, response, label);
 			}
@@ -1106,6 +1466,7 @@ public class FunzionalitaContentEncodingEngine extends ConfigLoader {
 				DBVerifier.existsDiagnostico(idTransazione, DIAG_DECOMPRESSED);
 				verifyDestinatario(response, direzione, f, plain, onWire, enc, id, false, label);
 				verifyFunzionalita(idTransazione, f, direzione, id, label);
+				ContentEncodingTestUtils.verifyNessunDiagnosticoContentEncodingNonGestibile(idTransazione);
 				if (Funzionalita.CACHING_JSON.equals(f)) {
 					verifyCacheHit(tipo, api, f, direzione, onWire, plain, enc, id, response, label);
 				}
@@ -1113,9 +1474,7 @@ public class FunzionalitaContentEncodingEngine extends ConfigLoader {
 			else {
 				/* encoding non supportato o byte non decomprimibili: errore della decompressione (comportamento esistente) */
 				assertFalse(label + " atteso errore, ricevuto 200", response.getResultHTTPOperation() == 200);
-				if (ContentEncodingTestUtils.Kind.UNSUPPORTED.equals(enc.kind)) {
-					DBVerifier.existsDiagnostico(idTransazione, DIAG_UNSUPPORTED);
-				}
+				ContentEncodingTestUtils.verifyDiagnosticoDecompressioneNonApplicabile(idTransazione, enc, tipo, Direzione.RICHIESTA.equals(direzione));
 			}
 			return;
 		}
@@ -1124,17 +1483,17 @@ public class FunzionalitaContentEncodingEngine extends ConfigLoader {
 		switch (f.accesso) {
 		case INTERPRETAZIONE:
 			assertFalse(label + " atteso errore esplicito, ricevuto 200", response.getResultHTTPOperation() == 200);
-			verifyDiagnosticoContenutoCompresso(idTransazione, ce);
+			verifyDiagnosticoContenutoNonAccessibile(idTransazione, enc, ce);
 			break;
 		case INTERPRETAZIONE_WARNING:
 			/* validazione warning-only non superata: la transazione prosegue con esito 'OK con anomalie' */
 			verifyOk(response, EsitoTransazioneName.OK_PRESENZA_ANOMALIE, label);
-			verifyDiagnosticoContenutoCompresso(idTransazione, ce);
+			verifyDiagnosticoContenutoNonAccessibile(idTransazione, enc, ce);
 			verifyDestinatario(response, direzione, f, plain, onWire, enc, id, true, label);
 			break;
 		case BINARIO:
 			verifyOk(response, label);
-			DBVerifier.notExistsDiagnostico(idTransazione, ContentEncodingTestUtils.DIAG_CONTENUTO_COMPRESSO_PREFIX);
+			ContentEncodingTestUtils.verifyNessunDiagnosticoContentEncodingNonGestibile(idTransazione);
 			verifyDestinatario(response, direzione, f, plain, onWire, enc, id, true, label);
 			if (Funzionalita.CACHING_JSON.equals(f)) {
 				verifyCacheHit(tipo, api, f, direzione, onWire, plain, enc, id, response, label);
@@ -1144,6 +1503,9 @@ public class FunzionalitaContentEncodingEngine extends ConfigLoader {
 			verifyOk(response, label);
 			verifyDestinatario(response, direzione, f, plain, onWire, enc, id, true, label);
 			DBVerifier.existsDiagnostico(idTransazione, DIAG_REGISTRAZIONE_SENZA_INTERPRETAZIONE);
+			/* codice e severità; con una codifica non gestita dalla decompressione non viene suggerito di abilitarla */
+			ContentEncodingTestUtils.verifyDiagnosticoRegistrazione(idTransazione, enc, ce);
+			DBVerifier.notExistsDiagnostico(idTransazione, ContentEncodingTestUtils.DIAG_CONTENUTO_NON_ACCESSIBILE);
 			DBVerifier.existsDumpMessaggio(idTransazione, Direzione.RICHIESTA.equals(direzione) ? "RichiestaIngresso" : "RispostaIngresso");
 			break;
 		}
@@ -1156,11 +1518,11 @@ public class FunzionalitaContentEncodingEngine extends ConfigLoader {
 		String label = "[" + tipo + "/" + api + "/validazioneJson-nonValido/" + direzione + "/" + enc + "]";
 		HttpResponse response;
 		if (Direzione.RICHIESTA.equals(direzione)) {
-			response = invoke(tipo, api, Funzionalita.VALIDAZIONE_JSON, encodeForRequest(nonValido, enc), requestDeclaredEncoding(enc),
+			response = invoke(tipo, api, Funzionalita.VALIDAZIONE_JSON, encodeForRequest(nonValido, enc), enc,
 					rispostaBackendRichiesta(Funzionalita.VALIDAZIONE_JSON, id), Enc.NONE);
 		}
 		else {
-			response = invoke(tipo, api, Funzionalita.VALIDAZIONE_JSON, richiestaInChiaro(Funzionalita.VALIDAZIONE_JSON, id), "", nonValido, enc);
+			response = invoke(tipo, api, Funzionalita.VALIDAZIONE_JSON, richiestaInChiaro(Funzionalita.VALIDAZIONE_JSON, id), Enc.NONE, nonValido, enc);
 		}
 		String idTransazione = idTransazione(response, label);
 		assertFalse(label + " attesa violazione della validazione, ricevuto 200", response.getResultHTTPOperation() == 200);
@@ -1206,7 +1568,7 @@ public class FunzionalitaContentEncodingEngine extends ConfigLoader {
 		if (Direzione.RICHIESTA.equals(direzione)) {
 			onWire = encodeForRequest(plain, enc);
 			assertTrue(label + " il contenuto compresso di test deve stare sotto la soglia", enc.isPlain() || onWire.length < SOGLIA_DIMENSIONE_KB * 1024);
-			response = invokeRisorsa(tipo, api, "dimensioneJson", "application/json", onWire, requestDeclaredEncoding(enc),
+			response = invokeRisorsa(tipo, api, "dimensioneJson", "application/json", onWire, enc,
 					"{\"id\":\"ok\"}".getBytes(StandardCharsets.UTF_8), Enc.NONE);
 		}
 		else {
@@ -1317,10 +1679,10 @@ public class FunzionalitaContentEncodingEngine extends ConfigLoader {
 			String id, HttpResponse prima, String label) throws Exception {
 		HttpResponse seconda;
 		if (Direzione.RICHIESTA.equals(direzione)) {
-			seconda = invoke(tipo, api, f, onWire, requestDeclaredEncoding(enc), rispostaBackendRichiesta(f, id), Enc.NONE);
+			seconda = invoke(tipo, api, f, onWire, enc, rispostaBackendRichiesta(f, id), Enc.NONE);
 		}
 		else {
-			seconda = invoke(tipo, api, f, richiestaInChiaro(f, id), "", plain, enc);
+			seconda = invoke(tipo, api, f, richiestaInChiaro(f, id), Enc.NONE, plain, enc);
 		}
 		String l2 = label + "[seconda invocazione]";
 		assertEquals(l2 + " status code", 200, seconda.getResultHTTPOperation());
@@ -1382,26 +1744,21 @@ public class FunzionalitaContentEncodingEngine extends ConfigLoader {
 	/* ===================================== Invocazioni ===================================== */
 	/* ====================================================================================== */
 
-	private HttpResponse invoke(TipoServizio tipo, Api api, Funzionalita f, byte[] requestBody, String requestCE,
+	private HttpResponse invoke(TipoServizio tipo, Api api, Funzionalita f, byte[] requestBody, Enc requestEnc,
 			byte[] replyBody, Enc replyEnc) throws Exception {
-		return invokeRisorsa(tipo, api, f.risorsa, f.contentType, requestBody, requestCE, replyBody, replyEnc);
+		return invokeRisorsa(tipo, api, f.risorsa, f.contentType, requestBody, requestEnc, replyBody, replyEnc);
 	}
 
-	private HttpResponse invokeRisorsa(TipoServizio tipo, Api api, String risorsa, String contentType, byte[] requestBody, String requestCE,
+	private HttpResponse invokeRisorsa(TipoServizio tipo, Api api, String risorsa, String contentType, byte[] requestBody, Enc requestEnc,
 			byte[] replyBody, Enc replyEnc) throws Exception {
 		HttpRequest request = baseRequest(tipo, api, risorsa);
 		request.setContentType(contentType);
 		request.setContent(requestBody);
-		if (requestCE != null && !requestCE.isEmpty()) {
-			request.addHeader(HttpConstants.CONTENT_ENCODING, requestCE);
-		}
+		ContentEncodingTestUtils.addRequestContentEncoding(request, requestEnc);
 		if (replyBody != null) {
 			request.addHeader(ContentEncodingMockServer.HEADER_REPLY_BODY_BASE64, Base64.getEncoder().encodeToString(replyBody));
 		}
-		request.addHeader(ContentEncodingMockServer.HEADER_REPLY_ENCODING, replyEnc.replyEncoding);
-		if (replyEnc.declaredOverride != null) {
-			request.addHeader(ContentEncodingMockServer.HEADER_REPLY_CONTENT_ENCODING, replyEnc.declaredOverride);
-		}
+		ContentEncodingTestUtils.addReplyContentEncoding(request, replyEnc);
 		request.addHeader(ContentEncodingMockServer.HEADER_REPLY_CONTENT_TYPE, contentType);
 		return send(request);
 	}
@@ -1413,10 +1770,7 @@ public class FunzionalitaContentEncodingEngine extends ConfigLoader {
 		request.setContentType(contentType);
 		request.setContent(requestBody);
 		request.addHeader(ContentEncodingMockServer.HEADER_REPLY_BODY_GENERATED_SIZE, String.valueOf(replySize));
-		request.addHeader(ContentEncodingMockServer.HEADER_REPLY_ENCODING, replyEnc.replyEncoding);
-		if (replyEnc.declaredOverride != null) {
-			request.addHeader(ContentEncodingMockServer.HEADER_REPLY_CONTENT_ENCODING, replyEnc.declaredOverride);
-		}
+		ContentEncodingTestUtils.addReplyContentEncoding(request, replyEnc);
 		request.addHeader(ContentEncodingMockServer.HEADER_REPLY_CONTENT_TYPE, contentType);
 		return send(request);
 	}

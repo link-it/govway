@@ -57,6 +57,7 @@ import org.openspcoop2.utils.io.Base64Utilities;
 import org.openspcoop2.utils.resources.Charset;
 import org.openspcoop2.utils.transport.TransportUtils;
 import org.openspcoop2.utils.transport.http.ContentEncodingDecoder;
+import org.openspcoop2.utils.transport.http.ContentEncodingDecoder.ContentEncodingType;
 import org.openspcoop2.utils.transport.http.ContentEncodingWireDigest;
 import org.openspcoop2.utils.transport.http.HttpBodyParameters;
 import org.openspcoop2.utils.transport.http.HttpConstants;
@@ -280,14 +281,11 @@ public abstract class ConnettoreBaseHTTP extends ConnettoreBaseWithResponse {
 				return false;
 			}
 		}
-		if(contentEncoding==null || contentEncoding.trim().isEmpty()) {
+		ContentEncodingType type = ContentEncodingDecoder.classify(contentEncoding);
+		if(ContentEncodingType.NONE.equals(type)) {
 			return false;
 		}
-		String ce = contentEncoding.trim().toLowerCase();
-		if(HttpConstants.CONTENT_ENCODING_VALUE_IDENTITY.equals(ce)) {
-			return false;
-		}
-		if(ContentEncodingDecoder.isSupported(ce)) {
+		if(ContentEncodingType.SUPPORTED.equals(type)) {
 			ContentEncodingWireDigest wireDigest = newResponseWireDigest();
 			try {
 				this.isResponse = ContentEncodingDecoder.decode(this.isResponse, contentEncoding, wireDigest);
@@ -301,9 +299,9 @@ public abstract class ConnettoreBaseHTTP extends ConnettoreBaseWithResponse {
 			this.responseContentEncodingDecoded = true;
 			return true;
 		}
-		// encoding non gestito (br/zstd/compress/non standard): emette diagnostico ed eccezione
+		// encoding non gestito (br/zstd/compress), codifiche multiple o valore non valido: emette diagnostico ed eccezione
 		emitDecompressionUnsupportedDiagnostic(contentEncoding);
-		throw new ConnettoreException("Unsupported Content-Encoding: "+contentEncoding);
+		throw new ConnettoreException(ContentEncodingDecoder.getNotManageableReason(contentEncoding));
 	}
 
 	/**
@@ -369,11 +367,11 @@ public abstract class ConnettoreBaseHTTP extends ConnettoreBaseWithResponse {
 		}
 		try {
 			this.msgDiagnostico.addKeyword(CostantiPdD.KEY_CONTENT_ENCODING, contentEncoding);
-			this.msgDiagnostico.addKeyword(CostantiPdD.KEY_SUPPORTED_ENCODINGS, ContentEncodingDecoder.SUPPORTED_DECOMPRESS_LIST);
-			this.msgDiagnostico.logPersonalizzato("contentEncoding.unsupported");
+			this.msgDiagnostico.addKeyword(CostantiPdD.KEY_SUPPORTED_ENCODINGS, ContentEncodingDecoder.getSupportedDecompressList());
+			this.msgDiagnostico.logPersonalizzato(ContentEncodingUtilities.getDiagnosticoNonGestibile(contentEncoding));
 		} catch(Exception diagEx) {
 			if(this.logger!=null) {
-				this.logger.warn("Emissione diagnostico 'contentEncoding.unsupported' fallita: "+diagEx.getMessage(),diagEx);
+				this.logger.warn("Emissione diagnostico sul Content-Encoding non gestibile fallita: "+diagEx.getMessage(),diagEx);
 			}
 		}
 	}

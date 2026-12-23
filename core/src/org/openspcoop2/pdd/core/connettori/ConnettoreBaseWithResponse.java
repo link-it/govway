@@ -698,7 +698,7 @@ public abstract class ConnettoreBaseWithResponse extends ConnettoreBase {
 		try {
 			String contentType = responseContext.getContentType();
 			if(contentType==null ||
-					MessageContentCompressedException.getCompressedContentEncoding(responseContext.getHeaderFirstValue(HttpConstants.CONTENT_ENCODING))!=null) {
+					MessageContentCompressedException.getCompressedContentEncoding(responseContext.getHeader_compactMultipleValues(HttpConstants.CONTENT_ENCODING))!=null) {
 				return null;
 			}
 			OpenSPCoop2MessageSoapStreamReader reader = new OpenSPCoop2MessageSoapStreamReader(OpenSPCoop2MessageFactory.getDefaultMessageFactory(), contentType, 

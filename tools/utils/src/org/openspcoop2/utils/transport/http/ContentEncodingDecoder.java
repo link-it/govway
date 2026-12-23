@@ -23,11 +23,18 @@ import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.SequenceInputStream;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
+import java.util.Locale;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.zip.GZIPInputStream;
 import java.util.zip.Inflater;
 import java.util.zip.InflaterInputStream;
 
 import org.openspcoop2.utils.UtilsException;
+import org.openspcoop2.utils.resources.Charset;
 
 /**
  * Utility centralizzata per la gestione dell'header HTTP 'Content-Encoding' lato decompressione
@@ -68,36 +75,221 @@ public class ContentEncodingDecoder {
 	}
 
 	/**
-	 * Lista (CSV human-readable) degli encoding gestiti dalla decompressione automatica.
-	 * Usata nei diagnostici e nei messaggi di errore per dichiarare al chiamante quali encoding
-	 * GovWay sa gestire quando rifiuta un Content-Encoding non supportato. Single source of
-	 * truth: per aggiungere il supporto a br/zstd/compress basta aggiornare questa costante
-	 * (oltre a implementare il decoder corrispondente in {@link #decode(InputStream, String)}).
+	 * Classificazione del valore dell'header 'Content-Encoding'.
 	 */
-	public static final String SUPPORTED_DECOMPRESS_LIST =
-			HttpConstants.CONTENT_ENCODING_VALUE_GZIP + ", " +
-			HttpConstants.CONTENT_ENCODING_VALUE_X_GZIP + ", " +
-			HttpConstants.CONTENT_ENCODING_VALUE_DEFLATE;
+	public enum ContentEncodingType {
+		/** header assente, vuoto o 'identity': nessuna codifica */
+		NONE,
+		/** codifica gestita dalla decompressione automatica */
+		SUPPORTED,
+		/** codifica nota ma non gestita dalla decompressione automatica (es. br, zstd) */
+		UNSUPPORTED,
+		/** più codifiche (separate da virgola o su più righe dell'header): non supportate */
+		MULTIPLE,
+		/** valore che indica un set di caratteri (es. 'UTF-8'), da indicare invece nel parametro 'charset' del Content-Type */
+		CHARSET,
+		/** valore che non corrisponde ad alcuna codifica nota */
+		INVALID
+	}
+
+	/** Codifiche per cui è implementata la decompressione (vedi {@link #decode(InputStream, String)}). */
+	public static final List<String> DECOMPRESS_IMPLEMENTED_ENCODINGS = Collections.unmodifiableList(Arrays.asList(
+			HttpConstants.CONTENT_ENCODING_VALUE_GZIP,
+			HttpConstants.CONTENT_ENCODING_VALUE_X_GZIP,
+			HttpConstants.CONTENT_ENCODING_VALUE_DEFLATE));
+
+	/** Codifiche note di default: registro IANA 'HTTP Content Coding Registry' (escluso 'identity'). */
+	public static final List<String> DEFAULT_KNOWN_ENCODINGS = Collections.unmodifiableList(Arrays.asList(
+			HttpConstants.CONTENT_ENCODING_VALUE_GZIP,
+			HttpConstants.CONTENT_ENCODING_VALUE_X_GZIP,
+			HttpConstants.CONTENT_ENCODING_VALUE_DEFLATE,
+			HttpConstants.CONTENT_ENCODING_VALUE_COMPRESS,
+			HttpConstants.CONTENT_ENCODING_VALUE_X_COMPRESS,
+			HttpConstants.CONTENT_ENCODING_VALUE_BROTLI,
+			HttpConstants.CONTENT_ENCODING_VALUE_ZSTD,
+			HttpConstants.CONTENT_ENCODING_VALUE_AES128GCM,
+			HttpConstants.CONTENT_ENCODING_VALUE_EXI,
+			HttpConstants.CONTENT_ENCODING_VALUE_PACK200_GZIP,
+			HttpConstants.CONTENT_ENCODING_VALUE_DCB,
+			HttpConstants.CONTENT_ENCODING_VALUE_DCZ));
+
+	private static final String PREFIX_CHARSET = "charset=";
+	private static final String CONTENT_ENCODING_PREFIX = "Content-Encoding '";
+	private static final String INVALID_VALUE_PREFIX = "Invalid Content-Encoding value '";
+
+	private static final AtomicReference<List<String>> KNOWN_ENCODINGS = new AtomicReference<>(DEFAULT_KNOWN_ENCODINGS);
+	private static final AtomicReference<List<String>> SUPPORTED_ENCODINGS = new AtomicReference<>(DECOMPRESS_IMPLEMENTED_ENCODINGS);
+
+	/**
+	 * Imposta le codifiche note e quelle gestite dalla decompressione automatica (es. all'avvio di GovWay).
+	 * Il confronto con i valori dell'header non distingue maiuscole e minuscole.
+	 *
+	 * @param known codifiche note; una codifica non presente viene considerata un valore non valido
+	 * @param supported codifiche gestite dalla decompressione automatica: devono essere tra quelle note e tra quelle implementate
+	 * @throws UtilsException se gli elenchi non sono coerenti
+	 */
+	public static synchronized void initEncodings(List<String> known, List<String> supported) throws UtilsException {
+		List<String> k = normalize(known);
+		List<String> s = normalize(supported);
+		if(k.isEmpty()) {
+			throw new UtilsException("The list of known Content-Encoding values is empty");
+		}
+		for (String encoding : s) {
+			if(!DECOMPRESS_IMPLEMENTED_ENCODINGS.contains(encoding)) {
+				throw new UtilsException(CONTENT_ENCODING_PREFIX+encoding+"' cannot be decompressed (implemented: "+String.join(", ", DECOMPRESS_IMPLEMENTED_ENCODINGS)+")");
+			}
+			if(!k.contains(encoding)) {
+				throw new UtilsException(CONTENT_ENCODING_PREFIX+encoding+"' supported by decompression is not among the known ones ("+String.join(", ", k)+")");
+			}
+		}
+		KNOWN_ENCODINGS.set(Collections.unmodifiableList(k));
+		SUPPORTED_ENCODINGS.set(Collections.unmodifiableList(s));
+	}
+	private static List<String> normalize(List<String> list) {
+		List<String> l = new ArrayList<>();
+		if(list!=null) {
+			for (String v : list) {
+				String n = v==null ? "" : v.trim().toLowerCase(Locale.ROOT);
+				if(!n.isEmpty() && !HttpConstants.CONTENT_ENCODING_VALUE_IDENTITY.equals(n) && !l.contains(n)) {
+					l.add(n);
+				}
+			}
+		}
+		return l;
+	}
+
+	/**
+	 * @return codifiche note
+	 */
+	public static List<String> getKnownEncodings() {
+		return KNOWN_ENCODINGS.get();
+	}
+	/**
+	 * @return codifiche gestite dalla decompressione automatica
+	 */
+	public static List<String> getSupportedEncodings() {
+		return SUPPORTED_ENCODINGS.get();
+	}
+
+	/**
+	 * Lista (CSV human-readable) degli encoding gestiti dalla decompressione automatica, usata nei diagnostici
+	 * e nei messaggi di errore per dichiarare quali encoding GovWay sa gestire quando ne rifiuta uno.
+	 *
+	 * @return elenco delle codifiche gestite
+	 */
+	public static String getSupportedDecompressList() {
+		return String.join(", ", SUPPORTED_ENCODINGS.get());
+	}
+
+	/**
+	 * Unisce i valori di un header presente su più righe, come previsto da RFC 9110 (sezione 5.3).
+	 *
+	 * @param values valori dell'header
+	 * @return valori separati da virgola, null se assenti
+	 */
+	public static String toHeaderValue(List<String> values) {
+		if(values==null || values.isEmpty()) {
+			return null;
+		}
+		List<String> l = new ArrayList<>();
+		for (String v : values) {
+			if(v!=null) {
+				l.add(v);
+			}
+		}
+		return l.isEmpty() ? null : String.join(",", l);
+	}
+
+	/**
+	 * Classifica il valore dell'header 'Content-Encoding' (righe multiple già unite da virgola).
+	 *
+	 * @param contentEncoding valore dell'header
+	 * @return tipo di valore
+	 */
+	public static ContentEncodingType classify(String contentEncoding) {
+		if(contentEncoding==null) {
+			return ContentEncodingType.NONE;
+		}
+		String value = null;
+		int count = 0;
+		for (String token : contentEncoding.split(",")) {
+			if(!token.isBlank()) {
+				count++;
+				value = token.trim();
+			}
+		}
+		if(count==0) {
+			return ContentEncodingType.NONE;
+		}
+		if(count>1) {
+			return ContentEncodingType.MULTIPLE;
+		}
+		String ce = value.toLowerCase(Locale.ROOT);
+		if(HttpConstants.CONTENT_ENCODING_VALUE_IDENTITY.equals(ce)) {
+			return ContentEncodingType.NONE;
+		}
+		if(SUPPORTED_ENCODINGS.get().contains(ce)) {
+			return ContentEncodingType.SUPPORTED;
+		}
+		if(KNOWN_ENCODINGS.get().contains(ce)) {
+			return ContentEncodingType.UNSUPPORTED;
+		}
+		if(isCharset(value)) {
+			return ContentEncodingType.CHARSET;
+		}
+		return ContentEncodingType.INVALID;
+	}
+
+	/**
+	 * Verifica se il valore indica un set di caratteri: i parametri (dopo ';') e un eventuale prefisso 'charset=' vengono
+	 * ignorati, il confronto non distingue maiuscole e minuscole e ignora i caratteri '-' e '_' (es. 'utf8', 'ISO_8859_1').
+	 */
+	private static boolean isCharset(String value) {
+		String v = value;
+		int index = v.indexOf(';');
+		if(index>=0) {
+			v = v.substring(0, index);
+		}
+		v = v.trim();
+		if(v.toLowerCase(Locale.ROOT).startsWith(PREFIX_CHARSET)) {
+			v = v.substring(PREFIX_CHARSET.length()).trim();
+		}
+		if(v.length()>1 && v.startsWith("\"") && v.endsWith("\"")) {
+			v = v.substring(1, v.length()-1).trim();
+		}
+		return !v.isEmpty() && Charset.toEnumConstantIgnoreCaseAndSeparators(v)!=null;
+	}
 
 	/**
 	 * Verifica se il valore di Content-Encoding e' gestito dalla decompressione automatica.
 	 * Match case-insensitive. I valori {@code null}, vuoto e {@code identity} sono considerati
-	 * "nessuna decompressione necessaria" e ritornano false (non c'e' nulla da decomprimere).
+	 * "nessuna decompressione necessaria" e ritornano false (non c'e' nulla da decomprimere);
+	 * più codifiche non sono gestite.
 	 *
 	 * @param contentEncoding valore dell'header HTTP 'Content-Encoding'
-	 * @return true se gzip/x-gzip/deflate; false altrimenti
+	 * @return true se la codifica è tra quelle gestite (default: gzip/x-gzip/deflate); false altrimenti
 	 */
 	public static boolean isSupported(String contentEncoding) {
-		if (contentEncoding == null) {
-			return false;
+		return ContentEncodingType.SUPPORTED.equals(classify(contentEncoding));
+	}
+
+	/**
+	 * Motivo, da riportare nei messaggi di errore, per cui un Content-Encoding non è gestibile dalla decompressione automatica.
+	 *
+	 * @param contentEncoding valore dell'header
+	 * @return messaggio di errore
+	 */
+	public static String getNotManageableReason(String contentEncoding) {
+		switch (classify(contentEncoding)) {
+		case MULTIPLE:
+			return "Multiple content codings are not supported (Content-Encoding: "+contentEncoding+")";
+		case CHARSET:
+			return INVALID_VALUE_PREFIX+contentEncoding+"': the character encoding must be specified with the 'charset' parameter of the Content-Type header";
+		case INVALID:
+			return INVALID_VALUE_PREFIX+contentEncoding+"'";
+		default:
+			return "Unsupported Content-Encoding: "+contentEncoding;
 		}
-		String ce = contentEncoding.trim().toLowerCase();
-		if (ce.isEmpty() || HttpConstants.CONTENT_ENCODING_VALUE_IDENTITY.equals(ce)) {
-			return false;
-		}
-		return HttpConstants.CONTENT_ENCODING_VALUE_GZIP.equals(ce)
-				|| HttpConstants.CONTENT_ENCODING_VALUE_X_GZIP.equals(ce)
-				|| HttpConstants.CONTENT_ENCODING_VALUE_DEFLATE.equals(ce);
 	}
 
 	/**
@@ -135,7 +327,8 @@ public class ContentEncodingDecoder {
 		if (in == null || contentEncoding == null) {
 			return in;
 		}
-		String ce = contentEncoding.trim().toLowerCase();
+		// eventuali virgole senza valori (es. 'gzip,') non indicano più codifiche
+		String ce = stripSeparators(contentEncoding.toLowerCase(Locale.ROOT));
 		if (ce.isEmpty() || HttpConstants.CONTENT_ENCODING_VALUE_IDENTITY.equals(ce)) {
 			return in;
 		}
@@ -147,6 +340,21 @@ public class ContentEncodingDecoder {
 			return wrapDeflate(in);
 		}
 		throw new UtilsException("Unsupported Content-Encoding: " + contentEncoding);
+	}
+
+	private static String stripSeparators(String value) {
+		int start = 0;
+		int end = value.length();
+		while (start < end && isSeparator(value.charAt(start))) {
+			start++;
+		}
+		while (end > start && isSeparator(value.charAt(end - 1))) {
+			end--;
+		}
+		return value.substring(start, end);
+	}
+	private static boolean isSeparator(char c) {
+		return c == ',' || Character.isWhitespace(c);
 	}
 
 	/**

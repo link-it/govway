@@ -190,6 +190,7 @@ import org.openspcoop2.utils.resources.FileSystemUtilities;
 import org.openspcoop2.utils.resources.Loader;
 import org.openspcoop2.utils.security.CertificateValidityCheck;
 import org.openspcoop2.utils.sql.ISQLQueryObject;
+import org.openspcoop2.utils.transport.http.ContentEncodingDecoder;
 import org.openspcoop2.utils.transport.http.HttpConstants;
 import org.openspcoop2.utils.transport.http.HttpLibrary;
 import org.openspcoop2.utils.transport.http.HttpRequestConfig;
@@ -940,6 +941,8 @@ public class OpenSPCoop2Properties {
 			this.isContentEncodingDecompressInoltroBuste();
 			this.isContentEncodingDecompressConsegnaContenutiApplicativi();
 			this.getContentEncodingFaultDecompressMaxBytes();
+			this.getContentEncodingKnown();
+			this.getContentEncodingDecompressSupported();
 			this.getMultipartRelatedMissingTypeBehaviorRicezioneContenutiApplicativi();
 			this.getMultipartRelatedMissingTypeBehaviorRicezioneBuste();
 			this.getMultipartRelatedMissingTypeBehaviorInoltroBuste();
@@ -10419,17 +10422,17 @@ public class OpenSPCoop2Properties {
 			long kb = DEFAULT_CONTENT_ENCODING_FAULT_DECOMPRESS_MAX_SIZE_KB;
 			try{
 				String value = this.reader.getValueConvertEnvProperties(pName);
-				if(value!=null && !"".equals(value.trim())){
+				if(value!=null && !value.isBlank()){
 					kb = Long.parseLong(value.trim());
 					if(kb<=0) {
 						throw new CoreException("value must be greater than 0 (KB)");
 					}
 				}
 				else {
-					this.logWarn("Proprieta' di openspcoop '"+pName+"' non impostata, viene utilizzato il default="+DEFAULT_CONTENT_ENCODING_FAULT_DECOMPRESS_MAX_SIZE_KB);
+					this.logWarn(getMessaggioProprietaNonImpostata(pName, DEFAULT_CONTENT_ENCODING_FAULT_DECOMPRESS_MAX_SIZE_KB));
 				}
 			}catch(java.lang.Exception e){
-				this.logError("Proprieta' di openspcoop '"+pName+"' non leggibile, viene utilizzato il default="+DEFAULT_CONTENT_ENCODING_FAULT_DECOMPRESS_MAX_SIZE_KB+", errore:"+e.getMessage(),e);
+				this.logError(getMessaggioProprietaNonImpostata(pName, e, DEFAULT_CONTENT_ENCODING_FAULT_DECOMPRESS_MAX_SIZE_KB),e);
 				kb = DEFAULT_CONTENT_ENCODING_FAULT_DECOMPRESS_MAX_SIZE_KB;
 			}
 			this.contentEncodingFaultDecompressMaxBytes = kb * 1024;
@@ -10437,16 +10440,54 @@ public class OpenSPCoop2Properties {
 		return this.contentEncodingFaultDecompressMaxBytes;
 	}
 
+	private List<String> contentEncodingKnown = null;
+	/**
+	 * @return codifiche (header 'Content-Encoding') riconosciute dal gateway
+	 */
+	public List<String> getContentEncodingKnown(){
+		if(this.contentEncodingKnown==null){
+			this.contentEncodingKnown = readContentEncodingList("org.openspcoop2.pdd.contentEncoding.known", ContentEncodingDecoder.DEFAULT_KNOWN_ENCODINGS);
+		}
+		return this.contentEncodingKnown;
+	}
+
+	private List<String> contentEncodingDecompressSupported = null;
+	/**
+	 * @return codifiche gestite dalla decompressione automatica
+	 */
+	public List<String> getContentEncodingDecompressSupported(){
+		if(this.contentEncodingDecompressSupported==null){
+			this.contentEncodingDecompressSupported = readContentEncodingList("org.openspcoop2.pdd.contentEncoding.decompress.supported", ContentEncodingDecoder.DECOMPRESS_IMPLEMENTED_ENCODINGS);
+		}
+		return this.contentEncodingDecompressSupported;
+	}
+
+	private List<String> readContentEncodingList(String pName, List<String> defaultValue){
+		try{
+			String value = this.reader.getValueConvertEnvProperties(pName);
+			if(value!=null && !value.isBlank()){
+				List<String> l = new ArrayList<>();
+				initSplitValues(l, value.trim(), false);
+				return l;
+			}
+			this.logWarn(getMessaggioProprietaNonImpostata(pName, String.join(",", defaultValue)));
+			return defaultValue;
+		}catch(java.lang.Exception e){
+			this.logError(getMessaggioProprietaNonImpostata(pName, e, String.join(",", defaultValue)),e);
+			return defaultValue;
+		}
+	}
+
 	private boolean readContentEncodingDecompress(String pName){
 		try{
 			String value = this.reader.getValueConvertEnvProperties(pName);
-			if(value!=null && !"".equals(value.trim())){
+			if(value!=null && !value.isBlank()){
 				return Boolean.parseBoolean(value.trim());
 			}
-			this.logWarn("Proprieta' di openspcoop '"+pName+"' non impostata, viene utilizzato il default="+DEFAULT_CONTENT_ENCODING_DECOMPRESS);
+			this.logWarn(getMessaggioProprietaNonImpostata(pName, DEFAULT_CONTENT_ENCODING_DECOMPRESS));
 			return DEFAULT_CONTENT_ENCODING_DECOMPRESS;
 		}catch(java.lang.Exception e){
-			this.logError("Proprieta' di openspcoop '"+pName+"' non leggibile, viene utilizzato il default="+DEFAULT_CONTENT_ENCODING_DECOMPRESS+", errore:"+e.getMessage(),e);
+			this.logError(getMessaggioProprietaNonImpostata(pName, e, DEFAULT_CONTENT_ENCODING_DECOMPRESS),e);
 			return DEFAULT_CONTENT_ENCODING_DECOMPRESS;
 		}
 	}

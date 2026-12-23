@@ -43,6 +43,7 @@ import org.openspcoop2.message.soap.SoapUtils;
 import org.openspcoop2.message.soap.reader.OpenSPCoop2MessageSoapStreamReader;
 import org.openspcoop2.pdd.config.OpenSPCoop2Properties;
 import org.openspcoop2.pdd.core.CostantiPdD;
+import org.openspcoop2.pdd.core.connettori.ContentEncodingUtilities;
 import org.openspcoop2.pdd.core.controllo_traffico.DimensioneMessaggiUtils;
 import org.openspcoop2.pdd.core.controllo_traffico.LimitExceededNotifier;
 import org.openspcoop2.pdd.core.controllo_traffico.SogliaDimensioneMessaggio;
@@ -73,6 +74,7 @@ import org.openspcoop2.utils.transport.Credential;
 import org.openspcoop2.utils.UtilsException;
 import org.openspcoop2.utils.transport.TransportUtils;
 import org.openspcoop2.utils.transport.http.ContentEncodingDecoder;
+import org.openspcoop2.utils.transport.http.ContentEncodingDecoder.ContentEncodingType;
 import org.openspcoop2.utils.transport.http.ContentEncodingWireDigest;
 import org.openspcoop2.utils.transport.http.HttpConstants;
 import org.slf4j.Logger;
@@ -350,17 +352,15 @@ public class HttpServletConnectorInMessage implements ConnectorInMessage {
 		if(!this.decompressRequestContentEncoding || this.is==null) {
 			return;
 		}
-		String contentEncoding = TransportUtils.getHeaderFirstValue(this.req, HttpConstants.CONTENT_ENCODING);
-		if(contentEncoding==null || contentEncoding.trim().isEmpty()) {
+		// tutte le righe dell'header: con più righe (es. 'deflate' e 'gzip') le codifiche sono multiple e non gestibili
+		String contentEncoding = getRequestContentEncoding();
+		ContentEncodingType type = ContentEncodingDecoder.classify(contentEncoding);
+		if(ContentEncodingType.NONE.equals(type)) {
 			return;
 		}
-		String ce = contentEncoding.trim().toLowerCase();
-		if(HttpConstants.CONTENT_ENCODING_VALUE_IDENTITY.equals(ce)) {
-			return;
-		}
-		if(!ContentEncodingDecoder.isSupported(ce)) {
+		if(!ContentEncodingType.SUPPORTED.equals(type)) {
 			emitDecompressionUnsupportedDiagnostic(contentEncoding);
-			throw new IOException("Unsupported Content-Encoding: "+contentEncoding);
+			throw new IOException(ContentEncodingDecoder.getNotManageableReason(contentEncoding));
 		}
 		String contentLengthWire = TransportUtils.getHeaderFirstValue(this.req, HttpConstants.CONTENT_LENGTH);
 		ContentEncodingWireDigest wireDigest = newRequestWireDigest();
@@ -376,6 +376,11 @@ public class HttpServletConnectorInMessage implements ConnectorInMessage {
 		this.requestContentEncodingDecompressionApplied = true;
 		cleanupRequestContentEncodingHeaders();
 		emitDecompressionDecompressedDiagnostic(contentEncoding, contentLengthWire);
+	}
+
+	/** Valore dell'header 'Content-Encoding' della richiesta, con le eventuali righe multiple unite da virgola. */
+	private String getRequestContentEncoding() {
+		return ContentEncodingDecoder.toHeaderValue(TransportUtils.getHeaderValues(this.req, HttpConstants.CONTENT_ENCODING));
 	}
 
 	/**
@@ -446,11 +451,11 @@ public class HttpServletConnectorInMessage implements ConnectorInMessage {
 		}
 		try {
 			this.msgDiagnostico.addKeyword(CostantiPdD.KEY_CONTENT_ENCODING, contentEncoding);
-			this.msgDiagnostico.addKeyword(CostantiPdD.KEY_SUPPORTED_ENCODINGS, ContentEncodingDecoder.SUPPORTED_DECOMPRESS_LIST);
-			this.msgDiagnostico.logPersonalizzato("contentEncoding.unsupported");
+			this.msgDiagnostico.addKeyword(CostantiPdD.KEY_SUPPORTED_ENCODINGS, ContentEncodingDecoder.getSupportedDecompressList());
+			this.msgDiagnostico.logPersonalizzato(ContentEncodingUtilities.getDiagnosticoNonGestibile(contentEncoding));
 		} catch(Exception diagEx) {
 			if(this.log!=null) {
-				this.log.warn("Emissione diagnostico 'contentEncoding.unsupported' fallita: "+diagEx.getMessage(),diagEx);
+				this.log.warn("Emissione diagnostico sul Content-Encoding non gestibile fallita: "+diagEx.getMessage(),diagEx);
 			}
 		}
 	}
@@ -547,7 +552,7 @@ public class HttpServletConnectorInMessage implements ConnectorInMessage {
 				}
 				
 				if(!this.decompressRequestContentEncoding &&
-						MessageContentCompressedException.getCompressedContentEncoding(TransportUtils.getHeaderFirstValue(this.req, HttpConstants.CONTENT_ENCODING))!=null) {
+						MessageContentCompressedException.getCompressedContentEncoding(getRequestContentEncoding())!=null) {
 					// Contenuto compresso senza decompressione: il lettore fallirebbe sui byte compressi perdendo quelli già letti.
 					// Senza lettore lo stream resta integro e la costruzione del messaggio segnala esplicitamente il contenuto compresso.
 					// Se la decompressione viene abilitata successivamente (proprietà dell'API) viene applicata alla lettura del messaggio.

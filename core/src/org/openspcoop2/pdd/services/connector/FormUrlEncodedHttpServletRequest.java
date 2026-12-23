@@ -132,7 +132,8 @@ public class FormUrlEncodedHttpServletRequest extends WrappedHttpServletRequest 
 				 * wrapper viene costruito prima della risoluzione PA/PD, quindi senza accesso
 				 * al flag per-API). Encoding non gestiti propagano UtilsException.
 				 */
-				String contentEncoding = httpServletRequest.getHeader(HttpConstants.CONTENT_ENCODING);
+				// tutte le righe dell'header: codifiche multiple (es. 'deflate' e 'gzip' su due righe) non vengono decompresse
+				String contentEncoding = ContentEncodingDecoder.toHeaderValue(TransportUtils.getHeaderValues(httpServletRequest, HttpConstants.CONTENT_ENCODING));
 				if(ContentEncodingDecoder.isSupported(contentEncoding)) {
 					is = ContentEncodingDecoder.decode(is, contentEncoding);
 				}

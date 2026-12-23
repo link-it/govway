@@ -1,5 +1,17 @@
 2026-12-23  Andrea Poli <apoli@link.it>
 
+	* [GovWayCore]
+	Risolto Bug #1882
+	Un header 'Content-Encoding' con un valore non valido (es. 'UTF-8', un set di caratteri da indicare nel Content-Type), con una codifica
+	non gestita (es. 'br') o con più codifiche veniva segnalato come contenuto compresso, suggerendo di abilitare la decompressione:
+	gli errori e i diagnostici indicano adesso il motivo specifico, e le codifiche riconosciute e quelle decompresse sono configurabili.
+	Inoltre, con l'header su più righe veniva considerata solo la prima e il contenuto veniva decompresso in modo errato
+	(nelle richieste form-urlencoded anche con la decompressione disabilitata, alterando il contenuto inoltrato).
+	Infine, le richieste 'application/x-www-form-urlencoded' ricevute sul canale asincrono (NIO)
+	restavano in attesa del contenuto fino al timeout: vengono adesso elaborate correttamente.
+
+2026-12-23  Andrea Poli <apoli@link.it>
+
 	* [GovWayCore, GovWayConsole, ProtocolloModIPA]
 	Risolto Bug #1879
 	I path dei keystore e dei truststore ModI definiti nell'applicativo o ridefiniti nella fruizione e nell'erogazione (firma e verifica di richiesta e risposta,

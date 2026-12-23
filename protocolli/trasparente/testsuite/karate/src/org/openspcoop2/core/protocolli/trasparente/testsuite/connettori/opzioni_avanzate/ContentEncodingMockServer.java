@@ -111,6 +111,8 @@ public class ContentEncodingMockServer implements Closeable {
 	public static final String HEADER_REPLY_CONTENT_TYPE = "govway-testsuite-reply-content-type";
 	/** Header request: valore da usare per l'header Content-Encoding della response (override). */
 	public static final String HEADER_REPLY_CONTENT_ENCODING = "govway-testsuite-reply-content-encoding";
+	/** Separatore, nel valore di {@link #HEADER_REPLY_CONTENT_ENCODING}, delle righe distinte dell'header Content-Encoding della response. */
+	public static final String REPLY_CONTENT_ENCODING_LINE_SEPARATOR = "|";
 	/** Header request: body (Base64) da restituire al posto dell'echo del body ricevuto. */
 	public static final String HEADER_REPLY_BODY_BASE64 = "govway-testsuite-reply-body-base64";
 	/** Header request: dimensione minima (byte) del body JSON che il mock genera e restituisce (vedi {@link #generateJsonBody(int)}). */
@@ -207,7 +209,8 @@ public class ContentEncodingMockServer implements Closeable {
 
 				/* Estrai header per i metadati di echo. */
 				Headers reqHeaders = exchange.getRequestHeaders();
-				String receivedContentEncoding = firstValue(reqHeaders, "Content-Encoding");
+				/* più righe dell'header Content-Encoding vengono riportate unite da virgola */
+				String receivedContentEncoding = allValues(reqHeaders, "Content-Encoding");
 				String receivedContentLength   = firstValue(reqHeaders, "Content-Length");
 				String receivedAcceptEncoding  = firstValue(reqHeaders, "Accept-Encoding");
 				String replyEncoding           = firstValue(reqHeaders, HEADER_REPLY_ENCODING);
@@ -288,7 +291,17 @@ public class ContentEncodingMockServer implements Closeable {
 					responseContentEncoding = replyContentEncoding;
 				}
 				if (responseContentEncoding != null) {
-					respHeaders.set("Content-Encoding", responseContentEncoding);
+					if (responseContentEncoding.contains(REPLY_CONTENT_ENCODING_LINE_SEPARATOR)) {
+						/* header Content-Encoding su più righe */
+						List<String> lines = Arrays.asList(responseContentEncoding.split(java.util.regex.Pattern.quote(REPLY_CONTENT_ENCODING_LINE_SEPARATOR)));
+						for (String line : lines) {
+							respHeaders.add("Content-Encoding", line);
+						}
+						responseContentEncoding = String.join(",", lines);
+					}
+					else {
+						respHeaders.set("Content-Encoding", responseContentEncoding);
+					}
 				}
 				if (replyContentType != null) {
 					respHeaders.set("Content-Type", replyContentType);
@@ -322,6 +335,11 @@ public class ContentEncodingMockServer implements Closeable {
 	private static String firstValue(Headers headers, String name) {
 		List<String> values = headers.get(name);
 		return (values != null && !values.isEmpty()) ? values.get(0) : null;
+	}
+
+	private static String allValues(Headers headers, String name) {
+		List<String> values = headers.get(name);
+		return (values == null || values.isEmpty()) ? null : String.join(",", values);
 	}
 
 	private static String firstValueOrDefault(Headers headers, String name, String def) {

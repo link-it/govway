@@ -22,7 +22,7 @@ package org.openspcoop2.message.exception;
 
 /**
  * Eccezione sollevata quando la copia decompressa di un contenuto ricevuto compresso (Content-Encoding) non può essere
- * prodotta; il motivo è indicato da {@link Motivo}.
+ * prodotta; il motivo è indicato da {@link Reason}.
  *
  * @author Poli Andrea (apoli@link.it)
  * @author $Author$
@@ -35,42 +35,48 @@ public class MessageContentDecompressionException extends MessageException {
 	 */
 	private static final long serialVersionUID = 1L;
 
-	public enum Motivo {
-		/** encoding diverso da gzip, x-gzip, deflate (es. br, zstd, codifiche multiple) */
+	public enum Reason {
+		/** codifica nota ma non gestita dalla decompressione (es. br, zstd) */
 		UNSUPPORTED_ENCODING,
+		/** più codifiche (separate da virgola o su più righe dell'header) */
+		MULTIPLE_ENCODINGS,
+		/** valore dell'header che non è una codifica nota */
+		INVALID_ENCODING,
+		/** valore dell'header che indica un set di caratteri (da indicare nel parametro 'charset' del Content-Type) */
+		CHARSET_ENCODING,
 		/** byte non validi per l'encoding dichiarato */
 		DECOMPRESSION_FAILED,
 		/** dimensione decompressa superiore alla soglia */
 		THRESHOLD_EXCEEDED
 	}
 
-	private final Motivo motivo;
+	private final Reason reason;
 	private final String contentEncoding;
 	private final long maxBytes;
 
-	public MessageContentDecompressionException(Motivo motivo, String contentEncoding, String msg) {
-		this(motivo, contentEncoding, -1, msg);
+	public MessageContentDecompressionException(Reason reason, String contentEncoding, String msg) {
+		this(reason, contentEncoding, -1, msg);
 	}
-	public MessageContentDecompressionException(Motivo motivo, String contentEncoding, long maxBytes, String msg) {
+	public MessageContentDecompressionException(Reason reason, String contentEncoding, long maxBytes, String msg) {
 		super(msg);
-		this.motivo = motivo;
+		this.reason = reason;
 		this.contentEncoding = contentEncoding;
 		this.maxBytes = maxBytes;
 	}
-	public MessageContentDecompressionException(Motivo motivo, String contentEncoding, String msg, Throwable cause) {
+	public MessageContentDecompressionException(Reason reason, String contentEncoding, String msg, Throwable cause) {
 		super(msg, cause);
-		this.motivo = motivo;
+		this.reason = reason;
 		this.contentEncoding = contentEncoding;
 		this.maxBytes = -1;
 	}
 
-	public Motivo getMotivo() {
-		return this.motivo;
+	public Reason getReason() {
+		return this.reason;
 	}
 	public String getContentEncoding() {
 		return this.contentEncoding;
 	}
-	/** soglia superata (in byte) per il motivo {@link Motivo#THRESHOLD_EXCEEDED}, -1 altrimenti */
+	/** soglia superata (in byte) per il motivo {@link Reason#THRESHOLD_EXCEEDED}, -1 altrimenti */
 	public long getMaxBytes() {
 		return this.maxBytes;
 	}

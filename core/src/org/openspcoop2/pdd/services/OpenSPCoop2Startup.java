@@ -265,6 +265,7 @@ import org.openspcoop2.utils.security.ProviderUtils;
 import org.openspcoop2.utils.semaphore.Semaphore;
 import org.openspcoop2.utils.semaphore.SemaphoreConfiguration;
 import org.openspcoop2.utils.semaphore.SemaphoreMapping;
+import org.openspcoop2.utils.transport.http.ContentEncodingDecoder;
 import org.openspcoop2.utils.transport.http.HttpLibraryConnection;
 import org.openspcoop2.utils.xml.AbstractXMLUtils;
 import org.openspcoop2.utils.xml.XSDSchemaCollection;
@@ -1179,6 +1180,10 @@ public class OpenSPCoop2Startup implements ServletContextListener {
 					HttpLibraryConnection.setDefaultLibrary(propertiesReader.getConnettoriRemoteAccessUtilityLibrary());
 				}
 				OpenSPCoop2Startup.logStartupInfo("HttpLibraryConnection: "+HttpLibraryConnection.getDefaultLibrary());
+				
+				// Content-Encoding: codifiche riconosciute e gestite dalla decompressione automatica
+				ContentEncodingDecoder.initEncodings(propertiesReader.getContentEncodingKnown(), propertiesReader.getContentEncodingDecompressSupported());
+				OpenSPCoop2Startup.logStartupInfo("Content-Encoding known: "+ContentEncodingDecoder.getKnownEncodings()+" (decompress supported: "+ContentEncodingDecoder.getSupportedEncodings()+")");
 				
 				// PipeUnblockedStream
 				if(propertiesReader.getPipedUnblockedStreamClassName()!=null) {

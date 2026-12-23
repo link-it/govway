@@ -983,19 +983,20 @@ public class GestoreErroreConnettore {
 	 * Descrizione, per il diagnostico, del motivo per cui un Problem Details ricevuto compresso non è stato interpretato.
 	 */
 	public static String getMotivoProblemNonInterpretato(MessageContentDecompressionException e) {
-		if(e.getMotivo()==null) {
+		if(e.getReason()==null) {
 			return e.getMessage();
 		}
-		switch (e.getMotivo()) {
-		case UNSUPPORTED_ENCODING:
-			return "encoding non supportato (encoding supportati: "+ContentEncodingDecoder.SUPPORTED_DECOMPRESS_LIST+")";
-		case THRESHOLD_EXCEEDED:
-			return "dimensione decompressa superiore alla soglia di "+(e.getMaxBytes()/1024)+" KB";
-		case DECOMPRESSION_FAILED:
-		default:
-			Throwable cause = e.getCause()!=null ? e.getCause() : e;
-			return "decompressione non riuscita: "+cause.getMessage();
+		return switch (e.getReason()) {
+		case UNSUPPORTED_ENCODING -> "encoding non supportato (encoding supportati: "+ContentEncodingDecoder.getSupportedDecompressList()+")";
+		case MULTIPLE_ENCODINGS -> ContentEncodingUtilities.MOTIVO_CODIFICHE_MULTIPLE;
+		case INVALID_ENCODING -> ContentEncodingUtilities.MOTIVO_VALORE_NON_VALIDO;
+		case CHARSET_ENCODING -> ContentEncodingUtilities.MOTIVO_CHARSET;
+		case THRESHOLD_EXCEEDED -> "dimensione decompressa superiore alla soglia di "+(e.getMaxBytes()/1024)+" KB";
+		case DECOMPRESSION_FAILED -> {
+			Throwable cause = e.getCause()==null ? e : e.getCause();
+			yield "decompressione non riuscita: "+cause.getMessage();
 		}
+		};
 	}
 
 

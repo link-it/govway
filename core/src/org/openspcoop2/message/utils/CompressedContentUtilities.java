@@ -28,7 +28,7 @@ import org.openspcoop2.message.OpenSPCoop2Message;
 import org.openspcoop2.message.OpenSPCoop2RestJsonMessage;
 import org.openspcoop2.message.OpenSPCoop2RestXmlMessage;
 import org.openspcoop2.message.exception.MessageContentDecompressionException;
-import org.openspcoop2.message.exception.MessageContentDecompressionException.Motivo;
+import org.openspcoop2.message.exception.MessageContentDecompressionException.Reason;
 import org.openspcoop2.message.exception.MessageException;
 import org.openspcoop2.message.exception.MessageNotSupportedException;
 import org.openspcoop2.utils.Utilities;
@@ -37,6 +37,7 @@ import org.openspcoop2.utils.rest.problem.JsonDeserializer;
 import org.openspcoop2.utils.rest.problem.ProblemRFC7807;
 import org.openspcoop2.utils.rest.problem.XmlDeserializer;
 import org.openspcoop2.utils.transport.http.ContentEncodingDecoder;
+import org.openspcoop2.utils.transport.http.ContentEncodingDecoder.ContentEncodingType;
 
 /**
  * Accesso ai contenuti ricevuti compressi (Content-Encoding) e non decompressi, per le funzionalità che devono
@@ -53,6 +54,16 @@ public class CompressedContentUtilities {
 
 	/** Valore di soglia che indica l'assenza di un limite sulla dimensione decompressa */
 	public static final long NO_THRESHOLD = -1;
+
+	/** Reason per cui un contenuto con il Content-Encoding indicato non è decomprimibile. */
+	private static Reason toReason(ContentEncodingType type) {
+		return switch (type) {
+		case MULTIPLE -> Reason.MULTIPLE_ENCODINGS;
+		case INVALID -> Reason.INVALID_ENCODING;
+		case CHARSET -> Reason.CHARSET_ENCODING;
+		default -> Reason.UNSUPPORTED_ENCODING;
+		};
+	}
 	
 	/**
 	 * Copia decompressa del contenuto.
@@ -69,9 +80,10 @@ public class CompressedContentUtilities {
 		if(contentEncoding==null) {
 			return bNull;
 		}
-		if(!ContentEncodingDecoder.isSupported(contentEncoding)) {
-			throw new MessageContentDecompressionException(Motivo.UNSUPPORTED_ENCODING, contentEncoding, 
-					"Content-Encoding '"+contentEncoding+"' not supported (supported encodings: "+ContentEncodingDecoder.SUPPORTED_DECOMPRESS_LIST+")");
+		ContentEncodingType type = ContentEncodingDecoder.classify(contentEncoding);
+		if(!ContentEncodingType.SUPPORTED.equals(type)) {
+			throw new MessageContentDecompressionException(toReason(type), contentEncoding, 
+					ContentEncodingDecoder.getNotManageableReason(contentEncoding)+" (supported encodings: "+ContentEncodingDecoder.getSupportedDecompressList()+")");
 		}
 		ByteArrayOutputStream wire = new ByteArrayOutputStream();
 		msg.writeTo(wire, false); // accesso binario: byte così come ricevuti
@@ -84,7 +96,7 @@ public class CompressedContentUtilities {
 				total = total + letti;
 				if(maxBytes>=0 && total>maxBytes) {
 					// interruzione a soglia+1: la copia decompressa non supera mai la soglia (zip bomb)
-					throw new MessageContentDecompressionException(Motivo.THRESHOLD_EXCEEDED, contentEncoding, maxBytes,
+					throw new MessageContentDecompressionException(Reason.THRESHOLD_EXCEEDED, contentEncoding, maxBytes,
 							"Decompressed content (Content-Encoding: "+contentEncoding+") exceeds the threshold of "+maxBytes+" bytes");
 				}
 				decompressed.write(buffer, 0, letti);
@@ -92,7 +104,7 @@ public class CompressedContentUtilities {
 		}catch(MessageContentDecompressionException e) {
 			throw e;
 		}catch(Exception e) {
-			throw new MessageContentDecompressionException(Motivo.DECOMPRESSION_FAILED, contentEncoding, 
+			throw new MessageContentDecompressionException(Reason.DECOMPRESSION_FAILED, contentEncoding, 
 					"Decompression (Content-Encoding: "+contentEncoding+") failed: "+e.getMessage(), e);
 		}
 		return decompressed.toByteArray();

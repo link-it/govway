@@ -29,7 +29,7 @@ import static org.openspcoop2.core.protocolli.trasparente.testsuite.connettori.o
 import static org.openspcoop2.core.protocolli.trasparente.testsuite.connettori.opzioni_avanzate.ContentEncodingTestUtils.verifyBackendRicevutoIdentico;
 import static org.openspcoop2.core.protocolli.trasparente.testsuite.connettori.opzioni_avanzate.ContentEncodingTestUtils.verifyBackendRicevutoInChiaro;
 import static org.openspcoop2.core.protocolli.trasparente.testsuite.connettori.opzioni_avanzate.ContentEncodingTestUtils.verifyBodyIdentico;
-import static org.openspcoop2.core.protocolli.trasparente.testsuite.connettori.opzioni_avanzate.ContentEncodingTestUtils.verifyDiagnosticoContenutoCompresso;
+import static org.openspcoop2.core.protocolli.trasparente.testsuite.connettori.opzioni_avanzate.ContentEncodingTestUtils.verifyDiagnosticoContenutoNonAccessibile;
 import static org.openspcoop2.core.protocolli.trasparente.testsuite.connettori.opzioni_avanzate.ContentEncodingTestUtils.verifyNoContentEncoding;
 
 import java.io.IOException;
@@ -108,7 +108,6 @@ public class SoapContentEncodingEngine extends ConfigLoader {
 	private static final String RES_RESPONSE = "response";
 
 	private static final String DIAG_DECOMPRESSED = "applicata decompressione automatica";
-	private static final String DIAG_UNSUPPORTED = "non gestibile dalla decompressione automatica";
 	private static final String DIAG_RICEVUTO_SOAP_FAULT = "Ricevuto un SOAPFault in seguito all'invio";
 
 	private static final String NS_TEST = "http://govway.org/testsuite/contentEncoding";
@@ -163,6 +162,9 @@ public class SoapContentEncodingEngine extends ConfigLoader {
 	@Test public void erogazioneSoap11NormaleRispostaSenzaDecompressioneBr() throws Exception { _testRispostaSenzaDecompressione(TipoServizio.EROGAZIONE, Versione.SOAP11, Messaggio.NORMALE, Enc.BR); }
 	@Test public void erogazioneSoap11NormaleRispostaSenzaDecompressioneDeflateGzip() throws Exception { _testRispostaSenzaDecompressione(TipoServizio.EROGAZIONE, Versione.SOAP11, Messaggio.NORMALE, Enc.DEFLATE_GZIP); }
 	@Test public void erogazioneSoap11NormaleRispostaSenzaDecompressioneGzipInvalid() throws Exception { _testRispostaSenzaDecompressione(TipoServizio.EROGAZIONE, Versione.SOAP11, Messaggio.NORMALE, Enc.GZIP_INVALID); }
+	@Test public void erogazioneSoap11NormaleRispostaSenzaDecompressioneCharset() throws Exception { _testRispostaSenzaDecompressione(TipoServizio.EROGAZIONE, Versione.SOAP11, Messaggio.NORMALE, Enc.CHARSET); }
+	@Test public void erogazioneSoap11NormaleRispostaSenzaDecompressioneUnknown() throws Exception { _testRispostaSenzaDecompressione(TipoServizio.EROGAZIONE, Versione.SOAP11, Messaggio.NORMALE, Enc.UNKNOWN); }
+	@Test public void erogazioneSoap11NormaleRispostaSenzaDecompressioneMultipleHeaders() throws Exception { _testRispostaSenzaDecompressione(TipoServizio.EROGAZIONE, Versione.SOAP11, Messaggio.NORMALE, Enc.MULTIPLE_HEADERS); }
 	@Test public void erogazioneSoap11NormaleRispostaConDecompressioneNone() throws Exception { _testRispostaConDecompressione(TipoServizio.EROGAZIONE, Versione.SOAP11, Messaggio.NORMALE, Enc.NONE); }
 	@Test public void erogazioneSoap11NormaleRispostaConDecompressioneIdentity() throws Exception { _testRispostaConDecompressione(TipoServizio.EROGAZIONE, Versione.SOAP11, Messaggio.NORMALE, Enc.IDENTITY); }
 	@Test public void erogazioneSoap11NormaleRispostaConDecompressioneGzip() throws Exception { _testRispostaConDecompressione(TipoServizio.EROGAZIONE, Versione.SOAP11, Messaggio.NORMALE, Enc.GZIP); }
@@ -173,6 +175,9 @@ public class SoapContentEncodingEngine extends ConfigLoader {
 	@Test public void erogazioneSoap11NormaleRispostaConDecompressioneBr() throws Exception { _testRispostaConDecompressione(TipoServizio.EROGAZIONE, Versione.SOAP11, Messaggio.NORMALE, Enc.BR); }
 	@Test public void erogazioneSoap11NormaleRispostaConDecompressioneDeflateGzip() throws Exception { _testRispostaConDecompressione(TipoServizio.EROGAZIONE, Versione.SOAP11, Messaggio.NORMALE, Enc.DEFLATE_GZIP); }
 	@Test public void erogazioneSoap11NormaleRispostaConDecompressioneGzipInvalid() throws Exception { _testRispostaConDecompressione(TipoServizio.EROGAZIONE, Versione.SOAP11, Messaggio.NORMALE, Enc.GZIP_INVALID); }
+	@Test public void erogazioneSoap11NormaleRispostaConDecompressioneCharset() throws Exception { _testRispostaConDecompressione(TipoServizio.EROGAZIONE, Versione.SOAP11, Messaggio.NORMALE, Enc.CHARSET); }
+	@Test public void erogazioneSoap11NormaleRispostaConDecompressioneUnknown() throws Exception { _testRispostaConDecompressione(TipoServizio.EROGAZIONE, Versione.SOAP11, Messaggio.NORMALE, Enc.UNKNOWN); }
+	@Test public void erogazioneSoap11NormaleRispostaConDecompressioneMultipleHeaders() throws Exception { _testRispostaConDecompressione(TipoServizio.EROGAZIONE, Versione.SOAP11, Messaggio.NORMALE, Enc.MULTIPLE_HEADERS); }
 	@Test public void erogazioneSoap11NormaleRispostaConDecompressioneApiNone() throws Exception { _testRispostaConDecompressioneApi(TipoServizio.EROGAZIONE, Versione.SOAP11, Messaggio.NORMALE, Enc.NONE); }
 	@Test public void erogazioneSoap11NormaleRispostaConDecompressioneApiIdentity() throws Exception { _testRispostaConDecompressioneApi(TipoServizio.EROGAZIONE, Versione.SOAP11, Messaggio.NORMALE, Enc.IDENTITY); }
 	@Test public void erogazioneSoap11NormaleRispostaConDecompressioneApiGzip() throws Exception { _testRispostaConDecompressioneApi(TipoServizio.EROGAZIONE, Versione.SOAP11, Messaggio.NORMALE, Enc.GZIP); }
@@ -183,6 +188,9 @@ public class SoapContentEncodingEngine extends ConfigLoader {
 	@Test public void erogazioneSoap11NormaleRispostaConDecompressioneApiBr() throws Exception { _testRispostaConDecompressioneApi(TipoServizio.EROGAZIONE, Versione.SOAP11, Messaggio.NORMALE, Enc.BR); }
 	@Test public void erogazioneSoap11NormaleRispostaConDecompressioneApiDeflateGzip() throws Exception { _testRispostaConDecompressioneApi(TipoServizio.EROGAZIONE, Versione.SOAP11, Messaggio.NORMALE, Enc.DEFLATE_GZIP); }
 	@Test public void erogazioneSoap11NormaleRispostaConDecompressioneApiGzipInvalid() throws Exception { _testRispostaConDecompressioneApi(TipoServizio.EROGAZIONE, Versione.SOAP11, Messaggio.NORMALE, Enc.GZIP_INVALID); }
+	@Test public void erogazioneSoap11NormaleRispostaConDecompressioneApiCharset() throws Exception { _testRispostaConDecompressioneApi(TipoServizio.EROGAZIONE, Versione.SOAP11, Messaggio.NORMALE, Enc.CHARSET); }
+	@Test public void erogazioneSoap11NormaleRispostaConDecompressioneApiUnknown() throws Exception { _testRispostaConDecompressioneApi(TipoServizio.EROGAZIONE, Versione.SOAP11, Messaggio.NORMALE, Enc.UNKNOWN); }
+	@Test public void erogazioneSoap11NormaleRispostaConDecompressioneApiMultipleHeaders() throws Exception { _testRispostaConDecompressioneApi(TipoServizio.EROGAZIONE, Versione.SOAP11, Messaggio.NORMALE, Enc.MULTIPLE_HEADERS); }
 	/* ---- erogazione SOAP11 FAULT: risposta ---- */
 	@Test public void erogazioneSoap11FaultRispostaSenzaDecompressioneNone() throws Exception { _testRispostaSenzaDecompressione(TipoServizio.EROGAZIONE, Versione.SOAP11, Messaggio.FAULT, Enc.NONE); }
 	@Test public void erogazioneSoap11FaultRispostaSenzaDecompressioneIdentity() throws Exception { _testRispostaSenzaDecompressione(TipoServizio.EROGAZIONE, Versione.SOAP11, Messaggio.FAULT, Enc.IDENTITY); }
@@ -194,6 +202,9 @@ public class SoapContentEncodingEngine extends ConfigLoader {
 	@Test public void erogazioneSoap11FaultRispostaSenzaDecompressioneBr() throws Exception { _testRispostaSenzaDecompressione(TipoServizio.EROGAZIONE, Versione.SOAP11, Messaggio.FAULT, Enc.BR); }
 	@Test public void erogazioneSoap11FaultRispostaSenzaDecompressioneDeflateGzip() throws Exception { _testRispostaSenzaDecompressione(TipoServizio.EROGAZIONE, Versione.SOAP11, Messaggio.FAULT, Enc.DEFLATE_GZIP); }
 	@Test public void erogazioneSoap11FaultRispostaSenzaDecompressioneGzipInvalid() throws Exception { _testRispostaSenzaDecompressione(TipoServizio.EROGAZIONE, Versione.SOAP11, Messaggio.FAULT, Enc.GZIP_INVALID); }
+	@Test public void erogazioneSoap11FaultRispostaSenzaDecompressioneCharset() throws Exception { _testRispostaSenzaDecompressione(TipoServizio.EROGAZIONE, Versione.SOAP11, Messaggio.FAULT, Enc.CHARSET); }
+	@Test public void erogazioneSoap11FaultRispostaSenzaDecompressioneUnknown() throws Exception { _testRispostaSenzaDecompressione(TipoServizio.EROGAZIONE, Versione.SOAP11, Messaggio.FAULT, Enc.UNKNOWN); }
+	@Test public void erogazioneSoap11FaultRispostaSenzaDecompressioneMultipleHeaders() throws Exception { _testRispostaSenzaDecompressione(TipoServizio.EROGAZIONE, Versione.SOAP11, Messaggio.FAULT, Enc.MULTIPLE_HEADERS); }
 	@Test public void erogazioneSoap11FaultRispostaConDecompressioneNone() throws Exception { _testRispostaConDecompressione(TipoServizio.EROGAZIONE, Versione.SOAP11, Messaggio.FAULT, Enc.NONE); }
 	@Test public void erogazioneSoap11FaultRispostaConDecompressioneIdentity() throws Exception { _testRispostaConDecompressione(TipoServizio.EROGAZIONE, Versione.SOAP11, Messaggio.FAULT, Enc.IDENTITY); }
 	@Test public void erogazioneSoap11FaultRispostaConDecompressioneGzip() throws Exception { _testRispostaConDecompressione(TipoServizio.EROGAZIONE, Versione.SOAP11, Messaggio.FAULT, Enc.GZIP); }
@@ -204,6 +215,9 @@ public class SoapContentEncodingEngine extends ConfigLoader {
 	@Test public void erogazioneSoap11FaultRispostaConDecompressioneBr() throws Exception { _testRispostaConDecompressione(TipoServizio.EROGAZIONE, Versione.SOAP11, Messaggio.FAULT, Enc.BR); }
 	@Test public void erogazioneSoap11FaultRispostaConDecompressioneDeflateGzip() throws Exception { _testRispostaConDecompressione(TipoServizio.EROGAZIONE, Versione.SOAP11, Messaggio.FAULT, Enc.DEFLATE_GZIP); }
 	@Test public void erogazioneSoap11FaultRispostaConDecompressioneGzipInvalid() throws Exception { _testRispostaConDecompressione(TipoServizio.EROGAZIONE, Versione.SOAP11, Messaggio.FAULT, Enc.GZIP_INVALID); }
+	@Test public void erogazioneSoap11FaultRispostaConDecompressioneCharset() throws Exception { _testRispostaConDecompressione(TipoServizio.EROGAZIONE, Versione.SOAP11, Messaggio.FAULT, Enc.CHARSET); }
+	@Test public void erogazioneSoap11FaultRispostaConDecompressioneUnknown() throws Exception { _testRispostaConDecompressione(TipoServizio.EROGAZIONE, Versione.SOAP11, Messaggio.FAULT, Enc.UNKNOWN); }
+	@Test public void erogazioneSoap11FaultRispostaConDecompressioneMultipleHeaders() throws Exception { _testRispostaConDecompressione(TipoServizio.EROGAZIONE, Versione.SOAP11, Messaggio.FAULT, Enc.MULTIPLE_HEADERS); }
 	@Test public void erogazioneSoap11FaultRispostaConDecompressioneApiNone() throws Exception { _testRispostaConDecompressioneApi(TipoServizio.EROGAZIONE, Versione.SOAP11, Messaggio.FAULT, Enc.NONE); }
 	@Test public void erogazioneSoap11FaultRispostaConDecompressioneApiIdentity() throws Exception { _testRispostaConDecompressioneApi(TipoServizio.EROGAZIONE, Versione.SOAP11, Messaggio.FAULT, Enc.IDENTITY); }
 	@Test public void erogazioneSoap11FaultRispostaConDecompressioneApiGzip() throws Exception { _testRispostaConDecompressioneApi(TipoServizio.EROGAZIONE, Versione.SOAP11, Messaggio.FAULT, Enc.GZIP); }
@@ -214,6 +228,9 @@ public class SoapContentEncodingEngine extends ConfigLoader {
 	@Test public void erogazioneSoap11FaultRispostaConDecompressioneApiBr() throws Exception { _testRispostaConDecompressioneApi(TipoServizio.EROGAZIONE, Versione.SOAP11, Messaggio.FAULT, Enc.BR); }
 	@Test public void erogazioneSoap11FaultRispostaConDecompressioneApiDeflateGzip() throws Exception { _testRispostaConDecompressioneApi(TipoServizio.EROGAZIONE, Versione.SOAP11, Messaggio.FAULT, Enc.DEFLATE_GZIP); }
 	@Test public void erogazioneSoap11FaultRispostaConDecompressioneApiGzipInvalid() throws Exception { _testRispostaConDecompressioneApi(TipoServizio.EROGAZIONE, Versione.SOAP11, Messaggio.FAULT, Enc.GZIP_INVALID); }
+	@Test public void erogazioneSoap11FaultRispostaConDecompressioneApiCharset() throws Exception { _testRispostaConDecompressioneApi(TipoServizio.EROGAZIONE, Versione.SOAP11, Messaggio.FAULT, Enc.CHARSET); }
+	@Test public void erogazioneSoap11FaultRispostaConDecompressioneApiUnknown() throws Exception { _testRispostaConDecompressioneApi(TipoServizio.EROGAZIONE, Versione.SOAP11, Messaggio.FAULT, Enc.UNKNOWN); }
+	@Test public void erogazioneSoap11FaultRispostaConDecompressioneApiMultipleHeaders() throws Exception { _testRispostaConDecompressioneApi(TipoServizio.EROGAZIONE, Versione.SOAP11, Messaggio.FAULT, Enc.MULTIPLE_HEADERS); }
 	/* ---- erogazione SOAP11: richiesta ---- */
 	@Test public void erogazioneSoap11RichiestaSenzaDecompressioneNone() throws Exception { _testRichiestaSenzaDecompressione(TipoServizio.EROGAZIONE, Versione.SOAP11, Enc.NONE); }
 	@Test public void erogazioneSoap11RichiestaSenzaDecompressioneIdentity() throws Exception { _testRichiestaSenzaDecompressione(TipoServizio.EROGAZIONE, Versione.SOAP11, Enc.IDENTITY); }
@@ -225,6 +242,9 @@ public class SoapContentEncodingEngine extends ConfigLoader {
 	@Test public void erogazioneSoap11RichiestaSenzaDecompressioneBr() throws Exception { _testRichiestaSenzaDecompressione(TipoServizio.EROGAZIONE, Versione.SOAP11, Enc.BR); }
 	@Test public void erogazioneSoap11RichiestaSenzaDecompressioneDeflateGzip() throws Exception { _testRichiestaSenzaDecompressione(TipoServizio.EROGAZIONE, Versione.SOAP11, Enc.DEFLATE_GZIP); }
 	@Test public void erogazioneSoap11RichiestaSenzaDecompressioneGzipInvalid() throws Exception { _testRichiestaSenzaDecompressione(TipoServizio.EROGAZIONE, Versione.SOAP11, Enc.GZIP_INVALID); }
+	@Test public void erogazioneSoap11RichiestaSenzaDecompressioneCharset() throws Exception { _testRichiestaSenzaDecompressione(TipoServizio.EROGAZIONE, Versione.SOAP11, Enc.CHARSET); }
+	@Test public void erogazioneSoap11RichiestaSenzaDecompressioneUnknown() throws Exception { _testRichiestaSenzaDecompressione(TipoServizio.EROGAZIONE, Versione.SOAP11, Enc.UNKNOWN); }
+	@Test public void erogazioneSoap11RichiestaSenzaDecompressioneMultipleHeaders() throws Exception { _testRichiestaSenzaDecompressione(TipoServizio.EROGAZIONE, Versione.SOAP11, Enc.MULTIPLE_HEADERS); }
 	@Test public void erogazioneSoap11RichiestaConDecompressioneNone() throws Exception { _testRichiestaConDecompressione(TipoServizio.EROGAZIONE, Versione.SOAP11, Enc.NONE); }
 	@Test public void erogazioneSoap11RichiestaConDecompressioneIdentity() throws Exception { _testRichiestaConDecompressione(TipoServizio.EROGAZIONE, Versione.SOAP11, Enc.IDENTITY); }
 	@Test public void erogazioneSoap11RichiestaConDecompressioneGzip() throws Exception { _testRichiestaConDecompressione(TipoServizio.EROGAZIONE, Versione.SOAP11, Enc.GZIP); }
@@ -235,6 +255,9 @@ public class SoapContentEncodingEngine extends ConfigLoader {
 	@Test public void erogazioneSoap11RichiestaConDecompressioneBr() throws Exception { _testRichiestaConDecompressione(TipoServizio.EROGAZIONE, Versione.SOAP11, Enc.BR); }
 	@Test public void erogazioneSoap11RichiestaConDecompressioneDeflateGzip() throws Exception { _testRichiestaConDecompressione(TipoServizio.EROGAZIONE, Versione.SOAP11, Enc.DEFLATE_GZIP); }
 	@Test public void erogazioneSoap11RichiestaConDecompressioneGzipInvalid() throws Exception { _testRichiestaConDecompressione(TipoServizio.EROGAZIONE, Versione.SOAP11, Enc.GZIP_INVALID); }
+	@Test public void erogazioneSoap11RichiestaConDecompressioneCharset() throws Exception { _testRichiestaConDecompressione(TipoServizio.EROGAZIONE, Versione.SOAP11, Enc.CHARSET); }
+	@Test public void erogazioneSoap11RichiestaConDecompressioneUnknown() throws Exception { _testRichiestaConDecompressione(TipoServizio.EROGAZIONE, Versione.SOAP11, Enc.UNKNOWN); }
+	@Test public void erogazioneSoap11RichiestaConDecompressioneMultipleHeaders() throws Exception { _testRichiestaConDecompressione(TipoServizio.EROGAZIONE, Versione.SOAP11, Enc.MULTIPLE_HEADERS); }
 	@Test public void erogazioneSoap11RichiestaConDecompressioneApiNone() throws Exception { _testRichiestaConDecompressioneApi(TipoServizio.EROGAZIONE, Versione.SOAP11, Enc.NONE); }
 	@Test public void erogazioneSoap11RichiestaConDecompressioneApiIdentity() throws Exception { _testRichiestaConDecompressioneApi(TipoServizio.EROGAZIONE, Versione.SOAP11, Enc.IDENTITY); }
 	@Test public void erogazioneSoap11RichiestaConDecompressioneApiGzip() throws Exception { _testRichiestaConDecompressioneApi(TipoServizio.EROGAZIONE, Versione.SOAP11, Enc.GZIP); }
@@ -245,6 +268,9 @@ public class SoapContentEncodingEngine extends ConfigLoader {
 	@Test public void erogazioneSoap11RichiestaConDecompressioneApiBr() throws Exception { _testRichiestaConDecompressioneApi(TipoServizio.EROGAZIONE, Versione.SOAP11, Enc.BR); }
 	@Test public void erogazioneSoap11RichiestaConDecompressioneApiDeflateGzip() throws Exception { _testRichiestaConDecompressioneApi(TipoServizio.EROGAZIONE, Versione.SOAP11, Enc.DEFLATE_GZIP); }
 	@Test public void erogazioneSoap11RichiestaConDecompressioneApiGzipInvalid() throws Exception { _testRichiestaConDecompressioneApi(TipoServizio.EROGAZIONE, Versione.SOAP11, Enc.GZIP_INVALID); }
+	@Test public void erogazioneSoap11RichiestaConDecompressioneApiCharset() throws Exception { _testRichiestaConDecompressioneApi(TipoServizio.EROGAZIONE, Versione.SOAP11, Enc.CHARSET); }
+	@Test public void erogazioneSoap11RichiestaConDecompressioneApiUnknown() throws Exception { _testRichiestaConDecompressioneApi(TipoServizio.EROGAZIONE, Versione.SOAP11, Enc.UNKNOWN); }
+	@Test public void erogazioneSoap11RichiestaConDecompressioneApiMultipleHeaders() throws Exception { _testRichiestaConDecompressioneApi(TipoServizio.EROGAZIONE, Versione.SOAP11, Enc.MULTIPLE_HEADERS); }
 
 	/* ---- erogazione SOAP12 NORMALE: risposta ---- */
 	@Test public void erogazioneSoap12NormaleRispostaSenzaDecompressioneNone() throws Exception { _testRispostaSenzaDecompressione(TipoServizio.EROGAZIONE, Versione.SOAP12, Messaggio.NORMALE, Enc.NONE); }
@@ -257,6 +283,9 @@ public class SoapContentEncodingEngine extends ConfigLoader {
 	@Test public void erogazioneSoap12NormaleRispostaSenzaDecompressioneBr() throws Exception { _testRispostaSenzaDecompressione(TipoServizio.EROGAZIONE, Versione.SOAP12, Messaggio.NORMALE, Enc.BR); }
 	@Test public void erogazioneSoap12NormaleRispostaSenzaDecompressioneDeflateGzip() throws Exception { _testRispostaSenzaDecompressione(TipoServizio.EROGAZIONE, Versione.SOAP12, Messaggio.NORMALE, Enc.DEFLATE_GZIP); }
 	@Test public void erogazioneSoap12NormaleRispostaSenzaDecompressioneGzipInvalid() throws Exception { _testRispostaSenzaDecompressione(TipoServizio.EROGAZIONE, Versione.SOAP12, Messaggio.NORMALE, Enc.GZIP_INVALID); }
+	@Test public void erogazioneSoap12NormaleRispostaSenzaDecompressioneCharset() throws Exception { _testRispostaSenzaDecompressione(TipoServizio.EROGAZIONE, Versione.SOAP12, Messaggio.NORMALE, Enc.CHARSET); }
+	@Test public void erogazioneSoap12NormaleRispostaSenzaDecompressioneUnknown() throws Exception { _testRispostaSenzaDecompressione(TipoServizio.EROGAZIONE, Versione.SOAP12, Messaggio.NORMALE, Enc.UNKNOWN); }
+	@Test public void erogazioneSoap12NormaleRispostaSenzaDecompressioneMultipleHeaders() throws Exception { _testRispostaSenzaDecompressione(TipoServizio.EROGAZIONE, Versione.SOAP12, Messaggio.NORMALE, Enc.MULTIPLE_HEADERS); }
 	@Test public void erogazioneSoap12NormaleRispostaConDecompressioneNone() throws Exception { _testRispostaConDecompressione(TipoServizio.EROGAZIONE, Versione.SOAP12, Messaggio.NORMALE, Enc.NONE); }
 	@Test public void erogazioneSoap12NormaleRispostaConDecompressioneIdentity() throws Exception { _testRispostaConDecompressione(TipoServizio.EROGAZIONE, Versione.SOAP12, Messaggio.NORMALE, Enc.IDENTITY); }
 	@Test public void erogazioneSoap12NormaleRispostaConDecompressioneGzip() throws Exception { _testRispostaConDecompressione(TipoServizio.EROGAZIONE, Versione.SOAP12, Messaggio.NORMALE, Enc.GZIP); }
@@ -267,6 +296,9 @@ public class SoapContentEncodingEngine extends ConfigLoader {
 	@Test public void erogazioneSoap12NormaleRispostaConDecompressioneBr() throws Exception { _testRispostaConDecompressione(TipoServizio.EROGAZIONE, Versione.SOAP12, Messaggio.NORMALE, Enc.BR); }
 	@Test public void erogazioneSoap12NormaleRispostaConDecompressioneDeflateGzip() throws Exception { _testRispostaConDecompressione(TipoServizio.EROGAZIONE, Versione.SOAP12, Messaggio.NORMALE, Enc.DEFLATE_GZIP); }
 	@Test public void erogazioneSoap12NormaleRispostaConDecompressioneGzipInvalid() throws Exception { _testRispostaConDecompressione(TipoServizio.EROGAZIONE, Versione.SOAP12, Messaggio.NORMALE, Enc.GZIP_INVALID); }
+	@Test public void erogazioneSoap12NormaleRispostaConDecompressioneCharset() throws Exception { _testRispostaConDecompressione(TipoServizio.EROGAZIONE, Versione.SOAP12, Messaggio.NORMALE, Enc.CHARSET); }
+	@Test public void erogazioneSoap12NormaleRispostaConDecompressioneUnknown() throws Exception { _testRispostaConDecompressione(TipoServizio.EROGAZIONE, Versione.SOAP12, Messaggio.NORMALE, Enc.UNKNOWN); }
+	@Test public void erogazioneSoap12NormaleRispostaConDecompressioneMultipleHeaders() throws Exception { _testRispostaConDecompressione(TipoServizio.EROGAZIONE, Versione.SOAP12, Messaggio.NORMALE, Enc.MULTIPLE_HEADERS); }
 	@Test public void erogazioneSoap12NormaleRispostaConDecompressioneApiNone() throws Exception { _testRispostaConDecompressioneApi(TipoServizio.EROGAZIONE, Versione.SOAP12, Messaggio.NORMALE, Enc.NONE); }
 	@Test public void erogazioneSoap12NormaleRispostaConDecompressioneApiIdentity() throws Exception { _testRispostaConDecompressioneApi(TipoServizio.EROGAZIONE, Versione.SOAP12, Messaggio.NORMALE, Enc.IDENTITY); }
 	@Test public void erogazioneSoap12NormaleRispostaConDecompressioneApiGzip() throws Exception { _testRispostaConDecompressioneApi(TipoServizio.EROGAZIONE, Versione.SOAP12, Messaggio.NORMALE, Enc.GZIP); }
@@ -277,6 +309,9 @@ public class SoapContentEncodingEngine extends ConfigLoader {
 	@Test public void erogazioneSoap12NormaleRispostaConDecompressioneApiBr() throws Exception { _testRispostaConDecompressioneApi(TipoServizio.EROGAZIONE, Versione.SOAP12, Messaggio.NORMALE, Enc.BR); }
 	@Test public void erogazioneSoap12NormaleRispostaConDecompressioneApiDeflateGzip() throws Exception { _testRispostaConDecompressioneApi(TipoServizio.EROGAZIONE, Versione.SOAP12, Messaggio.NORMALE, Enc.DEFLATE_GZIP); }
 	@Test public void erogazioneSoap12NormaleRispostaConDecompressioneApiGzipInvalid() throws Exception { _testRispostaConDecompressioneApi(TipoServizio.EROGAZIONE, Versione.SOAP12, Messaggio.NORMALE, Enc.GZIP_INVALID); }
+	@Test public void erogazioneSoap12NormaleRispostaConDecompressioneApiCharset() throws Exception { _testRispostaConDecompressioneApi(TipoServizio.EROGAZIONE, Versione.SOAP12, Messaggio.NORMALE, Enc.CHARSET); }
+	@Test public void erogazioneSoap12NormaleRispostaConDecompressioneApiUnknown() throws Exception { _testRispostaConDecompressioneApi(TipoServizio.EROGAZIONE, Versione.SOAP12, Messaggio.NORMALE, Enc.UNKNOWN); }
+	@Test public void erogazioneSoap12NormaleRispostaConDecompressioneApiMultipleHeaders() throws Exception { _testRispostaConDecompressioneApi(TipoServizio.EROGAZIONE, Versione.SOAP12, Messaggio.NORMALE, Enc.MULTIPLE_HEADERS); }
 	/* ---- erogazione SOAP12 FAULT: risposta ---- */
 	@Test public void erogazioneSoap12FaultRispostaSenzaDecompressioneNone() throws Exception { _testRispostaSenzaDecompressione(TipoServizio.EROGAZIONE, Versione.SOAP12, Messaggio.FAULT, Enc.NONE); }
 	@Test public void erogazioneSoap12FaultRispostaSenzaDecompressioneIdentity() throws Exception { _testRispostaSenzaDecompressione(TipoServizio.EROGAZIONE, Versione.SOAP12, Messaggio.FAULT, Enc.IDENTITY); }
@@ -288,6 +323,9 @@ public class SoapContentEncodingEngine extends ConfigLoader {
 	@Test public void erogazioneSoap12FaultRispostaSenzaDecompressioneBr() throws Exception { _testRispostaSenzaDecompressione(TipoServizio.EROGAZIONE, Versione.SOAP12, Messaggio.FAULT, Enc.BR); }
 	@Test public void erogazioneSoap12FaultRispostaSenzaDecompressioneDeflateGzip() throws Exception { _testRispostaSenzaDecompressione(TipoServizio.EROGAZIONE, Versione.SOAP12, Messaggio.FAULT, Enc.DEFLATE_GZIP); }
 	@Test public void erogazioneSoap12FaultRispostaSenzaDecompressioneGzipInvalid() throws Exception { _testRispostaSenzaDecompressione(TipoServizio.EROGAZIONE, Versione.SOAP12, Messaggio.FAULT, Enc.GZIP_INVALID); }
+	@Test public void erogazioneSoap12FaultRispostaSenzaDecompressioneCharset() throws Exception { _testRispostaSenzaDecompressione(TipoServizio.EROGAZIONE, Versione.SOAP12, Messaggio.FAULT, Enc.CHARSET); }
+	@Test public void erogazioneSoap12FaultRispostaSenzaDecompressioneUnknown() throws Exception { _testRispostaSenzaDecompressione(TipoServizio.EROGAZIONE, Versione.SOAP12, Messaggio.FAULT, Enc.UNKNOWN); }
+	@Test public void erogazioneSoap12FaultRispostaSenzaDecompressioneMultipleHeaders() throws Exception { _testRispostaSenzaDecompressione(TipoServizio.EROGAZIONE, Versione.SOAP12, Messaggio.FAULT, Enc.MULTIPLE_HEADERS); }
 	@Test public void erogazioneSoap12FaultRispostaConDecompressioneNone() throws Exception { _testRispostaConDecompressione(TipoServizio.EROGAZIONE, Versione.SOAP12, Messaggio.FAULT, Enc.NONE); }
 	@Test public void erogazioneSoap12FaultRispostaConDecompressioneIdentity() throws Exception { _testRispostaConDecompressione(TipoServizio.EROGAZIONE, Versione.SOAP12, Messaggio.FAULT, Enc.IDENTITY); }
 	@Test public void erogazioneSoap12FaultRispostaConDecompressioneGzip() throws Exception { _testRispostaConDecompressione(TipoServizio.EROGAZIONE, Versione.SOAP12, Messaggio.FAULT, Enc.GZIP); }
@@ -298,6 +336,9 @@ public class SoapContentEncodingEngine extends ConfigLoader {
 	@Test public void erogazioneSoap12FaultRispostaConDecompressioneBr() throws Exception { _testRispostaConDecompressione(TipoServizio.EROGAZIONE, Versione.SOAP12, Messaggio.FAULT, Enc.BR); }
 	@Test public void erogazioneSoap12FaultRispostaConDecompressioneDeflateGzip() throws Exception { _testRispostaConDecompressione(TipoServizio.EROGAZIONE, Versione.SOAP12, Messaggio.FAULT, Enc.DEFLATE_GZIP); }
 	@Test public void erogazioneSoap12FaultRispostaConDecompressioneGzipInvalid() throws Exception { _testRispostaConDecompressione(TipoServizio.EROGAZIONE, Versione.SOAP12, Messaggio.FAULT, Enc.GZIP_INVALID); }
+	@Test public void erogazioneSoap12FaultRispostaConDecompressioneCharset() throws Exception { _testRispostaConDecompressione(TipoServizio.EROGAZIONE, Versione.SOAP12, Messaggio.FAULT, Enc.CHARSET); }
+	@Test public void erogazioneSoap12FaultRispostaConDecompressioneUnknown() throws Exception { _testRispostaConDecompressione(TipoServizio.EROGAZIONE, Versione.SOAP12, Messaggio.FAULT, Enc.UNKNOWN); }
+	@Test public void erogazioneSoap12FaultRispostaConDecompressioneMultipleHeaders() throws Exception { _testRispostaConDecompressione(TipoServizio.EROGAZIONE, Versione.SOAP12, Messaggio.FAULT, Enc.MULTIPLE_HEADERS); }
 	@Test public void erogazioneSoap12FaultRispostaConDecompressioneApiNone() throws Exception { _testRispostaConDecompressioneApi(TipoServizio.EROGAZIONE, Versione.SOAP12, Messaggio.FAULT, Enc.NONE); }
 	@Test public void erogazioneSoap12FaultRispostaConDecompressioneApiIdentity() throws Exception { _testRispostaConDecompressioneApi(TipoServizio.EROGAZIONE, Versione.SOAP12, Messaggio.FAULT, Enc.IDENTITY); }
 	@Test public void erogazioneSoap12FaultRispostaConDecompressioneApiGzip() throws Exception { _testRispostaConDecompressioneApi(TipoServizio.EROGAZIONE, Versione.SOAP12, Messaggio.FAULT, Enc.GZIP); }
@@ -308,6 +349,9 @@ public class SoapContentEncodingEngine extends ConfigLoader {
 	@Test public void erogazioneSoap12FaultRispostaConDecompressioneApiBr() throws Exception { _testRispostaConDecompressioneApi(TipoServizio.EROGAZIONE, Versione.SOAP12, Messaggio.FAULT, Enc.BR); }
 	@Test public void erogazioneSoap12FaultRispostaConDecompressioneApiDeflateGzip() throws Exception { _testRispostaConDecompressioneApi(TipoServizio.EROGAZIONE, Versione.SOAP12, Messaggio.FAULT, Enc.DEFLATE_GZIP); }
 	@Test public void erogazioneSoap12FaultRispostaConDecompressioneApiGzipInvalid() throws Exception { _testRispostaConDecompressioneApi(TipoServizio.EROGAZIONE, Versione.SOAP12, Messaggio.FAULT, Enc.GZIP_INVALID); }
+	@Test public void erogazioneSoap12FaultRispostaConDecompressioneApiCharset() throws Exception { _testRispostaConDecompressioneApi(TipoServizio.EROGAZIONE, Versione.SOAP12, Messaggio.FAULT, Enc.CHARSET); }
+	@Test public void erogazioneSoap12FaultRispostaConDecompressioneApiUnknown() throws Exception { _testRispostaConDecompressioneApi(TipoServizio.EROGAZIONE, Versione.SOAP12, Messaggio.FAULT, Enc.UNKNOWN); }
+	@Test public void erogazioneSoap12FaultRispostaConDecompressioneApiMultipleHeaders() throws Exception { _testRispostaConDecompressioneApi(TipoServizio.EROGAZIONE, Versione.SOAP12, Messaggio.FAULT, Enc.MULTIPLE_HEADERS); }
 	/* ---- erogazione SOAP12: richiesta ---- */
 	@Test public void erogazioneSoap12RichiestaSenzaDecompressioneNone() throws Exception { _testRichiestaSenzaDecompressione(TipoServizio.EROGAZIONE, Versione.SOAP12, Enc.NONE); }
 	@Test public void erogazioneSoap12RichiestaSenzaDecompressioneIdentity() throws Exception { _testRichiestaSenzaDecompressione(TipoServizio.EROGAZIONE, Versione.SOAP12, Enc.IDENTITY); }
@@ -319,6 +363,9 @@ public class SoapContentEncodingEngine extends ConfigLoader {
 	@Test public void erogazioneSoap12RichiestaSenzaDecompressioneBr() throws Exception { _testRichiestaSenzaDecompressione(TipoServizio.EROGAZIONE, Versione.SOAP12, Enc.BR); }
 	@Test public void erogazioneSoap12RichiestaSenzaDecompressioneDeflateGzip() throws Exception { _testRichiestaSenzaDecompressione(TipoServizio.EROGAZIONE, Versione.SOAP12, Enc.DEFLATE_GZIP); }
 	@Test public void erogazioneSoap12RichiestaSenzaDecompressioneGzipInvalid() throws Exception { _testRichiestaSenzaDecompressione(TipoServizio.EROGAZIONE, Versione.SOAP12, Enc.GZIP_INVALID); }
+	@Test public void erogazioneSoap12RichiestaSenzaDecompressioneCharset() throws Exception { _testRichiestaSenzaDecompressione(TipoServizio.EROGAZIONE, Versione.SOAP12, Enc.CHARSET); }
+	@Test public void erogazioneSoap12RichiestaSenzaDecompressioneUnknown() throws Exception { _testRichiestaSenzaDecompressione(TipoServizio.EROGAZIONE, Versione.SOAP12, Enc.UNKNOWN); }
+	@Test public void erogazioneSoap12RichiestaSenzaDecompressioneMultipleHeaders() throws Exception { _testRichiestaSenzaDecompressione(TipoServizio.EROGAZIONE, Versione.SOAP12, Enc.MULTIPLE_HEADERS); }
 	@Test public void erogazioneSoap12RichiestaConDecompressioneNone() throws Exception { _testRichiestaConDecompressione(TipoServizio.EROGAZIONE, Versione.SOAP12, Enc.NONE); }
 	@Test public void erogazioneSoap12RichiestaConDecompressioneIdentity() throws Exception { _testRichiestaConDecompressione(TipoServizio.EROGAZIONE, Versione.SOAP12, Enc.IDENTITY); }
 	@Test public void erogazioneSoap12RichiestaConDecompressioneGzip() throws Exception { _testRichiestaConDecompressione(TipoServizio.EROGAZIONE, Versione.SOAP12, Enc.GZIP); }
@@ -329,6 +376,9 @@ public class SoapContentEncodingEngine extends ConfigLoader {
 	@Test public void erogazioneSoap12RichiestaConDecompressioneBr() throws Exception { _testRichiestaConDecompressione(TipoServizio.EROGAZIONE, Versione.SOAP12, Enc.BR); }
 	@Test public void erogazioneSoap12RichiestaConDecompressioneDeflateGzip() throws Exception { _testRichiestaConDecompressione(TipoServizio.EROGAZIONE, Versione.SOAP12, Enc.DEFLATE_GZIP); }
 	@Test public void erogazioneSoap12RichiestaConDecompressioneGzipInvalid() throws Exception { _testRichiestaConDecompressione(TipoServizio.EROGAZIONE, Versione.SOAP12, Enc.GZIP_INVALID); }
+	@Test public void erogazioneSoap12RichiestaConDecompressioneCharset() throws Exception { _testRichiestaConDecompressione(TipoServizio.EROGAZIONE, Versione.SOAP12, Enc.CHARSET); }
+	@Test public void erogazioneSoap12RichiestaConDecompressioneUnknown() throws Exception { _testRichiestaConDecompressione(TipoServizio.EROGAZIONE, Versione.SOAP12, Enc.UNKNOWN); }
+	@Test public void erogazioneSoap12RichiestaConDecompressioneMultipleHeaders() throws Exception { _testRichiestaConDecompressione(TipoServizio.EROGAZIONE, Versione.SOAP12, Enc.MULTIPLE_HEADERS); }
 	@Test public void erogazioneSoap12RichiestaConDecompressioneApiNone() throws Exception { _testRichiestaConDecompressioneApi(TipoServizio.EROGAZIONE, Versione.SOAP12, Enc.NONE); }
 	@Test public void erogazioneSoap12RichiestaConDecompressioneApiIdentity() throws Exception { _testRichiestaConDecompressioneApi(TipoServizio.EROGAZIONE, Versione.SOAP12, Enc.IDENTITY); }
 	@Test public void erogazioneSoap12RichiestaConDecompressioneApiGzip() throws Exception { _testRichiestaConDecompressioneApi(TipoServizio.EROGAZIONE, Versione.SOAP12, Enc.GZIP); }
@@ -339,6 +389,9 @@ public class SoapContentEncodingEngine extends ConfigLoader {
 	@Test public void erogazioneSoap12RichiestaConDecompressioneApiBr() throws Exception { _testRichiestaConDecompressioneApi(TipoServizio.EROGAZIONE, Versione.SOAP12, Enc.BR); }
 	@Test public void erogazioneSoap12RichiestaConDecompressioneApiDeflateGzip() throws Exception { _testRichiestaConDecompressioneApi(TipoServizio.EROGAZIONE, Versione.SOAP12, Enc.DEFLATE_GZIP); }
 	@Test public void erogazioneSoap12RichiestaConDecompressioneApiGzipInvalid() throws Exception { _testRichiestaConDecompressioneApi(TipoServizio.EROGAZIONE, Versione.SOAP12, Enc.GZIP_INVALID); }
+	@Test public void erogazioneSoap12RichiestaConDecompressioneApiCharset() throws Exception { _testRichiestaConDecompressioneApi(TipoServizio.EROGAZIONE, Versione.SOAP12, Enc.CHARSET); }
+	@Test public void erogazioneSoap12RichiestaConDecompressioneApiUnknown() throws Exception { _testRichiestaConDecompressioneApi(TipoServizio.EROGAZIONE, Versione.SOAP12, Enc.UNKNOWN); }
+	@Test public void erogazioneSoap12RichiestaConDecompressioneApiMultipleHeaders() throws Exception { _testRichiestaConDecompressioneApi(TipoServizio.EROGAZIONE, Versione.SOAP12, Enc.MULTIPLE_HEADERS); }
 
 	/* ---- fruizione SOAP11 NORMALE: risposta ---- */
 	@Test public void fruizioneSoap11NormaleRispostaSenzaDecompressioneNone() throws Exception { _testRispostaSenzaDecompressione(TipoServizio.FRUIZIONE, Versione.SOAP11, Messaggio.NORMALE, Enc.NONE); }
@@ -351,6 +404,9 @@ public class SoapContentEncodingEngine extends ConfigLoader {
 	@Test public void fruizioneSoap11NormaleRispostaSenzaDecompressioneBr() throws Exception { _testRispostaSenzaDecompressione(TipoServizio.FRUIZIONE, Versione.SOAP11, Messaggio.NORMALE, Enc.BR); }
 	@Test public void fruizioneSoap11NormaleRispostaSenzaDecompressioneDeflateGzip() throws Exception { _testRispostaSenzaDecompressione(TipoServizio.FRUIZIONE, Versione.SOAP11, Messaggio.NORMALE, Enc.DEFLATE_GZIP); }
 	@Test public void fruizioneSoap11NormaleRispostaSenzaDecompressioneGzipInvalid() throws Exception { _testRispostaSenzaDecompressione(TipoServizio.FRUIZIONE, Versione.SOAP11, Messaggio.NORMALE, Enc.GZIP_INVALID); }
+	@Test public void fruizioneSoap11NormaleRispostaSenzaDecompressioneCharset() throws Exception { _testRispostaSenzaDecompressione(TipoServizio.FRUIZIONE, Versione.SOAP11, Messaggio.NORMALE, Enc.CHARSET); }
+	@Test public void fruizioneSoap11NormaleRispostaSenzaDecompressioneUnknown() throws Exception { _testRispostaSenzaDecompressione(TipoServizio.FRUIZIONE, Versione.SOAP11, Messaggio.NORMALE, Enc.UNKNOWN); }
+	@Test public void fruizioneSoap11NormaleRispostaSenzaDecompressioneMultipleHeaders() throws Exception { _testRispostaSenzaDecompressione(TipoServizio.FRUIZIONE, Versione.SOAP11, Messaggio.NORMALE, Enc.MULTIPLE_HEADERS); }
 	@Test public void fruizioneSoap11NormaleRispostaConDecompressioneNone() throws Exception { _testRispostaConDecompressione(TipoServizio.FRUIZIONE, Versione.SOAP11, Messaggio.NORMALE, Enc.NONE); }
 	@Test public void fruizioneSoap11NormaleRispostaConDecompressioneIdentity() throws Exception { _testRispostaConDecompressione(TipoServizio.FRUIZIONE, Versione.SOAP11, Messaggio.NORMALE, Enc.IDENTITY); }
 	@Test public void fruizioneSoap11NormaleRispostaConDecompressioneGzip() throws Exception { _testRispostaConDecompressione(TipoServizio.FRUIZIONE, Versione.SOAP11, Messaggio.NORMALE, Enc.GZIP); }
@@ -361,6 +417,9 @@ public class SoapContentEncodingEngine extends ConfigLoader {
 	@Test public void fruizioneSoap11NormaleRispostaConDecompressioneBr() throws Exception { _testRispostaConDecompressione(TipoServizio.FRUIZIONE, Versione.SOAP11, Messaggio.NORMALE, Enc.BR); }
 	@Test public void fruizioneSoap11NormaleRispostaConDecompressioneDeflateGzip() throws Exception { _testRispostaConDecompressione(TipoServizio.FRUIZIONE, Versione.SOAP11, Messaggio.NORMALE, Enc.DEFLATE_GZIP); }
 	@Test public void fruizioneSoap11NormaleRispostaConDecompressioneGzipInvalid() throws Exception { _testRispostaConDecompressione(TipoServizio.FRUIZIONE, Versione.SOAP11, Messaggio.NORMALE, Enc.GZIP_INVALID); }
+	@Test public void fruizioneSoap11NormaleRispostaConDecompressioneCharset() throws Exception { _testRispostaConDecompressione(TipoServizio.FRUIZIONE, Versione.SOAP11, Messaggio.NORMALE, Enc.CHARSET); }
+	@Test public void fruizioneSoap11NormaleRispostaConDecompressioneUnknown() throws Exception { _testRispostaConDecompressione(TipoServizio.FRUIZIONE, Versione.SOAP11, Messaggio.NORMALE, Enc.UNKNOWN); }
+	@Test public void fruizioneSoap11NormaleRispostaConDecompressioneMultipleHeaders() throws Exception { _testRispostaConDecompressione(TipoServizio.FRUIZIONE, Versione.SOAP11, Messaggio.NORMALE, Enc.MULTIPLE_HEADERS); }
 	@Test public void fruizioneSoap11NormaleRispostaConDecompressioneApiNone() throws Exception { _testRispostaConDecompressioneApi(TipoServizio.FRUIZIONE, Versione.SOAP11, Messaggio.NORMALE, Enc.NONE); }
 	@Test public void fruizioneSoap11NormaleRispostaConDecompressioneApiIdentity() throws Exception { _testRispostaConDecompressioneApi(TipoServizio.FRUIZIONE, Versione.SOAP11, Messaggio.NORMALE, Enc.IDENTITY); }
 	@Test public void fruizioneSoap11NormaleRispostaConDecompressioneApiGzip() throws Exception { _testRispostaConDecompressioneApi(TipoServizio.FRUIZIONE, Versione.SOAP11, Messaggio.NORMALE, Enc.GZIP); }
@@ -371,6 +430,9 @@ public class SoapContentEncodingEngine extends ConfigLoader {
 	@Test public void fruizioneSoap11NormaleRispostaConDecompressioneApiBr() throws Exception { _testRispostaConDecompressioneApi(TipoServizio.FRUIZIONE, Versione.SOAP11, Messaggio.NORMALE, Enc.BR); }
 	@Test public void fruizioneSoap11NormaleRispostaConDecompressioneApiDeflateGzip() throws Exception { _testRispostaConDecompressioneApi(TipoServizio.FRUIZIONE, Versione.SOAP11, Messaggio.NORMALE, Enc.DEFLATE_GZIP); }
 	@Test public void fruizioneSoap11NormaleRispostaConDecompressioneApiGzipInvalid() throws Exception { _testRispostaConDecompressioneApi(TipoServizio.FRUIZIONE, Versione.SOAP11, Messaggio.NORMALE, Enc.GZIP_INVALID); }
+	@Test public void fruizioneSoap11NormaleRispostaConDecompressioneApiCharset() throws Exception { _testRispostaConDecompressioneApi(TipoServizio.FRUIZIONE, Versione.SOAP11, Messaggio.NORMALE, Enc.CHARSET); }
+	@Test public void fruizioneSoap11NormaleRispostaConDecompressioneApiUnknown() throws Exception { _testRispostaConDecompressioneApi(TipoServizio.FRUIZIONE, Versione.SOAP11, Messaggio.NORMALE, Enc.UNKNOWN); }
+	@Test public void fruizioneSoap11NormaleRispostaConDecompressioneApiMultipleHeaders() throws Exception { _testRispostaConDecompressioneApi(TipoServizio.FRUIZIONE, Versione.SOAP11, Messaggio.NORMALE, Enc.MULTIPLE_HEADERS); }
 	/* ---- fruizione SOAP11 FAULT: risposta ---- */
 	@Test public void fruizioneSoap11FaultRispostaSenzaDecompressioneNone() throws Exception { _testRispostaSenzaDecompressione(TipoServizio.FRUIZIONE, Versione.SOAP11, Messaggio.FAULT, Enc.NONE); }
 	@Test public void fruizioneSoap11FaultRispostaSenzaDecompressioneIdentity() throws Exception { _testRispostaSenzaDecompressione(TipoServizio.FRUIZIONE, Versione.SOAP11, Messaggio.FAULT, Enc.IDENTITY); }
@@ -382,6 +444,9 @@ public class SoapContentEncodingEngine extends ConfigLoader {
 	@Test public void fruizioneSoap11FaultRispostaSenzaDecompressioneBr() throws Exception { _testRispostaSenzaDecompressione(TipoServizio.FRUIZIONE, Versione.SOAP11, Messaggio.FAULT, Enc.BR); }
 	@Test public void fruizioneSoap11FaultRispostaSenzaDecompressioneDeflateGzip() throws Exception { _testRispostaSenzaDecompressione(TipoServizio.FRUIZIONE, Versione.SOAP11, Messaggio.FAULT, Enc.DEFLATE_GZIP); }
 	@Test public void fruizioneSoap11FaultRispostaSenzaDecompressioneGzipInvalid() throws Exception { _testRispostaSenzaDecompressione(TipoServizio.FRUIZIONE, Versione.SOAP11, Messaggio.FAULT, Enc.GZIP_INVALID); }
+	@Test public void fruizioneSoap11FaultRispostaSenzaDecompressioneCharset() throws Exception { _testRispostaSenzaDecompressione(TipoServizio.FRUIZIONE, Versione.SOAP11, Messaggio.FAULT, Enc.CHARSET); }
+	@Test public void fruizioneSoap11FaultRispostaSenzaDecompressioneUnknown() throws Exception { _testRispostaSenzaDecompressione(TipoServizio.FRUIZIONE, Versione.SOAP11, Messaggio.FAULT, Enc.UNKNOWN); }
+	@Test public void fruizioneSoap11FaultRispostaSenzaDecompressioneMultipleHeaders() throws Exception { _testRispostaSenzaDecompressione(TipoServizio.FRUIZIONE, Versione.SOAP11, Messaggio.FAULT, Enc.MULTIPLE_HEADERS); }
 	@Test public void fruizioneSoap11FaultRispostaConDecompressioneNone() throws Exception { _testRispostaConDecompressione(TipoServizio.FRUIZIONE, Versione.SOAP11, Messaggio.FAULT, Enc.NONE); }
 	@Test public void fruizioneSoap11FaultRispostaConDecompressioneIdentity() throws Exception { _testRispostaConDecompressione(TipoServizio.FRUIZIONE, Versione.SOAP11, Messaggio.FAULT, Enc.IDENTITY); }
 	@Test public void fruizioneSoap11FaultRispostaConDecompressioneGzip() throws Exception { _testRispostaConDecompressione(TipoServizio.FRUIZIONE, Versione.SOAP11, Messaggio.FAULT, Enc.GZIP); }
@@ -392,6 +457,9 @@ public class SoapContentEncodingEngine extends ConfigLoader {
 	@Test public void fruizioneSoap11FaultRispostaConDecompressioneBr() throws Exception { _testRispostaConDecompressione(TipoServizio.FRUIZIONE, Versione.SOAP11, Messaggio.FAULT, Enc.BR); }
 	@Test public void fruizioneSoap11FaultRispostaConDecompressioneDeflateGzip() throws Exception { _testRispostaConDecompressione(TipoServizio.FRUIZIONE, Versione.SOAP11, Messaggio.FAULT, Enc.DEFLATE_GZIP); }
 	@Test public void fruizioneSoap11FaultRispostaConDecompressioneGzipInvalid() throws Exception { _testRispostaConDecompressione(TipoServizio.FRUIZIONE, Versione.SOAP11, Messaggio.FAULT, Enc.GZIP_INVALID); }
+	@Test public void fruizioneSoap11FaultRispostaConDecompressioneCharset() throws Exception { _testRispostaConDecompressione(TipoServizio.FRUIZIONE, Versione.SOAP11, Messaggio.FAULT, Enc.CHARSET); }
+	@Test public void fruizioneSoap11FaultRispostaConDecompressioneUnknown() throws Exception { _testRispostaConDecompressione(TipoServizio.FRUIZIONE, Versione.SOAP11, Messaggio.FAULT, Enc.UNKNOWN); }
+	@Test public void fruizioneSoap11FaultRispostaConDecompressioneMultipleHeaders() throws Exception { _testRispostaConDecompressione(TipoServizio.FRUIZIONE, Versione.SOAP11, Messaggio.FAULT, Enc.MULTIPLE_HEADERS); }
 	@Test public void fruizioneSoap11FaultRispostaConDecompressioneApiNone() throws Exception { _testRispostaConDecompressioneApi(TipoServizio.FRUIZIONE, Versione.SOAP11, Messaggio.FAULT, Enc.NONE); }
 	@Test public void fruizioneSoap11FaultRispostaConDecompressioneApiIdentity() throws Exception { _testRispostaConDecompressioneApi(TipoServizio.FRUIZIONE, Versione.SOAP11, Messaggio.FAULT, Enc.IDENTITY); }
 	@Test public void fruizioneSoap11FaultRispostaConDecompressioneApiGzip() throws Exception { _testRispostaConDecompressioneApi(TipoServizio.FRUIZIONE, Versione.SOAP11, Messaggio.FAULT, Enc.GZIP); }
@@ -402,6 +470,9 @@ public class SoapContentEncodingEngine extends ConfigLoader {
 	@Test public void fruizioneSoap11FaultRispostaConDecompressioneApiBr() throws Exception { _testRispostaConDecompressioneApi(TipoServizio.FRUIZIONE, Versione.SOAP11, Messaggio.FAULT, Enc.BR); }
 	@Test public void fruizioneSoap11FaultRispostaConDecompressioneApiDeflateGzip() throws Exception { _testRispostaConDecompressioneApi(TipoServizio.FRUIZIONE, Versione.SOAP11, Messaggio.FAULT, Enc.DEFLATE_GZIP); }
 	@Test public void fruizioneSoap11FaultRispostaConDecompressioneApiGzipInvalid() throws Exception { _testRispostaConDecompressioneApi(TipoServizio.FRUIZIONE, Versione.SOAP11, Messaggio.FAULT, Enc.GZIP_INVALID); }
+	@Test public void fruizioneSoap11FaultRispostaConDecompressioneApiCharset() throws Exception { _testRispostaConDecompressioneApi(TipoServizio.FRUIZIONE, Versione.SOAP11, Messaggio.FAULT, Enc.CHARSET); }
+	@Test public void fruizioneSoap11FaultRispostaConDecompressioneApiUnknown() throws Exception { _testRispostaConDecompressioneApi(TipoServizio.FRUIZIONE, Versione.SOAP11, Messaggio.FAULT, Enc.UNKNOWN); }
+	@Test public void fruizioneSoap11FaultRispostaConDecompressioneApiMultipleHeaders() throws Exception { _testRispostaConDecompressioneApi(TipoServizio.FRUIZIONE, Versione.SOAP11, Messaggio.FAULT, Enc.MULTIPLE_HEADERS); }
 	/* ---- fruizione SOAP11: richiesta ---- */
 	@Test public void fruizioneSoap11RichiestaSenzaDecompressioneNone() throws Exception { _testRichiestaSenzaDecompressione(TipoServizio.FRUIZIONE, Versione.SOAP11, Enc.NONE); }
 	@Test public void fruizioneSoap11RichiestaSenzaDecompressioneIdentity() throws Exception { _testRichiestaSenzaDecompressione(TipoServizio.FRUIZIONE, Versione.SOAP11, Enc.IDENTITY); }
@@ -413,6 +484,9 @@ public class SoapContentEncodingEngine extends ConfigLoader {
 	@Test public void fruizioneSoap11RichiestaSenzaDecompressioneBr() throws Exception { _testRichiestaSenzaDecompressione(TipoServizio.FRUIZIONE, Versione.SOAP11, Enc.BR); }
 	@Test public void fruizioneSoap11RichiestaSenzaDecompressioneDeflateGzip() throws Exception { _testRichiestaSenzaDecompressione(TipoServizio.FRUIZIONE, Versione.SOAP11, Enc.DEFLATE_GZIP); }
 	@Test public void fruizioneSoap11RichiestaSenzaDecompressioneGzipInvalid() throws Exception { _testRichiestaSenzaDecompressione(TipoServizio.FRUIZIONE, Versione.SOAP11, Enc.GZIP_INVALID); }
+	@Test public void fruizioneSoap11RichiestaSenzaDecompressioneCharset() throws Exception { _testRichiestaSenzaDecompressione(TipoServizio.FRUIZIONE, Versione.SOAP11, Enc.CHARSET); }
+	@Test public void fruizioneSoap11RichiestaSenzaDecompressioneUnknown() throws Exception { _testRichiestaSenzaDecompressione(TipoServizio.FRUIZIONE, Versione.SOAP11, Enc.UNKNOWN); }
+	@Test public void fruizioneSoap11RichiestaSenzaDecompressioneMultipleHeaders() throws Exception { _testRichiestaSenzaDecompressione(TipoServizio.FRUIZIONE, Versione.SOAP11, Enc.MULTIPLE_HEADERS); }
 	@Test public void fruizioneSoap11RichiestaConDecompressioneNone() throws Exception { _testRichiestaConDecompressione(TipoServizio.FRUIZIONE, Versione.SOAP11, Enc.NONE); }
 	@Test public void fruizioneSoap11RichiestaConDecompressioneIdentity() throws Exception { _testRichiestaConDecompressione(TipoServizio.FRUIZIONE, Versione.SOAP11, Enc.IDENTITY); }
 	@Test public void fruizioneSoap11RichiestaConDecompressioneGzip() throws Exception { _testRichiestaConDecompressione(TipoServizio.FRUIZIONE, Versione.SOAP11, Enc.GZIP); }
@@ -423,6 +497,9 @@ public class SoapContentEncodingEngine extends ConfigLoader {
 	@Test public void fruizioneSoap11RichiestaConDecompressioneBr() throws Exception { _testRichiestaConDecompressione(TipoServizio.FRUIZIONE, Versione.SOAP11, Enc.BR); }
 	@Test public void fruizioneSoap11RichiestaConDecompressioneDeflateGzip() throws Exception { _testRichiestaConDecompressione(TipoServizio.FRUIZIONE, Versione.SOAP11, Enc.DEFLATE_GZIP); }
 	@Test public void fruizioneSoap11RichiestaConDecompressioneGzipInvalid() throws Exception { _testRichiestaConDecompressione(TipoServizio.FRUIZIONE, Versione.SOAP11, Enc.GZIP_INVALID); }
+	@Test public void fruizioneSoap11RichiestaConDecompressioneCharset() throws Exception { _testRichiestaConDecompressione(TipoServizio.FRUIZIONE, Versione.SOAP11, Enc.CHARSET); }
+	@Test public void fruizioneSoap11RichiestaConDecompressioneUnknown() throws Exception { _testRichiestaConDecompressione(TipoServizio.FRUIZIONE, Versione.SOAP11, Enc.UNKNOWN); }
+	@Test public void fruizioneSoap11RichiestaConDecompressioneMultipleHeaders() throws Exception { _testRichiestaConDecompressione(TipoServizio.FRUIZIONE, Versione.SOAP11, Enc.MULTIPLE_HEADERS); }
 	@Test public void fruizioneSoap11RichiestaConDecompressioneApiNone() throws Exception { _testRichiestaConDecompressioneApi(TipoServizio.FRUIZIONE, Versione.SOAP11, Enc.NONE); }
 	@Test public void fruizioneSoap11RichiestaConDecompressioneApiIdentity() throws Exception { _testRichiestaConDecompressioneApi(TipoServizio.FRUIZIONE, Versione.SOAP11, Enc.IDENTITY); }
 	@Test public void fruizioneSoap11RichiestaConDecompressioneApiGzip() throws Exception { _testRichiestaConDecompressioneApi(TipoServizio.FRUIZIONE, Versione.SOAP11, Enc.GZIP); }
@@ -433,6 +510,9 @@ public class SoapContentEncodingEngine extends ConfigLoader {
 	@Test public void fruizioneSoap11RichiestaConDecompressioneApiBr() throws Exception { _testRichiestaConDecompressioneApi(TipoServizio.FRUIZIONE, Versione.SOAP11, Enc.BR); }
 	@Test public void fruizioneSoap11RichiestaConDecompressioneApiDeflateGzip() throws Exception { _testRichiestaConDecompressioneApi(TipoServizio.FRUIZIONE, Versione.SOAP11, Enc.DEFLATE_GZIP); }
 	@Test public void fruizioneSoap11RichiestaConDecompressioneApiGzipInvalid() throws Exception { _testRichiestaConDecompressioneApi(TipoServizio.FRUIZIONE, Versione.SOAP11, Enc.GZIP_INVALID); }
+	@Test public void fruizioneSoap11RichiestaConDecompressioneApiCharset() throws Exception { _testRichiestaConDecompressioneApi(TipoServizio.FRUIZIONE, Versione.SOAP11, Enc.CHARSET); }
+	@Test public void fruizioneSoap11RichiestaConDecompressioneApiUnknown() throws Exception { _testRichiestaConDecompressioneApi(TipoServizio.FRUIZIONE, Versione.SOAP11, Enc.UNKNOWN); }
+	@Test public void fruizioneSoap11RichiestaConDecompressioneApiMultipleHeaders() throws Exception { _testRichiestaConDecompressioneApi(TipoServizio.FRUIZIONE, Versione.SOAP11, Enc.MULTIPLE_HEADERS); }
 
 	/* ---- fruizione SOAP12 NORMALE: risposta ---- */
 	@Test public void fruizioneSoap12NormaleRispostaSenzaDecompressioneNone() throws Exception { _testRispostaSenzaDecompressione(TipoServizio.FRUIZIONE, Versione.SOAP12, Messaggio.NORMALE, Enc.NONE); }
@@ -445,6 +525,9 @@ public class SoapContentEncodingEngine extends ConfigLoader {
 	@Test public void fruizioneSoap12NormaleRispostaSenzaDecompressioneBr() throws Exception { _testRispostaSenzaDecompressione(TipoServizio.FRUIZIONE, Versione.SOAP12, Messaggio.NORMALE, Enc.BR); }
 	@Test public void fruizioneSoap12NormaleRispostaSenzaDecompressioneDeflateGzip() throws Exception { _testRispostaSenzaDecompressione(TipoServizio.FRUIZIONE, Versione.SOAP12, Messaggio.NORMALE, Enc.DEFLATE_GZIP); }
 	@Test public void fruizioneSoap12NormaleRispostaSenzaDecompressioneGzipInvalid() throws Exception { _testRispostaSenzaDecompressione(TipoServizio.FRUIZIONE, Versione.SOAP12, Messaggio.NORMALE, Enc.GZIP_INVALID); }
+	@Test public void fruizioneSoap12NormaleRispostaSenzaDecompressioneCharset() throws Exception { _testRispostaSenzaDecompressione(TipoServizio.FRUIZIONE, Versione.SOAP12, Messaggio.NORMALE, Enc.CHARSET); }
+	@Test public void fruizioneSoap12NormaleRispostaSenzaDecompressioneUnknown() throws Exception { _testRispostaSenzaDecompressione(TipoServizio.FRUIZIONE, Versione.SOAP12, Messaggio.NORMALE, Enc.UNKNOWN); }
+	@Test public void fruizioneSoap12NormaleRispostaSenzaDecompressioneMultipleHeaders() throws Exception { _testRispostaSenzaDecompressione(TipoServizio.FRUIZIONE, Versione.SOAP12, Messaggio.NORMALE, Enc.MULTIPLE_HEADERS); }
 	@Test public void fruizioneSoap12NormaleRispostaConDecompressioneNone() throws Exception { _testRispostaConDecompressione(TipoServizio.FRUIZIONE, Versione.SOAP12, Messaggio.NORMALE, Enc.NONE); }
 	@Test public void fruizioneSoap12NormaleRispostaConDecompressioneIdentity() throws Exception { _testRispostaConDecompressione(TipoServizio.FRUIZIONE, Versione.SOAP12, Messaggio.NORMALE, Enc.IDENTITY); }
 	@Test public void fruizioneSoap12NormaleRispostaConDecompressioneGzip() throws Exception { _testRispostaConDecompressione(TipoServizio.FRUIZIONE, Versione.SOAP12, Messaggio.NORMALE, Enc.GZIP); }
@@ -455,6 +538,9 @@ public class SoapContentEncodingEngine extends ConfigLoader {
 	@Test public void fruizioneSoap12NormaleRispostaConDecompressioneBr() throws Exception { _testRispostaConDecompressione(TipoServizio.FRUIZIONE, Versione.SOAP12, Messaggio.NORMALE, Enc.BR); }
 	@Test public void fruizioneSoap12NormaleRispostaConDecompressioneDeflateGzip() throws Exception { _testRispostaConDecompressione(TipoServizio.FRUIZIONE, Versione.SOAP12, Messaggio.NORMALE, Enc.DEFLATE_GZIP); }
 	@Test public void fruizioneSoap12NormaleRispostaConDecompressioneGzipInvalid() throws Exception { _testRispostaConDecompressione(TipoServizio.FRUIZIONE, Versione.SOAP12, Messaggio.NORMALE, Enc.GZIP_INVALID); }
+	@Test public void fruizioneSoap12NormaleRispostaConDecompressioneCharset() throws Exception { _testRispostaConDecompressione(TipoServizio.FRUIZIONE, Versione.SOAP12, Messaggio.NORMALE, Enc.CHARSET); }
+	@Test public void fruizioneSoap12NormaleRispostaConDecompressioneUnknown() throws Exception { _testRispostaConDecompressione(TipoServizio.FRUIZIONE, Versione.SOAP12, Messaggio.NORMALE, Enc.UNKNOWN); }
+	@Test public void fruizioneSoap12NormaleRispostaConDecompressioneMultipleHeaders() throws Exception { _testRispostaConDecompressione(TipoServizio.FRUIZIONE, Versione.SOAP12, Messaggio.NORMALE, Enc.MULTIPLE_HEADERS); }
 	@Test public void fruizioneSoap12NormaleRispostaConDecompressioneApiNone() throws Exception { _testRispostaConDecompressioneApi(TipoServizio.FRUIZIONE, Versione.SOAP12, Messaggio.NORMALE, Enc.NONE); }
 	@Test public void fruizioneSoap12NormaleRispostaConDecompressioneApiIdentity() throws Exception { _testRispostaConDecompressioneApi(TipoServizio.FRUIZIONE, Versione.SOAP12, Messaggio.NORMALE, Enc.IDENTITY); }
 	@Test public void fruizioneSoap12NormaleRispostaConDecompressioneApiGzip() throws Exception { _testRispostaConDecompressioneApi(TipoServizio.FRUIZIONE, Versione.SOAP12, Messaggio.NORMALE, Enc.GZIP); }
@@ -465,6 +551,9 @@ public class SoapContentEncodingEngine extends ConfigLoader {
 	@Test public void fruizioneSoap12NormaleRispostaConDecompressioneApiBr() throws Exception { _testRispostaConDecompressioneApi(TipoServizio.FRUIZIONE, Versione.SOAP12, Messaggio.NORMALE, Enc.BR); }
 	@Test public void fruizioneSoap12NormaleRispostaConDecompressioneApiDeflateGzip() throws Exception { _testRispostaConDecompressioneApi(TipoServizio.FRUIZIONE, Versione.SOAP12, Messaggio.NORMALE, Enc.DEFLATE_GZIP); }
 	@Test public void fruizioneSoap12NormaleRispostaConDecompressioneApiGzipInvalid() throws Exception { _testRispostaConDecompressioneApi(TipoServizio.FRUIZIONE, Versione.SOAP12, Messaggio.NORMALE, Enc.GZIP_INVALID); }
+	@Test public void fruizioneSoap12NormaleRispostaConDecompressioneApiCharset() throws Exception { _testRispostaConDecompressioneApi(TipoServizio.FRUIZIONE, Versione.SOAP12, Messaggio.NORMALE, Enc.CHARSET); }
+	@Test public void fruizioneSoap12NormaleRispostaConDecompressioneApiUnknown() throws Exception { _testRispostaConDecompressioneApi(TipoServizio.FRUIZIONE, Versione.SOAP12, Messaggio.NORMALE, Enc.UNKNOWN); }
+	@Test public void fruizioneSoap12NormaleRispostaConDecompressioneApiMultipleHeaders() throws Exception { _testRispostaConDecompressioneApi(TipoServizio.FRUIZIONE, Versione.SOAP12, Messaggio.NORMALE, Enc.MULTIPLE_HEADERS); }
 	/* ---- fruizione SOAP12 FAULT: risposta ---- */
 	@Test public void fruizioneSoap12FaultRispostaSenzaDecompressioneNone() throws Exception { _testRispostaSenzaDecompressione(TipoServizio.FRUIZIONE, Versione.SOAP12, Messaggio.FAULT, Enc.NONE); }
 	@Test public void fruizioneSoap12FaultRispostaSenzaDecompressioneIdentity() throws Exception { _testRispostaSenzaDecompressione(TipoServizio.FRUIZIONE, Versione.SOAP12, Messaggio.FAULT, Enc.IDENTITY); }
@@ -476,6 +565,9 @@ public class SoapContentEncodingEngine extends ConfigLoader {
 	@Test public void fruizioneSoap12FaultRispostaSenzaDecompressioneBr() throws Exception { _testRispostaSenzaDecompressione(TipoServizio.FRUIZIONE, Versione.SOAP12, Messaggio.FAULT, Enc.BR); }
 	@Test public void fruizioneSoap12FaultRispostaSenzaDecompressioneDeflateGzip() throws Exception { _testRispostaSenzaDecompressione(TipoServizio.FRUIZIONE, Versione.SOAP12, Messaggio.FAULT, Enc.DEFLATE_GZIP); }
 	@Test public void fruizioneSoap12FaultRispostaSenzaDecompressioneGzipInvalid() throws Exception { _testRispostaSenzaDecompressione(TipoServizio.FRUIZIONE, Versione.SOAP12, Messaggio.FAULT, Enc.GZIP_INVALID); }
+	@Test public void fruizioneSoap12FaultRispostaSenzaDecompressioneCharset() throws Exception { _testRispostaSenzaDecompressione(TipoServizio.FRUIZIONE, Versione.SOAP12, Messaggio.FAULT, Enc.CHARSET); }
+	@Test public void fruizioneSoap12FaultRispostaSenzaDecompressioneUnknown() throws Exception { _testRispostaSenzaDecompressione(TipoServizio.FRUIZIONE, Versione.SOAP12, Messaggio.FAULT, Enc.UNKNOWN); }
+	@Test public void fruizioneSoap12FaultRispostaSenzaDecompressioneMultipleHeaders() throws Exception { _testRispostaSenzaDecompressione(TipoServizio.FRUIZIONE, Versione.SOAP12, Messaggio.FAULT, Enc.MULTIPLE_HEADERS); }
 	@Test public void fruizioneSoap12FaultRispostaConDecompressioneNone() throws Exception { _testRispostaConDecompressione(TipoServizio.FRUIZIONE, Versione.SOAP12, Messaggio.FAULT, Enc.NONE); }
 	@Test public void fruizioneSoap12FaultRispostaConDecompressioneIdentity() throws Exception { _testRispostaConDecompressione(TipoServizio.FRUIZIONE, Versione.SOAP12, Messaggio.FAULT, Enc.IDENTITY); }
 	@Test public void fruizioneSoap12FaultRispostaConDecompressioneGzip() throws Exception { _testRispostaConDecompressione(TipoServizio.FRUIZIONE, Versione.SOAP12, Messaggio.FAULT, Enc.GZIP); }
@@ -486,6 +578,9 @@ public class SoapContentEncodingEngine extends ConfigLoader {
 	@Test public void fruizioneSoap12FaultRispostaConDecompressioneBr() throws Exception { _testRispostaConDecompressione(TipoServizio.FRUIZIONE, Versione.SOAP12, Messaggio.FAULT, Enc.BR); }
 	@Test public void fruizioneSoap12FaultRispostaConDecompressioneDeflateGzip() throws Exception { _testRispostaConDecompressione(TipoServizio.FRUIZIONE, Versione.SOAP12, Messaggio.FAULT, Enc.DEFLATE_GZIP); }
 	@Test public void fruizioneSoap12FaultRispostaConDecompressioneGzipInvalid() throws Exception { _testRispostaConDecompressione(TipoServizio.FRUIZIONE, Versione.SOAP12, Messaggio.FAULT, Enc.GZIP_INVALID); }
+	@Test public void fruizioneSoap12FaultRispostaConDecompressioneCharset() throws Exception { _testRispostaConDecompressione(TipoServizio.FRUIZIONE, Versione.SOAP12, Messaggio.FAULT, Enc.CHARSET); }
+	@Test public void fruizioneSoap12FaultRispostaConDecompressioneUnknown() throws Exception { _testRispostaConDecompressione(TipoServizio.FRUIZIONE, Versione.SOAP12, Messaggio.FAULT, Enc.UNKNOWN); }
+	@Test public void fruizioneSoap12FaultRispostaConDecompressioneMultipleHeaders() throws Exception { _testRispostaConDecompressione(TipoServizio.FRUIZIONE, Versione.SOAP12, Messaggio.FAULT, Enc.MULTIPLE_HEADERS); }
 	@Test public void fruizioneSoap12FaultRispostaConDecompressioneApiNone() throws Exception { _testRispostaConDecompressioneApi(TipoServizio.FRUIZIONE, Versione.SOAP12, Messaggio.FAULT, Enc.NONE); }
 	@Test public void fruizioneSoap12FaultRispostaConDecompressioneApiIdentity() throws Exception { _testRispostaConDecompressioneApi(TipoServizio.FRUIZIONE, Versione.SOAP12, Messaggio.FAULT, Enc.IDENTITY); }
 	@Test public void fruizioneSoap12FaultRispostaConDecompressioneApiGzip() throws Exception { _testRispostaConDecompressioneApi(TipoServizio.FRUIZIONE, Versione.SOAP12, Messaggio.FAULT, Enc.GZIP); }
@@ -496,6 +591,9 @@ public class SoapContentEncodingEngine extends ConfigLoader {
 	@Test public void fruizioneSoap12FaultRispostaConDecompressioneApiBr() throws Exception { _testRispostaConDecompressioneApi(TipoServizio.FRUIZIONE, Versione.SOAP12, Messaggio.FAULT, Enc.BR); }
 	@Test public void fruizioneSoap12FaultRispostaConDecompressioneApiDeflateGzip() throws Exception { _testRispostaConDecompressioneApi(TipoServizio.FRUIZIONE, Versione.SOAP12, Messaggio.FAULT, Enc.DEFLATE_GZIP); }
 	@Test public void fruizioneSoap12FaultRispostaConDecompressioneApiGzipInvalid() throws Exception { _testRispostaConDecompressioneApi(TipoServizio.FRUIZIONE, Versione.SOAP12, Messaggio.FAULT, Enc.GZIP_INVALID); }
+	@Test public void fruizioneSoap12FaultRispostaConDecompressioneApiCharset() throws Exception { _testRispostaConDecompressioneApi(TipoServizio.FRUIZIONE, Versione.SOAP12, Messaggio.FAULT, Enc.CHARSET); }
+	@Test public void fruizioneSoap12FaultRispostaConDecompressioneApiUnknown() throws Exception { _testRispostaConDecompressioneApi(TipoServizio.FRUIZIONE, Versione.SOAP12, Messaggio.FAULT, Enc.UNKNOWN); }
+	@Test public void fruizioneSoap12FaultRispostaConDecompressioneApiMultipleHeaders() throws Exception { _testRispostaConDecompressioneApi(TipoServizio.FRUIZIONE, Versione.SOAP12, Messaggio.FAULT, Enc.MULTIPLE_HEADERS); }
 	/* ---- fruizione SOAP12: richiesta ---- */
 	@Test public void fruizioneSoap12RichiestaSenzaDecompressioneNone() throws Exception { _testRichiestaSenzaDecompressione(TipoServizio.FRUIZIONE, Versione.SOAP12, Enc.NONE); }
 	@Test public void fruizioneSoap12RichiestaSenzaDecompressioneIdentity() throws Exception { _testRichiestaSenzaDecompressione(TipoServizio.FRUIZIONE, Versione.SOAP12, Enc.IDENTITY); }
@@ -507,6 +605,9 @@ public class SoapContentEncodingEngine extends ConfigLoader {
 	@Test public void fruizioneSoap12RichiestaSenzaDecompressioneBr() throws Exception { _testRichiestaSenzaDecompressione(TipoServizio.FRUIZIONE, Versione.SOAP12, Enc.BR); }
 	@Test public void fruizioneSoap12RichiestaSenzaDecompressioneDeflateGzip() throws Exception { _testRichiestaSenzaDecompressione(TipoServizio.FRUIZIONE, Versione.SOAP12, Enc.DEFLATE_GZIP); }
 	@Test public void fruizioneSoap12RichiestaSenzaDecompressioneGzipInvalid() throws Exception { _testRichiestaSenzaDecompressione(TipoServizio.FRUIZIONE, Versione.SOAP12, Enc.GZIP_INVALID); }
+	@Test public void fruizioneSoap12RichiestaSenzaDecompressioneCharset() throws Exception { _testRichiestaSenzaDecompressione(TipoServizio.FRUIZIONE, Versione.SOAP12, Enc.CHARSET); }
+	@Test public void fruizioneSoap12RichiestaSenzaDecompressioneUnknown() throws Exception { _testRichiestaSenzaDecompressione(TipoServizio.FRUIZIONE, Versione.SOAP12, Enc.UNKNOWN); }
+	@Test public void fruizioneSoap12RichiestaSenzaDecompressioneMultipleHeaders() throws Exception { _testRichiestaSenzaDecompressione(TipoServizio.FRUIZIONE, Versione.SOAP12, Enc.MULTIPLE_HEADERS); }
 	@Test public void fruizioneSoap12RichiestaConDecompressioneNone() throws Exception { _testRichiestaConDecompressione(TipoServizio.FRUIZIONE, Versione.SOAP12, Enc.NONE); }
 	@Test public void fruizioneSoap12RichiestaConDecompressioneIdentity() throws Exception { _testRichiestaConDecompressione(TipoServizio.FRUIZIONE, Versione.SOAP12, Enc.IDENTITY); }
 	@Test public void fruizioneSoap12RichiestaConDecompressioneGzip() throws Exception { _testRichiestaConDecompressione(TipoServizio.FRUIZIONE, Versione.SOAP12, Enc.GZIP); }
@@ -517,6 +618,9 @@ public class SoapContentEncodingEngine extends ConfigLoader {
 	@Test public void fruizioneSoap12RichiestaConDecompressioneBr() throws Exception { _testRichiestaConDecompressione(TipoServizio.FRUIZIONE, Versione.SOAP12, Enc.BR); }
 	@Test public void fruizioneSoap12RichiestaConDecompressioneDeflateGzip() throws Exception { _testRichiestaConDecompressione(TipoServizio.FRUIZIONE, Versione.SOAP12, Enc.DEFLATE_GZIP); }
 	@Test public void fruizioneSoap12RichiestaConDecompressioneGzipInvalid() throws Exception { _testRichiestaConDecompressione(TipoServizio.FRUIZIONE, Versione.SOAP12, Enc.GZIP_INVALID); }
+	@Test public void fruizioneSoap12RichiestaConDecompressioneCharset() throws Exception { _testRichiestaConDecompressione(TipoServizio.FRUIZIONE, Versione.SOAP12, Enc.CHARSET); }
+	@Test public void fruizioneSoap12RichiestaConDecompressioneUnknown() throws Exception { _testRichiestaConDecompressione(TipoServizio.FRUIZIONE, Versione.SOAP12, Enc.UNKNOWN); }
+	@Test public void fruizioneSoap12RichiestaConDecompressioneMultipleHeaders() throws Exception { _testRichiestaConDecompressione(TipoServizio.FRUIZIONE, Versione.SOAP12, Enc.MULTIPLE_HEADERS); }
 	@Test public void fruizioneSoap12RichiestaConDecompressioneApiNone() throws Exception { _testRichiestaConDecompressioneApi(TipoServizio.FRUIZIONE, Versione.SOAP12, Enc.NONE); }
 	@Test public void fruizioneSoap12RichiestaConDecompressioneApiIdentity() throws Exception { _testRichiestaConDecompressioneApi(TipoServizio.FRUIZIONE, Versione.SOAP12, Enc.IDENTITY); }
 	@Test public void fruizioneSoap12RichiestaConDecompressioneApiGzip() throws Exception { _testRichiestaConDecompressioneApi(TipoServizio.FRUIZIONE, Versione.SOAP12, Enc.GZIP); }
@@ -527,6 +631,9 @@ public class SoapContentEncodingEngine extends ConfigLoader {
 	@Test public void fruizioneSoap12RichiestaConDecompressioneApiBr() throws Exception { _testRichiestaConDecompressioneApi(TipoServizio.FRUIZIONE, Versione.SOAP12, Enc.BR); }
 	@Test public void fruizioneSoap12RichiestaConDecompressioneApiDeflateGzip() throws Exception { _testRichiestaConDecompressioneApi(TipoServizio.FRUIZIONE, Versione.SOAP12, Enc.DEFLATE_GZIP); }
 	@Test public void fruizioneSoap12RichiestaConDecompressioneApiGzipInvalid() throws Exception { _testRichiestaConDecompressioneApi(TipoServizio.FRUIZIONE, Versione.SOAP12, Enc.GZIP_INVALID); }
+	@Test public void fruizioneSoap12RichiestaConDecompressioneApiCharset() throws Exception { _testRichiestaConDecompressioneApi(TipoServizio.FRUIZIONE, Versione.SOAP12, Enc.CHARSET); }
+	@Test public void fruizioneSoap12RichiestaConDecompressioneApiUnknown() throws Exception { _testRichiestaConDecompressioneApi(TipoServizio.FRUIZIONE, Versione.SOAP12, Enc.UNKNOWN); }
+	@Test public void fruizioneSoap12RichiestaConDecompressioneApiMultipleHeaders() throws Exception { _testRichiestaConDecompressioneApi(TipoServizio.FRUIZIONE, Versione.SOAP12, Enc.MULTIPLE_HEADERS); }
 
 
 
@@ -550,7 +657,7 @@ public class SoapContentEncodingEngine extends ConfigLoader {
 			return;
 		}
 		verifyErrore(response, label);
-		verifyDiagnosticoContenutoCompresso(idTransazione, declaredEncoding(enc));
+		verifyDiagnosticoContenutoNonAccessibile(idTransazione, enc, declaredEncoding(enc));
 	}
 
 	/** Risposta SOAP compressa dal backend, decompressione della risposta abilitata sul gruppo 'response'. */
@@ -578,15 +685,14 @@ public class SoapContentEncodingEngine extends ConfigLoader {
 			assertTrue(label + " atteso messaggio SOAP in chiaro uguale a quello originale; ricevuto: " + new String(response.getContent(), StandardCharsets.UTF_8),
 					Arrays.equals(plain, response.getContent()));
 			DBVerifier.existsDiagnostico(idTransazione, DIAG_DECOMPRESSED);
+			ContentEncodingTestUtils.verifyNessunDiagnosticoContentEncodingNonGestibile(idTransazione);
 			if (Messaggio.FAULT.equals(messaggio)) {
 				DBVerifier.existsDiagnostico(idTransazione, DIAG_RICEVUTO_SOAP_FAULT);
 			}
 			return;
 		}
 		verifyErrore(response, label);
-		if (Kind.UNSUPPORTED.equals(enc.kind)) {
-			DBVerifier.existsDiagnostico(idTransazione, DIAG_UNSUPPORTED);
-		}
+		ContentEncodingTestUtils.verifyDiagnosticoDecompressioneNonApplicabile(idTransazione, enc, tipo, false);
 	}
 
 	/** Richiesta SOAP compressa dal client, decompressione disabilitata. */
@@ -602,7 +708,7 @@ public class SoapContentEncodingEngine extends ConfigLoader {
 			return;
 		}
 		verifyErroreRichiesta(response, label);
-		verifyDiagnosticoContenutoCompresso(idTransazione, requestDeclaredEncoding(enc));
+		verifyDiagnosticoContenutoNonAccessibile(idTransazione, enc, requestDeclaredEncoding(enc));
 	}
 
 	/**
@@ -631,12 +737,11 @@ public class SoapContentEncodingEngine extends ConfigLoader {
 			verifyEsito(response, 200, Messaggio.NORMALE, label);
 			verifyBackendRicevutoInChiaro(response, plain, label);
 			DBVerifier.existsDiagnostico(idTransazione, DIAG_DECOMPRESSED);
+			ContentEncodingTestUtils.verifyNessunDiagnosticoContentEncodingNonGestibile(idTransazione);
 			return;
 		}
 		verifyErroreRichiesta(response, label);
-		if (Kind.UNSUPPORTED.equals(enc.kind)) {
-			DBVerifier.existsDiagnostico(idTransazione, DIAG_UNSUPPORTED);
-		}
+		ContentEncodingTestUtils.verifyDiagnosticoDecompressioneNonApplicabile(idTransazione, enc, tipo, true);
 	}
 
 	/* ====================================================================================== */
@@ -654,12 +759,9 @@ public class SoapContentEncodingEngine extends ConfigLoader {
 		request.setContent(envelope(versione, Messaggio.NORMALE, "richiesta in chiaro"));
 		request.setUrl(ContentEncodingTestUtils.buildUrl(tipo, api, resource));
 		request.addHeader(ContentEncodingMockServer.HEADER_REPLY_BODY_BASE64, Base64.getEncoder().encodeToString(plain));
-		request.addHeader(ContentEncodingMockServer.HEADER_REPLY_ENCODING, enc.replyEncoding);
+		ContentEncodingTestUtils.addReplyContentEncoding(request, enc);
 		request.addHeader(ContentEncodingMockServer.HEADER_REPLY_STATUS, String.valueOf(status));
 		request.addHeader(ContentEncodingMockServer.HEADER_REPLY_CONTENT_TYPE, versione.contentType());
-		if (enc.declaredOverride != null) {
-			request.addHeader(ContentEncodingMockServer.HEADER_REPLY_CONTENT_ENCODING, enc.declaredOverride);
-		}
 		if (this.libraryMode != null) {
 			this.libraryMode.patchRequest(request);
 		}
@@ -676,10 +778,7 @@ public class SoapContentEncodingEngine extends ConfigLoader {
 		}
 		request.setContent(onWire);
 		request.setUrl(ContentEncodingTestUtils.buildUrl(tipo, api, resource));
-		String ce = requestDeclaredEncoding(enc);
-		if (!ce.isEmpty()) {
-			request.addHeader(HttpConstants.CONTENT_ENCODING, ce);
-		}
+		ContentEncodingTestUtils.addRequestContentEncoding(request, enc);
 		request.addHeader(ContentEncodingMockServer.HEADER_REPLY_BODY_BASE64,
 				Base64.getEncoder().encodeToString(envelope(versione, Messaggio.NORMALE, "risposta in chiaro")));
 		request.addHeader(ContentEncodingMockServer.HEADER_REPLY_ENCODING, ContentEncodingMockServer.REPLY_ENCODING_NONE);

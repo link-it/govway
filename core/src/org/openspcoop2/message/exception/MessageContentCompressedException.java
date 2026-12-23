@@ -22,6 +22,8 @@ package org.openspcoop2.message.exception;
 
 import org.openspcoop2.message.constants.Costanti;
 import org.openspcoop2.message.constants.MessageRole;
+import org.openspcoop2.utils.transport.http.ContentEncodingDecoder;
+import org.openspcoop2.utils.transport.http.ContentEncodingDecoder.ContentEncodingType;
 import org.openspcoop2.utils.transport.http.HttpConstants;
 
 /**
@@ -40,6 +42,8 @@ public class MessageContentCompressedException extends MessageException {
 	 * serialVersionUID
 	 */
 	private static final long serialVersionUID = 1L;
+
+	private static final String VALORE_NON_VALIDO = "the Content-Encoding header value is not valid";
 
 	private final String contentEncoding;
 	private final boolean request;
@@ -63,13 +67,30 @@ public class MessageContentCompressedException extends MessageException {
 
 	private static String buildMessage(String contentEncoding, boolean request, boolean soap) {
 		String tipo = request ? "request" : "response";
-		String proprieta = request ? Costanti.PROPERTY_CONTENT_ENCODING_REQUEST_DECOMPRESS : Costanti.PROPERTY_CONTENT_ENCODING_RESPONSE_DECOMPRESS;
 		StringBuilder sb = new StringBuilder();
 		sb.append("The ");
 		if(soap) {
 			sb.append("SOAP ");
 		}
-		sb.append(tipo).append(" message content is not accessible because it is compressed (Content-Encoding: ").append(contentEncoding).append("): ");
+		sb.append(tipo).append(" message content is not accessible because ");
+		ContentEncodingType type = ContentEncodingDecoder.classify(contentEncoding);
+		switch (type) {
+		case UNSUPPORTED -> sb.append("it is compressed with a content coding not supported by the gateway").append(formatContentEncoding(contentEncoding));
+		case MULTIPLE -> sb.append("multiple content codings are not supported").append(formatContentEncoding(contentEncoding));
+		case INVALID -> sb.append(VALORE_NON_VALIDO).append(formatContentEncoding(contentEncoding));
+		case CHARSET -> sb.append(VALORE_NON_VALIDO).append(formatContentEncoding(contentEncoding))
+			.append(": the character encoding must be specified with the 'charset' parameter of the Content-Type header");
+		default -> appendCompressedSupported(sb, contentEncoding, request, soap); // codifica gestita dalla decompressione automatica: la si suggerisce
+		}
+		return sb.toString();
+	}
+	private static String formatContentEncoding(String contentEncoding) {
+		return " (Content-Encoding: "+contentEncoding+")";
+	}
+	private static void appendCompressedSupported(StringBuilder sb, String contentEncoding, boolean request, boolean soap) {
+		String tipo = request ? "request" : "response";
+		String proprieta = request ? Costanti.PROPERTY_CONTENT_ENCODING_REQUEST_DECOMPRESS : Costanti.PROPERTY_CONTENT_ENCODING_RESPONSE_DECOMPRESS;
+		sb.append("it is compressed").append(formatContentEncoding(contentEncoding)).append(": ");
 		if(soap) {
 			sb.append("SOAP messages are always processed by the gateway; ");
 		}
@@ -77,7 +98,6 @@ public class MessageContentCompressedException extends MessageException {
 			sb.append("to use features that require access to the content ");
 		}
 		sb.append("enable decompression of the ").append(tipo).append(" (property '").append(proprieta).append("')");
-		return sb.toString();
 	}
 
 	/**

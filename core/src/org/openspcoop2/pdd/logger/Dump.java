@@ -82,6 +82,7 @@ import org.openspcoop2.protocol.sdk.tracciamento.TracciamentoException;
 import org.openspcoop2.utils.date.DateManager;
 import org.openspcoop2.utils.io.DumpByteArrayOutputStream;
 import org.openspcoop2.utils.transport.TransportUtils;
+import org.openspcoop2.utils.transport.http.ContentEncodingDecoder;
 import org.openspcoop2.utils.transport.http.HttpConstants;
 import org.slf4j.Logger;
 
@@ -118,6 +119,7 @@ public class Dump {
 	
 	private static final String DIAGNOSTICO_REGISTRAZIONE_NON_RIUSCITA = "dumpContenutiApplicativi.registrazioneNonRiuscita";
 	private static final String DIAGNOSTICO_REGISTRAZIONE_CONTENUTO_COMPRESSO = "dumpContenutiApplicativi.registrazioneContenutoCompresso";
+	private static final String DIAGNOSTICO_REGISTRAZIONE_CONTENUTO_CODIFICA_NON_GESTITA = "dumpContenutiApplicativi.registrazioneContenutoCodificaNonGestita";
 	
 
 	/**  Logger log4j utilizzato per effettuare un dump dei messaggi applicativi */
@@ -1453,7 +1455,9 @@ public class Dump {
 		try{
 			this.msgDiagErroreDump.addKeyword(CostantiPdD.KEY_TRACCIA_TIPO, tipoMessaggio.getValue());
 			this.msgDiagErroreDump.addKeyword(CostantiPdD.KEY_CONTENT_ENCODING, contentEncoding);
-			this.msgDiagErroreDump.logPersonalizzato(DIAGNOSTICO_REGISTRAZIONE_CONTENUTO_COMPRESSO);
+			// il suggerimento di abilitare la decompressione viene fornito solo per le codifiche che è in grado di gestire
+			this.msgDiagErroreDump.logPersonalizzato(ContentEncodingDecoder.isSupported(contentEncoding) ?
+					DIAGNOSTICO_REGISTRAZIONE_CONTENUTO_COMPRESSO : DIAGNOSTICO_REGISTRAZIONE_CONTENUTO_CODIFICA_NON_GESTITA);
 		}catch(Exception eMsg){
 			// ignore
 		}

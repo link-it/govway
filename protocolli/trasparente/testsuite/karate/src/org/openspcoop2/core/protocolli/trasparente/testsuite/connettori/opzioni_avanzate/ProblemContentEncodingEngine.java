@@ -40,6 +40,7 @@ import org.junit.BeforeClass;
 import org.junit.Test;
 import org.openspcoop2.core.protocolli.trasparente.testsuite.ConfigLoader;
 import org.openspcoop2.core.protocolli.trasparente.testsuite.connettori.opzioni_avanzate.ContentEncodingTestUtils.Enc;
+import org.openspcoop2.core.protocolli.trasparente.testsuite.connettori.opzioni_avanzate.ContentEncodingTestUtils.Kind;
 import org.openspcoop2.core.protocolli.trasparente.testsuite.connettori.utils.DBVerifier;
 import org.openspcoop2.core.protocolli.trasparente.testsuite.connettori.utils.HttpLibraryMode;
 import org.openspcoop2.core.protocolli.trasparente.testsuite.rate_limiting.TipoServizio;
@@ -159,7 +160,6 @@ public class ProblemContentEncodingEngine extends ConfigLoader {
 	/* Contenuto riportato nel diagnostico di consegna al posto di un problem compresso non interpretabile. */
 	private static final String DIAG_RISPOSTA_CONTENUTO_COMPRESSO = "(contenuto compresso, Content-Encoding: ";
 	private static final String DIAG_DECOMPRESSED = "applicata decompressione automatica";
-	private static final String DIAG_UNSUPPORTED_DECOMPRESS = "non gestibile dalla decompressione automatica";
 
 	/* Nuovo diagnostico (vedi analisi, implementazione I3): il testo deve restare allineato a
 	 * govway.msgDiagnostici.properties. */
@@ -167,6 +167,9 @@ public class ProblemContentEncodingEngine extends ConfigLoader {
 	private static final String DIAG_PROBLEM_NON_INTERPRETATO = "' non interpretato: ";
 	private static final String DIAG_MOTIVO_ENCODING_NON_SUPPORTATO = "encoding non supportato";
 	private static final String DIAG_MOTIVO_DECOMPRESSIONE_FALLITA = "decompressione non riuscita";
+	private static final String DIAG_MOTIVO_CODIFICHE_MULTIPLE = ContentEncodingTestUtils.DIAG_MULTIPLE;
+	private static final String DIAG_MOTIVO_VALORE_NON_VALIDO = ContentEncodingTestUtils.DIAG_INVALID;
+	private static final String DIAG_MOTIVO_CHARSET = ContentEncodingTestUtils.DIAG_CHARSET;
 	private static final String DIAG_MOTIVO_SOGLIA = "superiore alla soglia di " + SOGLIA_KB + " KB";
 	/** Severità 'errorIntegration' (LogLevels.SEVERITA_ERROR_INTEGRATION): con esito altrimenti OK produce 'OK con anomalie'. */
 	private static final int SEVERITA_ERROR_INTEGRATION = 2;
@@ -209,6 +212,12 @@ public class ProblemContentEncodingEngine extends ConfigLoader {
 	@Test public void erogazioneProblemJson403XCompress() throws Exception { _testDefault(TipoServizio.EROGAZIONE, Format.JSON, 403, Enc.X_COMPRESS); }
 	@Test public void erogazioneProblemJson403DeflateGzip() throws Exception { _testDefault(TipoServizio.EROGAZIONE, Format.JSON, 403, Enc.DEFLATE_GZIP); }
 	@Test public void erogazioneProblemJson403Unknown() throws Exception { _testDefault(TipoServizio.EROGAZIONE, Format.JSON, 403, Enc.UNKNOWN); }
+	@Test public void erogazioneProblemJson403Charset() throws Exception { _testDefault(TipoServizio.EROGAZIONE, Format.JSON, 403, Enc.CHARSET); }
+	@Test public void erogazioneProblemJson403CharsetParam() throws Exception { _testDefault(TipoServizio.EROGAZIONE, Format.JSON, 403, Enc.CHARSET_PARAM); }
+	@Test public void erogazioneProblemJson403CharsetIso() throws Exception { _testDefault(TipoServizio.EROGAZIONE, Format.JSON, 403, Enc.CHARSET_ISO); }
+	@Test public void erogazioneProblemJson403MultipleHeaders() throws Exception { _testDefault(TipoServizio.EROGAZIONE, Format.JSON, 403, Enc.MULTIPLE_HEADERS); }
+	@Test public void erogazioneProblemJson403MultipleInvalid() throws Exception { _testDefault(TipoServizio.EROGAZIONE, Format.JSON, 403, Enc.MULTIPLE_INVALID); }
+	@Test public void erogazioneProblemJson403BrUppercase() throws Exception { _testDefault(TipoServizio.EROGAZIONE, Format.JSON, 403, Enc.BR_UPPERCASE); }
 	@Test public void erogazioneProblemJson403GzipInvalid() throws Exception { _testDefault(TipoServizio.EROGAZIONE, Format.JSON, 403, Enc.GZIP_INVALID); }
 	@Test public void erogazioneProblemJson403GzipTruncated() throws Exception { _testDefault(TipoServizio.EROGAZIONE, Format.JSON, 403, Enc.GZIP_TRUNCATED); }
 	@Test public void erogazioneProblemXml403None() throws Exception { _testDefault(TipoServizio.EROGAZIONE, Format.XML, 403, Enc.NONE); }
@@ -224,6 +233,12 @@ public class ProblemContentEncodingEngine extends ConfigLoader {
 	@Test public void erogazioneProblemXml403XCompress() throws Exception { _testDefault(TipoServizio.EROGAZIONE, Format.XML, 403, Enc.X_COMPRESS); }
 	@Test public void erogazioneProblemXml403DeflateGzip() throws Exception { _testDefault(TipoServizio.EROGAZIONE, Format.XML, 403, Enc.DEFLATE_GZIP); }
 	@Test public void erogazioneProblemXml403Unknown() throws Exception { _testDefault(TipoServizio.EROGAZIONE, Format.XML, 403, Enc.UNKNOWN); }
+	@Test public void erogazioneProblemXml403Charset() throws Exception { _testDefault(TipoServizio.EROGAZIONE, Format.XML, 403, Enc.CHARSET); }
+	@Test public void erogazioneProblemXml403CharsetParam() throws Exception { _testDefault(TipoServizio.EROGAZIONE, Format.XML, 403, Enc.CHARSET_PARAM); }
+	@Test public void erogazioneProblemXml403CharsetIso() throws Exception { _testDefault(TipoServizio.EROGAZIONE, Format.XML, 403, Enc.CHARSET_ISO); }
+	@Test public void erogazioneProblemXml403MultipleHeaders() throws Exception { _testDefault(TipoServizio.EROGAZIONE, Format.XML, 403, Enc.MULTIPLE_HEADERS); }
+	@Test public void erogazioneProblemXml403MultipleInvalid() throws Exception { _testDefault(TipoServizio.EROGAZIONE, Format.XML, 403, Enc.MULTIPLE_INVALID); }
+	@Test public void erogazioneProblemXml403BrUppercase() throws Exception { _testDefault(TipoServizio.EROGAZIONE, Format.XML, 403, Enc.BR_UPPERCASE); }
 	@Test public void erogazioneProblemXml403GzipInvalid() throws Exception { _testDefault(TipoServizio.EROGAZIONE, Format.XML, 403, Enc.GZIP_INVALID); }
 	@Test public void erogazioneProblemXml403GzipTruncated() throws Exception { _testDefault(TipoServizio.EROGAZIONE, Format.XML, 403, Enc.GZIP_TRUNCATED); }
 	/* ---- erogazione: risorsa default, 500 ---- */
@@ -255,6 +270,8 @@ public class ProblemContentEncodingEngine extends ConfigLoader {
 	@Test public void erogazioneJson403NonProblemNone() throws Exception { _testNonProblem(TipoServizio.EROGAZIONE, Enc.NONE); }
 	@Test public void erogazioneJson403NonProblemGzip() throws Exception { _testNonProblem(TipoServizio.EROGAZIONE, Enc.GZIP); }
 	@Test public void erogazioneJson403NonProblemBr() throws Exception { _testNonProblem(TipoServizio.EROGAZIONE, Enc.BR); }
+	@Test public void erogazioneJson403NonProblemCharset() throws Exception { _testNonProblem(TipoServizio.EROGAZIONE, Enc.CHARSET); }
+	@Test public void erogazioneJson403NonProblemMultipleHeaders() throws Exception { _testNonProblem(TipoServizio.EROGAZIONE, Enc.MULTIPLE_HEADERS); }
 	/* ---- erogazione: risorsa response (decompressione abilitata) ---- */
 	@Test public void erogazioneProblemJson403DecompressGzip() throws Exception { _testDecompressAbilitata(TipoServizio.EROGAZIONE, Format.JSON, Enc.GZIP); }
 	@Test public void erogazioneProblemJson403DecompressXGzip() throws Exception { _testDecompressAbilitata(TipoServizio.EROGAZIONE, Format.JSON, Enc.X_GZIP); }
@@ -262,6 +279,9 @@ public class ProblemContentEncodingEngine extends ConfigLoader {
 	@Test public void erogazioneProblemJson403DecompressDeflateRaw() throws Exception { _testDecompressAbilitata(TipoServizio.EROGAZIONE, Format.JSON, Enc.DEFLATE_RAW); }
 	@Test public void erogazioneProblemJson403DecompressBr() throws Exception { _testDecompressAbilitataNonSupportato(TipoServizio.EROGAZIONE, Format.JSON, Enc.BR); }
 	@Test public void erogazioneProblemJson403DecompressDeflateGzip() throws Exception { _testDecompressAbilitataNonSupportato(TipoServizio.EROGAZIONE, Format.JSON, Enc.DEFLATE_GZIP); }
+	@Test public void erogazioneProblemJson403DecompressCharset() throws Exception { _testDecompressAbilitataNonSupportato(TipoServizio.EROGAZIONE, Format.JSON, Enc.CHARSET); }
+	@Test public void erogazioneProblemJson403DecompressUnknown() throws Exception { _testDecompressAbilitataNonSupportato(TipoServizio.EROGAZIONE, Format.JSON, Enc.UNKNOWN); }
+	@Test public void erogazioneProblemJson403DecompressMultipleHeaders() throws Exception { _testDecompressAbilitataNonSupportato(TipoServizio.EROGAZIONE, Format.JSON, Enc.MULTIPLE_HEADERS); }
 	@Test public void erogazioneProblemJson403DecompressGzipSopraSoglia() throws Exception { _testDecompressAbilitataSopraSoglia(TipoServizio.EROGAZIONE, Format.JSON); }
 	@Test public void erogazioneProblemXml403DecompressGzip() throws Exception { _testDecompressAbilitata(TipoServizio.EROGAZIONE, Format.XML, Enc.GZIP); }
 	@Test public void erogazioneProblemXml403DecompressXGzip() throws Exception { _testDecompressAbilitata(TipoServizio.EROGAZIONE, Format.XML, Enc.X_GZIP); }
@@ -269,6 +289,9 @@ public class ProblemContentEncodingEngine extends ConfigLoader {
 	@Test public void erogazioneProblemXml403DecompressDeflateRaw() throws Exception { _testDecompressAbilitata(TipoServizio.EROGAZIONE, Format.XML, Enc.DEFLATE_RAW); }
 	@Test public void erogazioneProblemXml403DecompressBr() throws Exception { _testDecompressAbilitataNonSupportato(TipoServizio.EROGAZIONE, Format.XML, Enc.BR); }
 	@Test public void erogazioneProblemXml403DecompressDeflateGzip() throws Exception { _testDecompressAbilitataNonSupportato(TipoServizio.EROGAZIONE, Format.XML, Enc.DEFLATE_GZIP); }
+	@Test public void erogazioneProblemXml403DecompressCharset() throws Exception { _testDecompressAbilitataNonSupportato(TipoServizio.EROGAZIONE, Format.XML, Enc.CHARSET); }
+	@Test public void erogazioneProblemXml403DecompressUnknown() throws Exception { _testDecompressAbilitataNonSupportato(TipoServizio.EROGAZIONE, Format.XML, Enc.UNKNOWN); }
+	@Test public void erogazioneProblemXml403DecompressMultipleHeaders() throws Exception { _testDecompressAbilitataNonSupportato(TipoServizio.EROGAZIONE, Format.XML, Enc.MULTIPLE_HEADERS); }
 	@Test public void erogazioneProblemXml403DecompressGzipSopraSoglia() throws Exception { _testDecompressAbilitataSopraSoglia(TipoServizio.EROGAZIONE, Format.XML); }
 	/* ---- erogazione: trasformazione del contenuto della risposta (stesso tipo, JSON -> JSON) ---- */
 	@Test public void erogazioneTrasformazioneContenutoRispostaNone() throws Exception { _testTrasformazioneContenutoRisposta(TipoServizio.EROGAZIONE, Enc.NONE); }
@@ -279,14 +302,20 @@ public class ProblemContentEncodingEngine extends ConfigLoader {
 	@Test public void erogazioneTrasformazioneContenutoRispostaBr() throws Exception { _testTrasformazioneContenutoRisposta(TipoServizio.EROGAZIONE, Enc.BR); }
 	@Test public void erogazioneTrasformazioneContenutoRispostaDeflateGzip() throws Exception { _testTrasformazioneContenutoRisposta(TipoServizio.EROGAZIONE, Enc.DEFLATE_GZIP); }
 	@Test public void erogazioneTrasformazioneContenutoRispostaGzipInvalid() throws Exception { _testTrasformazioneContenutoRisposta(TipoServizio.EROGAZIONE, Enc.GZIP_INVALID); }
+	@Test public void erogazioneTrasformazioneContenutoRispostaCharset() throws Exception { _testTrasformazioneContenutoRisposta(TipoServizio.EROGAZIONE, Enc.CHARSET); }
+	@Test public void erogazioneTrasformazioneContenutoRispostaMultipleHeaders() throws Exception { _testTrasformazioneContenutoRisposta(TipoServizio.EROGAZIONE, Enc.MULTIPLE_HEADERS); }
 	/* ---- erogazione: trasformazione dei soli header (il Content-Encoding deve restare) ---- */
 	@Test public void erogazioneTrasformazioneSoloHeaderRispostaNone() throws Exception { _testTrasformazioneSoloHeaderRisposta(TipoServizio.EROGAZIONE, Enc.NONE); }
 	@Test public void erogazioneTrasformazioneSoloHeaderRispostaGzip() throws Exception { _testTrasformazioneSoloHeaderRisposta(TipoServizio.EROGAZIONE, Enc.GZIP); }
 	@Test public void erogazioneTrasformazioneSoloHeaderRispostaDeflateRaw() throws Exception { _testTrasformazioneSoloHeaderRisposta(TipoServizio.EROGAZIONE, Enc.DEFLATE_RAW); }
 	@Test public void erogazioneTrasformazioneSoloHeaderRispostaBr() throws Exception { _testTrasformazioneSoloHeaderRisposta(TipoServizio.EROGAZIONE, Enc.BR); }
+	@Test public void erogazioneTrasformazioneSoloHeaderRispostaCharset() throws Exception { _testTrasformazioneSoloHeaderRisposta(TipoServizio.EROGAZIONE, Enc.CHARSET); }
+	@Test public void erogazioneTrasformazioneSoloHeaderRispostaMultipleHeaders() throws Exception { _testTrasformazioneSoloHeaderRisposta(TipoServizio.EROGAZIONE, Enc.MULTIPLE_HEADERS); }
 	@Test public void erogazioneTrasformazioneSoloHeaderRichiestaGzip() throws Exception { _testTrasformazioneSoloHeaderRichiesta(TipoServizio.EROGAZIONE, Enc.GZIP); }
 	@Test public void erogazioneTrasformazioneSoloHeaderRichiestaDeflateRaw() throws Exception { _testTrasformazioneSoloHeaderRichiesta(TipoServizio.EROGAZIONE, Enc.DEFLATE_RAW); }
 	@Test public void erogazioneTrasformazioneSoloHeaderRichiestaBr() throws Exception { _testTrasformazioneSoloHeaderRichiesta(TipoServizio.EROGAZIONE, Enc.BR); }
+	@Test public void erogazioneTrasformazioneSoloHeaderRichiestaCharset() throws Exception { _testTrasformazioneSoloHeaderRichiesta(TipoServizio.EROGAZIONE, Enc.CHARSET); }
+	@Test public void erogazioneTrasformazioneSoloHeaderRichiestaMultipleHeaders() throws Exception { _testTrasformazioneSoloHeaderRichiesta(TipoServizio.EROGAZIONE, Enc.MULTIPLE_HEADERS); }
 	/* ---- erogazione: trasformazione del contenuto della richiesta ---- */
 	@Test public void erogazioneTrasformazioneRichiestaNone() throws Exception { _testTrasformazioneRichiesta(TipoServizio.EROGAZIONE, Enc.NONE); }
 	@Test public void erogazioneTrasformazioneRichiestaGzip() throws Exception { _testTrasformazioneRichiesta(TipoServizio.EROGAZIONE, Enc.GZIP); }
@@ -295,16 +324,24 @@ public class ProblemContentEncodingEngine extends ConfigLoader {
 	@Test public void erogazioneTrasformazioneRichiestaDeflateRaw() throws Exception { _testTrasformazioneRichiesta(TipoServizio.EROGAZIONE, Enc.DEFLATE_RAW); }
 	@Test public void erogazioneTrasformazioneRichiestaBr() throws Exception { _testTrasformazioneRichiesta(TipoServizio.EROGAZIONE, Enc.BR); }
 	@Test public void erogazioneTrasformazioneRichiestaGzipInvalid() throws Exception { _testTrasformazioneRichiesta(TipoServizio.EROGAZIONE, Enc.GZIP_INVALID); }
+	@Test public void erogazioneTrasformazioneRichiestaCharset() throws Exception { _testTrasformazioneRichiesta(TipoServizio.EROGAZIONE, Enc.CHARSET); }
+	@Test public void erogazioneTrasformazioneRichiestaMultipleHeaders() throws Exception { _testTrasformazioneRichiesta(TipoServizio.EROGAZIONE, Enc.MULTIPLE_HEADERS); }
 	/* ---- erogazione: trasformazione della risposta che cambia il tipo di messaggio ---- */
 	@Test public void erogazioneProblemJson403TrasformazioneNone() throws Exception { _testTrasformazione(TipoServizio.EROGAZIONE, Format.JSON, Enc.NONE); }
 	@Test public void erogazioneProblemJson403TrasformazioneGzip() throws Exception { _testTrasformazione(TipoServizio.EROGAZIONE, Format.JSON, Enc.GZIP); }
 	@Test public void erogazioneProblemJson403TrasformazioneDeflateRaw() throws Exception { _testTrasformazione(TipoServizio.EROGAZIONE, Format.JSON, Enc.DEFLATE_RAW); }
 	@Test public void erogazioneProblemJson403TrasformazioneBr() throws Exception { _testTrasformazione(TipoServizio.EROGAZIONE, Format.JSON, Enc.BR); }
+	@Test public void erogazioneProblemJson403TrasformazioneCharset() throws Exception { _testTrasformazione(TipoServizio.EROGAZIONE, Format.JSON, Enc.CHARSET); }
+	@Test public void erogazioneProblemJson403TrasformazioneUnknown() throws Exception { _testTrasformazione(TipoServizio.EROGAZIONE, Format.JSON, Enc.UNKNOWN); }
+	@Test public void erogazioneProblemJson403TrasformazioneMultipleHeaders() throws Exception { _testTrasformazione(TipoServizio.EROGAZIONE, Format.JSON, Enc.MULTIPLE_HEADERS); }
 	@Test public void erogazioneProblemJson403TrasformazioneGzipInvalid() throws Exception { _testTrasformazione(TipoServizio.EROGAZIONE, Format.JSON, Enc.GZIP_INVALID); }
 	@Test public void erogazioneProblemXml403TrasformazioneNone() throws Exception { _testTrasformazione(TipoServizio.EROGAZIONE, Format.XML, Enc.NONE); }
 	@Test public void erogazioneProblemXml403TrasformazioneGzip() throws Exception { _testTrasformazione(TipoServizio.EROGAZIONE, Format.XML, Enc.GZIP); }
 	@Test public void erogazioneProblemXml403TrasformazioneDeflateRaw() throws Exception { _testTrasformazione(TipoServizio.EROGAZIONE, Format.XML, Enc.DEFLATE_RAW); }
 	@Test public void erogazioneProblemXml403TrasformazioneBr() throws Exception { _testTrasformazione(TipoServizio.EROGAZIONE, Format.XML, Enc.BR); }
+	@Test public void erogazioneProblemXml403TrasformazioneCharset() throws Exception { _testTrasformazione(TipoServizio.EROGAZIONE, Format.XML, Enc.CHARSET); }
+	@Test public void erogazioneProblemXml403TrasformazioneUnknown() throws Exception { _testTrasformazione(TipoServizio.EROGAZIONE, Format.XML, Enc.UNKNOWN); }
+	@Test public void erogazioneProblemXml403TrasformazioneMultipleHeaders() throws Exception { _testTrasformazione(TipoServizio.EROGAZIONE, Format.XML, Enc.MULTIPLE_HEADERS); }
 	@Test public void erogazioneProblemXml403TrasformazioneGzipInvalid() throws Exception { _testTrasformazione(TipoServizio.EROGAZIONE, Format.XML, Enc.GZIP_INVALID); }
 
 	/* ---- fruizione: risorsa default (decompressione disabilitata), 403 ---- */
@@ -321,6 +358,12 @@ public class ProblemContentEncodingEngine extends ConfigLoader {
 	@Test public void fruizioneProblemJson403XCompress() throws Exception { _testDefault(TipoServizio.FRUIZIONE, Format.JSON, 403, Enc.X_COMPRESS); }
 	@Test public void fruizioneProblemJson403DeflateGzip() throws Exception { _testDefault(TipoServizio.FRUIZIONE, Format.JSON, 403, Enc.DEFLATE_GZIP); }
 	@Test public void fruizioneProblemJson403Unknown() throws Exception { _testDefault(TipoServizio.FRUIZIONE, Format.JSON, 403, Enc.UNKNOWN); }
+	@Test public void fruizioneProblemJson403Charset() throws Exception { _testDefault(TipoServizio.FRUIZIONE, Format.JSON, 403, Enc.CHARSET); }
+	@Test public void fruizioneProblemJson403CharsetParam() throws Exception { _testDefault(TipoServizio.FRUIZIONE, Format.JSON, 403, Enc.CHARSET_PARAM); }
+	@Test public void fruizioneProblemJson403CharsetIso() throws Exception { _testDefault(TipoServizio.FRUIZIONE, Format.JSON, 403, Enc.CHARSET_ISO); }
+	@Test public void fruizioneProblemJson403MultipleHeaders() throws Exception { _testDefault(TipoServizio.FRUIZIONE, Format.JSON, 403, Enc.MULTIPLE_HEADERS); }
+	@Test public void fruizioneProblemJson403MultipleInvalid() throws Exception { _testDefault(TipoServizio.FRUIZIONE, Format.JSON, 403, Enc.MULTIPLE_INVALID); }
+	@Test public void fruizioneProblemJson403BrUppercase() throws Exception { _testDefault(TipoServizio.FRUIZIONE, Format.JSON, 403, Enc.BR_UPPERCASE); }
 	@Test public void fruizioneProblemJson403GzipInvalid() throws Exception { _testDefault(TipoServizio.FRUIZIONE, Format.JSON, 403, Enc.GZIP_INVALID); }
 	@Test public void fruizioneProblemJson403GzipTruncated() throws Exception { _testDefault(TipoServizio.FRUIZIONE, Format.JSON, 403, Enc.GZIP_TRUNCATED); }
 	@Test public void fruizioneProblemXml403None() throws Exception { _testDefault(TipoServizio.FRUIZIONE, Format.XML, 403, Enc.NONE); }
@@ -336,6 +379,12 @@ public class ProblemContentEncodingEngine extends ConfigLoader {
 	@Test public void fruizioneProblemXml403XCompress() throws Exception { _testDefault(TipoServizio.FRUIZIONE, Format.XML, 403, Enc.X_COMPRESS); }
 	@Test public void fruizioneProblemXml403DeflateGzip() throws Exception { _testDefault(TipoServizio.FRUIZIONE, Format.XML, 403, Enc.DEFLATE_GZIP); }
 	@Test public void fruizioneProblemXml403Unknown() throws Exception { _testDefault(TipoServizio.FRUIZIONE, Format.XML, 403, Enc.UNKNOWN); }
+	@Test public void fruizioneProblemXml403Charset() throws Exception { _testDefault(TipoServizio.FRUIZIONE, Format.XML, 403, Enc.CHARSET); }
+	@Test public void fruizioneProblemXml403CharsetParam() throws Exception { _testDefault(TipoServizio.FRUIZIONE, Format.XML, 403, Enc.CHARSET_PARAM); }
+	@Test public void fruizioneProblemXml403CharsetIso() throws Exception { _testDefault(TipoServizio.FRUIZIONE, Format.XML, 403, Enc.CHARSET_ISO); }
+	@Test public void fruizioneProblemXml403MultipleHeaders() throws Exception { _testDefault(TipoServizio.FRUIZIONE, Format.XML, 403, Enc.MULTIPLE_HEADERS); }
+	@Test public void fruizioneProblemXml403MultipleInvalid() throws Exception { _testDefault(TipoServizio.FRUIZIONE, Format.XML, 403, Enc.MULTIPLE_INVALID); }
+	@Test public void fruizioneProblemXml403BrUppercase() throws Exception { _testDefault(TipoServizio.FRUIZIONE, Format.XML, 403, Enc.BR_UPPERCASE); }
 	@Test public void fruizioneProblemXml403GzipInvalid() throws Exception { _testDefault(TipoServizio.FRUIZIONE, Format.XML, 403, Enc.GZIP_INVALID); }
 	@Test public void fruizioneProblemXml403GzipTruncated() throws Exception { _testDefault(TipoServizio.FRUIZIONE, Format.XML, 403, Enc.GZIP_TRUNCATED); }
 	/* ---- fruizione: risorsa default, 500 ---- */
@@ -367,6 +416,8 @@ public class ProblemContentEncodingEngine extends ConfigLoader {
 	@Test public void fruizioneJson403NonProblemNone() throws Exception { _testNonProblem(TipoServizio.FRUIZIONE, Enc.NONE); }
 	@Test public void fruizioneJson403NonProblemGzip() throws Exception { _testNonProblem(TipoServizio.FRUIZIONE, Enc.GZIP); }
 	@Test public void fruizioneJson403NonProblemBr() throws Exception { _testNonProblem(TipoServizio.FRUIZIONE, Enc.BR); }
+	@Test public void fruizioneJson403NonProblemCharset() throws Exception { _testNonProblem(TipoServizio.FRUIZIONE, Enc.CHARSET); }
+	@Test public void fruizioneJson403NonProblemMultipleHeaders() throws Exception { _testNonProblem(TipoServizio.FRUIZIONE, Enc.MULTIPLE_HEADERS); }
 	/* ---- fruizione: risorsa response (decompressione abilitata) ---- */
 	@Test public void fruizioneProblemJson403DecompressGzip() throws Exception { _testDecompressAbilitata(TipoServizio.FRUIZIONE, Format.JSON, Enc.GZIP); }
 	@Test public void fruizioneProblemJson403DecompressXGzip() throws Exception { _testDecompressAbilitata(TipoServizio.FRUIZIONE, Format.JSON, Enc.X_GZIP); }
@@ -374,6 +425,9 @@ public class ProblemContentEncodingEngine extends ConfigLoader {
 	@Test public void fruizioneProblemJson403DecompressDeflateRaw() throws Exception { _testDecompressAbilitata(TipoServizio.FRUIZIONE, Format.JSON, Enc.DEFLATE_RAW); }
 	@Test public void fruizioneProblemJson403DecompressBr() throws Exception { _testDecompressAbilitataNonSupportato(TipoServizio.FRUIZIONE, Format.JSON, Enc.BR); }
 	@Test public void fruizioneProblemJson403DecompressDeflateGzip() throws Exception { _testDecompressAbilitataNonSupportato(TipoServizio.FRUIZIONE, Format.JSON, Enc.DEFLATE_GZIP); }
+	@Test public void fruizioneProblemJson403DecompressCharset() throws Exception { _testDecompressAbilitataNonSupportato(TipoServizio.FRUIZIONE, Format.JSON, Enc.CHARSET); }
+	@Test public void fruizioneProblemJson403DecompressUnknown() throws Exception { _testDecompressAbilitataNonSupportato(TipoServizio.FRUIZIONE, Format.JSON, Enc.UNKNOWN); }
+	@Test public void fruizioneProblemJson403DecompressMultipleHeaders() throws Exception { _testDecompressAbilitataNonSupportato(TipoServizio.FRUIZIONE, Format.JSON, Enc.MULTIPLE_HEADERS); }
 	@Test public void fruizioneProblemJson403DecompressGzipSopraSoglia() throws Exception { _testDecompressAbilitataSopraSoglia(TipoServizio.FRUIZIONE, Format.JSON); }
 	@Test public void fruizioneProblemXml403DecompressGzip() throws Exception { _testDecompressAbilitata(TipoServizio.FRUIZIONE, Format.XML, Enc.GZIP); }
 	@Test public void fruizioneProblemXml403DecompressXGzip() throws Exception { _testDecompressAbilitata(TipoServizio.FRUIZIONE, Format.XML, Enc.X_GZIP); }
@@ -381,6 +435,9 @@ public class ProblemContentEncodingEngine extends ConfigLoader {
 	@Test public void fruizioneProblemXml403DecompressDeflateRaw() throws Exception { _testDecompressAbilitata(TipoServizio.FRUIZIONE, Format.XML, Enc.DEFLATE_RAW); }
 	@Test public void fruizioneProblemXml403DecompressBr() throws Exception { _testDecompressAbilitataNonSupportato(TipoServizio.FRUIZIONE, Format.XML, Enc.BR); }
 	@Test public void fruizioneProblemXml403DecompressDeflateGzip() throws Exception { _testDecompressAbilitataNonSupportato(TipoServizio.FRUIZIONE, Format.XML, Enc.DEFLATE_GZIP); }
+	@Test public void fruizioneProblemXml403DecompressCharset() throws Exception { _testDecompressAbilitataNonSupportato(TipoServizio.FRUIZIONE, Format.XML, Enc.CHARSET); }
+	@Test public void fruizioneProblemXml403DecompressUnknown() throws Exception { _testDecompressAbilitataNonSupportato(TipoServizio.FRUIZIONE, Format.XML, Enc.UNKNOWN); }
+	@Test public void fruizioneProblemXml403DecompressMultipleHeaders() throws Exception { _testDecompressAbilitataNonSupportato(TipoServizio.FRUIZIONE, Format.XML, Enc.MULTIPLE_HEADERS); }
 	@Test public void fruizioneProblemXml403DecompressGzipSopraSoglia() throws Exception { _testDecompressAbilitataSopraSoglia(TipoServizio.FRUIZIONE, Format.XML); }
 	/* ---- fruizione: trasformazione del contenuto della risposta (stesso tipo, JSON -> JSON) ---- */
 	@Test public void fruizioneTrasformazioneContenutoRispostaNone() throws Exception { _testTrasformazioneContenutoRisposta(TipoServizio.FRUIZIONE, Enc.NONE); }
@@ -391,14 +448,20 @@ public class ProblemContentEncodingEngine extends ConfigLoader {
 	@Test public void fruizioneTrasformazioneContenutoRispostaBr() throws Exception { _testTrasformazioneContenutoRisposta(TipoServizio.FRUIZIONE, Enc.BR); }
 	@Test public void fruizioneTrasformazioneContenutoRispostaDeflateGzip() throws Exception { _testTrasformazioneContenutoRisposta(TipoServizio.FRUIZIONE, Enc.DEFLATE_GZIP); }
 	@Test public void fruizioneTrasformazioneContenutoRispostaGzipInvalid() throws Exception { _testTrasformazioneContenutoRisposta(TipoServizio.FRUIZIONE, Enc.GZIP_INVALID); }
+	@Test public void fruizioneTrasformazioneContenutoRispostaCharset() throws Exception { _testTrasformazioneContenutoRisposta(TipoServizio.FRUIZIONE, Enc.CHARSET); }
+	@Test public void fruizioneTrasformazioneContenutoRispostaMultipleHeaders() throws Exception { _testTrasformazioneContenutoRisposta(TipoServizio.FRUIZIONE, Enc.MULTIPLE_HEADERS); }
 	/* ---- fruizione: trasformazione dei soli header (il Content-Encoding deve restare) ---- */
 	@Test public void fruizioneTrasformazioneSoloHeaderRispostaNone() throws Exception { _testTrasformazioneSoloHeaderRisposta(TipoServizio.FRUIZIONE, Enc.NONE); }
 	@Test public void fruizioneTrasformazioneSoloHeaderRispostaGzip() throws Exception { _testTrasformazioneSoloHeaderRisposta(TipoServizio.FRUIZIONE, Enc.GZIP); }
 	@Test public void fruizioneTrasformazioneSoloHeaderRispostaDeflateRaw() throws Exception { _testTrasformazioneSoloHeaderRisposta(TipoServizio.FRUIZIONE, Enc.DEFLATE_RAW); }
 	@Test public void fruizioneTrasformazioneSoloHeaderRispostaBr() throws Exception { _testTrasformazioneSoloHeaderRisposta(TipoServizio.FRUIZIONE, Enc.BR); }
+	@Test public void fruizioneTrasformazioneSoloHeaderRispostaCharset() throws Exception { _testTrasformazioneSoloHeaderRisposta(TipoServizio.FRUIZIONE, Enc.CHARSET); }
+	@Test public void fruizioneTrasformazioneSoloHeaderRispostaMultipleHeaders() throws Exception { _testTrasformazioneSoloHeaderRisposta(TipoServizio.FRUIZIONE, Enc.MULTIPLE_HEADERS); }
 	@Test public void fruizioneTrasformazioneSoloHeaderRichiestaGzip() throws Exception { _testTrasformazioneSoloHeaderRichiesta(TipoServizio.FRUIZIONE, Enc.GZIP); }
 	@Test public void fruizioneTrasformazioneSoloHeaderRichiestaDeflateRaw() throws Exception { _testTrasformazioneSoloHeaderRichiesta(TipoServizio.FRUIZIONE, Enc.DEFLATE_RAW); }
 	@Test public void fruizioneTrasformazioneSoloHeaderRichiestaBr() throws Exception { _testTrasformazioneSoloHeaderRichiesta(TipoServizio.FRUIZIONE, Enc.BR); }
+	@Test public void fruizioneTrasformazioneSoloHeaderRichiestaCharset() throws Exception { _testTrasformazioneSoloHeaderRichiesta(TipoServizio.FRUIZIONE, Enc.CHARSET); }
+	@Test public void fruizioneTrasformazioneSoloHeaderRichiestaMultipleHeaders() throws Exception { _testTrasformazioneSoloHeaderRichiesta(TipoServizio.FRUIZIONE, Enc.MULTIPLE_HEADERS); }
 	/* ---- fruizione: trasformazione del contenuto della richiesta ---- */
 	@Test public void fruizioneTrasformazioneRichiestaNone() throws Exception { _testTrasformazioneRichiesta(TipoServizio.FRUIZIONE, Enc.NONE); }
 	@Test public void fruizioneTrasformazioneRichiestaGzip() throws Exception { _testTrasformazioneRichiesta(TipoServizio.FRUIZIONE, Enc.GZIP); }
@@ -407,16 +470,24 @@ public class ProblemContentEncodingEngine extends ConfigLoader {
 	@Test public void fruizioneTrasformazioneRichiestaDeflateRaw() throws Exception { _testTrasformazioneRichiesta(TipoServizio.FRUIZIONE, Enc.DEFLATE_RAW); }
 	@Test public void fruizioneTrasformazioneRichiestaBr() throws Exception { _testTrasformazioneRichiesta(TipoServizio.FRUIZIONE, Enc.BR); }
 	@Test public void fruizioneTrasformazioneRichiestaGzipInvalid() throws Exception { _testTrasformazioneRichiesta(TipoServizio.FRUIZIONE, Enc.GZIP_INVALID); }
+	@Test public void fruizioneTrasformazioneRichiestaCharset() throws Exception { _testTrasformazioneRichiesta(TipoServizio.FRUIZIONE, Enc.CHARSET); }
+	@Test public void fruizioneTrasformazioneRichiestaMultipleHeaders() throws Exception { _testTrasformazioneRichiesta(TipoServizio.FRUIZIONE, Enc.MULTIPLE_HEADERS); }
 	/* ---- fruizione: trasformazione della risposta che cambia il tipo di messaggio ---- */
 	@Test public void fruizioneProblemJson403TrasformazioneNone() throws Exception { _testTrasformazione(TipoServizio.FRUIZIONE, Format.JSON, Enc.NONE); }
 	@Test public void fruizioneProblemJson403TrasformazioneGzip() throws Exception { _testTrasformazione(TipoServizio.FRUIZIONE, Format.JSON, Enc.GZIP); }
 	@Test public void fruizioneProblemJson403TrasformazioneDeflateRaw() throws Exception { _testTrasformazione(TipoServizio.FRUIZIONE, Format.JSON, Enc.DEFLATE_RAW); }
 	@Test public void fruizioneProblemJson403TrasformazioneBr() throws Exception { _testTrasformazione(TipoServizio.FRUIZIONE, Format.JSON, Enc.BR); }
+	@Test public void fruizioneProblemJson403TrasformazioneCharset() throws Exception { _testTrasformazione(TipoServizio.FRUIZIONE, Format.JSON, Enc.CHARSET); }
+	@Test public void fruizioneProblemJson403TrasformazioneUnknown() throws Exception { _testTrasformazione(TipoServizio.FRUIZIONE, Format.JSON, Enc.UNKNOWN); }
+	@Test public void fruizioneProblemJson403TrasformazioneMultipleHeaders() throws Exception { _testTrasformazione(TipoServizio.FRUIZIONE, Format.JSON, Enc.MULTIPLE_HEADERS); }
 	@Test public void fruizioneProblemJson403TrasformazioneGzipInvalid() throws Exception { _testTrasformazione(TipoServizio.FRUIZIONE, Format.JSON, Enc.GZIP_INVALID); }
 	@Test public void fruizioneProblemXml403TrasformazioneNone() throws Exception { _testTrasformazione(TipoServizio.FRUIZIONE, Format.XML, Enc.NONE); }
 	@Test public void fruizioneProblemXml403TrasformazioneGzip() throws Exception { _testTrasformazione(TipoServizio.FRUIZIONE, Format.XML, Enc.GZIP); }
 	@Test public void fruizioneProblemXml403TrasformazioneDeflateRaw() throws Exception { _testTrasformazione(TipoServizio.FRUIZIONE, Format.XML, Enc.DEFLATE_RAW); }
 	@Test public void fruizioneProblemXml403TrasformazioneBr() throws Exception { _testTrasformazione(TipoServizio.FRUIZIONE, Format.XML, Enc.BR); }
+	@Test public void fruizioneProblemXml403TrasformazioneCharset() throws Exception { _testTrasformazione(TipoServizio.FRUIZIONE, Format.XML, Enc.CHARSET); }
+	@Test public void fruizioneProblemXml403TrasformazioneUnknown() throws Exception { _testTrasformazione(TipoServizio.FRUIZIONE, Format.XML, Enc.UNKNOWN); }
+	@Test public void fruizioneProblemXml403TrasformazioneMultipleHeaders() throws Exception { _testTrasformazione(TipoServizio.FRUIZIONE, Format.XML, Enc.MULTIPLE_HEADERS); }
 	@Test public void fruizioneProblemXml403TrasformazioneGzipInvalid() throws Exception { _testTrasformazione(TipoServizio.FRUIZIONE, Format.XML, Enc.GZIP_INVALID); }
 
 
@@ -441,19 +512,13 @@ public class ProblemContentEncodingEngine extends ConfigLoader {
 			assertEquals(label + " body decodificato dal client diverso dal problem inviato",
 					new String(problem, StandardCharsets.UTF_8), new String(clientDecode(response.getContent(), enc), StandardCharsets.UTF_8));
 		}
-		switch (enc.kind) {
-		case PARSED:
+		if (Kind.PARSED.equals(enc.kind)) {
 			verifyProblemInterpretato(idTransazione, type);
 			verifyRispostaConsegnata(idTransazione, type, status);
-			break;
-		case UNSUPPORTED:
-			verifyProblemNonInterpretato(tipo, idTransazione, declaredEncoding(enc), DIAG_MOTIVO_ENCODING_NON_SUPPORTATO);
-			verifyRispostaConsegnataCompressa(idTransazione, declaredEncoding(enc), status);
-			break;
-		case DECOMPRESSION_FAILED:
-			verifyProblemNonInterpretato(tipo, idTransazione, declaredEncoding(enc), DIAG_MOTIVO_DECOMPRESSIONE_FALLITA);
-			verifyRispostaConsegnataCompressa(idTransazione, declaredEncoding(enc), status);
-			break;
+		}
+		else {
+			verifyProblemNonInterpretato(tipo, idTransazione, contentEncodingDiagnostico(enc), motivoNonInterpretato(enc));
+			verifyRispostaConsegnataCompressa(idTransazione, contentEncodingDiagnostico(enc), status);
 		}
 	}
 
@@ -490,6 +555,7 @@ public class ProblemContentEncodingEngine extends ConfigLoader {
 		verifyBodyIdentico(response, label);
 		DBVerifier.notExistsDiagnostico(idTransazione, DIAG_RICEVUTO_PROBLEM);
 		DBVerifier.notExistsDiagnostico(idTransazione, DIAG_PROBLEM_NON_INTERPRETATO_PREFIX);
+		ContentEncodingTestUtils.verifyNessunDiagnosticoContentEncodingNonGestibile(idTransazione);
 	}
 
 	/**
@@ -526,7 +592,7 @@ public class ProblemContentEncodingEngine extends ConfigLoader {
 		assertNotNull(label + " manca GovWay-Transaction-ID", idTransazione);
 		assertFalse(label + " atteso errore del gateway, ricevuto " + response.getResultHTTPOperation(),
 				response.getResultHTTPOperation() == status);
-		DBVerifier.existsDiagnostico(idTransazione, DIAG_UNSUPPORTED_DECOMPRESS);
+		ContentEncodingTestUtils.verifyDiagnosticoDecompressioneNonApplicabile(idTransazione, enc, tipo, false);
 		DBVerifier.notExistsDiagnostico(idTransazione, DIAG_RICEVUTO_PROBLEM);
 		DBVerifier.notExistsDiagnostico(idTransazione, DIAG_PROBLEM_NON_INTERPRETATO_PREFIX);
 	}
@@ -577,16 +643,11 @@ public class ProblemContentEncodingEngine extends ConfigLoader {
 		DBVerifier.existsDiagnosticoFrammenti(idTransazione, DIAG_RICEVUTO_PROBLEM, typeTrasformato);
 		verifyRispostaConsegnata(idTransazione, typeTrasformato, status);
 		/* il problem originale segue le regole del punto di interpretazione principale */
-		switch (enc.kind) {
-		case PARSED:
+		if (Kind.PARSED.equals(enc.kind)) {
 			DBVerifier.notExistsDiagnostico(idTransazione, DIAG_PROBLEM_NON_INTERPRETATO_PREFIX);
-			break;
-		case UNSUPPORTED:
-			verifyProblemNonInterpretato(tipo, idTransazione, declaredEncoding(enc), DIAG_MOTIVO_ENCODING_NON_SUPPORTATO, false);
-			break;
-		case DECOMPRESSION_FAILED:
-			verifyProblemNonInterpretato(tipo, idTransazione, declaredEncoding(enc), DIAG_MOTIVO_DECOMPRESSIONE_FALLITA, false);
-			break;
+		}
+		else {
+			verifyProblemNonInterpretato(tipo, idTransazione, contentEncodingDiagnostico(enc), motivoNonInterpretato(enc), false);
 		}
 	}
 
@@ -638,8 +699,8 @@ public class ProblemContentEncodingEngine extends ConfigLoader {
 		verifyCommon(response, 200, EsitoTransazioneName.OK, label);
 		assertEquals(label + " header aggiunto dalla trasformazione della richiesta non ricevuto dal backend", VALORE_HEADER_TRASFORMAZIONE,
 				response.getHeaderFirstValue(ContentEncodingMockServer.HEADER_RECEIVED_PREFIX + HEADER_TRASFORMAZIONE_RICHIESTA));
-		assertEquals(label + " Content-Encoding ricevuto dal backend", requestDeclaredEncoding(enc),
-				response.getHeaderFirstValue(ContentEncodingMockServer.HEADER_RECEIVED_CONTENT_ENCODING));
+		assertEquals(label + " Content-Encoding ricevuto dal backend", ContentEncodingTestUtils.normalizeContentEncoding(requestDeclaredEncoding(enc)),
+				ContentEncodingTestUtils.normalizeContentEncoding(response.getHeaderFirstValue(ContentEncodingMockServer.HEADER_RECEIVED_CONTENT_ENCODING)));
 		assertEquals(label + " dimensione del body ricevuto dal backend", String.valueOf(onWire.length),
 				response.getHeaderFirstValue(ContentEncodingMockServer.HEADER_RECEIVED_BODY_BYTES));
 		assertEquals(label + " primi byte del body ricevuto dal backend", toHex(onWire, 8),
@@ -680,12 +741,9 @@ public class ProblemContentEncodingEngine extends ConfigLoader {
 		request.setContentType(format.requestContentType);
 		request.setContent(body);
 		request.setUrl(buildUrl(tipo, resource));
-		request.addHeader(ContentEncodingMockServer.HEADER_REPLY_ENCODING, enc.replyEncoding);
+		ContentEncodingTestUtils.addReplyContentEncoding(request, enc);
 		request.addHeader(ContentEncodingMockServer.HEADER_REPLY_STATUS, String.valueOf(replyStatus));
 		request.addHeader(ContentEncodingMockServer.HEADER_REPLY_CONTENT_TYPE, replyContentType);
-		if (enc.declaredOverride != null) {
-			request.addHeader(ContentEncodingMockServer.HEADER_REPLY_CONTENT_ENCODING, enc.declaredOverride);
-		}
 		if (this.libraryMode != null) {
 			this.libraryMode.patchRequest(request);
 		}
@@ -700,10 +758,7 @@ public class ProblemContentEncodingEngine extends ConfigLoader {
 		request.setContentType(HttpConstants.CONTENT_TYPE_JSON);
 		request.setContent(onWire);
 		request.setUrl(buildUrl(tipo, resource));
-		String ce = requestDeclaredEncoding(enc);
-		if (!ce.isEmpty()) {
-			request.addHeader(HttpConstants.CONTENT_ENCODING, ce);
-		}
+		ContentEncodingTestUtils.addRequestContentEncoding(request, enc);
 		request.addHeader(ContentEncodingMockServer.HEADER_REPLY_ENCODING, ContentEncodingMockServer.REPLY_ENCODING_NONE);
 		request.addHeader(ContentEncodingMockServer.HEADER_REPLY_STATUS, "200");
 		request.addHeader(ContentEncodingMockServer.HEADER_REPLY_CONTENT_TYPE, HttpConstants.CONTENT_TYPE_JSON);
@@ -770,6 +825,25 @@ public class ProblemContentEncodingEngine extends ConfigLoader {
 				diag);
 		DBVerifier.existsDiagnostico(idTransazione, motivo);
 		DBVerifier.existsWarningLog(idTransazione, diag);
+	}
+
+	/** Motivo, riportato nel diagnostico, per cui un problem ricevuto con l'encoding indicato non viene interpretato. */
+	private static String motivoNonInterpretato(Enc enc) {
+		return switch (enc.kind) {
+		case UNSUPPORTED -> DIAG_MOTIVO_ENCODING_NON_SUPPORTATO;
+		case MULTIPLE -> DIAG_MOTIVO_CODIFICHE_MULTIPLE;
+		case INVALID -> DIAG_MOTIVO_VALORE_NON_VALIDO;
+		case CHARSET -> DIAG_MOTIVO_CHARSET;
+		default -> DIAG_MOTIVO_DECOMPRESSIONE_FALLITA;
+		};
+	}
+
+	/**
+	 * Content-Encoding atteso nei diagnostici; con le righe multiple l'ordine con cui vengono unite dipende dalla libreria
+	 * e si usa il carattere jolly della LIKE.
+	 */
+	private static String contentEncodingDiagnostico(Enc enc) {
+		return enc.isMultipleLines() ? "%" : declaredEncoding(enc);
 	}
 
 	private static byte[] buildProblem(Format format, String type, int status, String detail) {

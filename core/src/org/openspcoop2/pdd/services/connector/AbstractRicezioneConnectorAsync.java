@@ -25,6 +25,7 @@ package org.openspcoop2.pdd.services.connector;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.io.InputStream;
 import java.util.Date;
 
 import jakarta.servlet.AsyncContext;
@@ -147,6 +148,11 @@ public abstract class AbstractRicezioneConnectorAsync {
 		long timeout = getTimeout();
 		
 		
+		// Un contenuto 'application/x-www-form-urlencoded' viene letto interamente dal FormUrlEncodedFilter prima di arrivare alla servlet:
+		// lo stream esposto non è asincrono e non notifica alcun ReadListener, per cui il contenuto viene elaborato direttamente.
+		boolean contenutoGiaLetto = req instanceof FormUrlEncodedHttpServletRequest;
+		
+		if(!contenutoGiaLetto) {
 		req.getInputStream().setReadListener( (new ReadListener() {
 			private ServletInputStream is = null;
 			private Logger log;
@@ -189,19 +195,8 @@ public abstract class AbstractRicezioneConnectorAsync {
 
 			@Override
 			public void onError(Throwable t) {
-				String msg = "Avvenuto errore durante la lettura della richiesta: "+Utilities.readFirstErrorValidMessageFromException(t);
-				this.log.error(msg,t);
-				try {
-					ConnectorDispatcherErrorInfo cInfo = doError(requestInfo, this.generatoreErrore, // il metodo doError gestisce il generatoreErrore a null
-							ErroriIntegrazione.ERRORE_5XX_GENERICO_PROCESSAMENTO_MESSAGGIO.
-							get5XX_ErroreProcessamento(msg,CodiceErroreIntegrazione.CODICE_509_READ_REQUEST_MSG),
-							IntegrationFunctionError.INTERNAL_REQUEST_ERROR, t, null, this.httpOut, this.log, ConnectorDispatcherUtils.GENERAL_ERROR);
-					emitTransaction(this.log, this.httpIn, null, dataAccettazioneRichiesta, cInfo);
-				}catch(Exception e) {
-					this.log.error("Gestione errore fallita: "+e.getMessage(),e);
-				}finally {
-					ac.complete();
-				}
+				gestioneErroreLetturaRichiesta(new ErroreLetturaRichiestaContext(requestInfo, this.generatoreErrore, this.httpIn, this.httpOut, 
+						dataAccettazioneRichiesta, ac, this.log), t);
 			}
 
 			@Override
@@ -244,6 +239,7 @@ public abstract class AbstractRicezioneConnectorAsync {
 		}).init(logCore, req.getInputStream(), stream, dimensioneBuffer, 
 				generatoreErrore,
 				httpIn, httpOut) );
+		}
 
 		ac.addListener(new AsyncListener() {
 			
@@ -289,7 +285,11 @@ public abstract class AbstractRicezioneConnectorAsync {
 		
 		ac.setTimeout(timeout);
 			
-		if(stream) {
+		if(contenutoGiaLetto) {
+			processContenutoGiaLetto(req, new ErroreLetturaRichiestaContext(requestInfo, generatoreErrore, httpIn, httpOut, 
+					dataAccettazioneRichiesta, ac, logCore));
+		}
+		else if(stream) {
 			IRicezioneService ricezioneService = newRicezioneService(generatoreErrore);
 			Runnable runnable = new Runnable() {
 			
@@ -327,6 +327,43 @@ public abstract class AbstractRicezioneConnectorAsync {
 			
 	}
 
+	
+	/** Informazioni necessarie all'elaborazione della richiesta e alla gestione di un errore in lettura. */
+	private record ErroreLetturaRichiestaContext(RequestInfo requestInfo, AbstractErrorGenerator generatoreErrore,
+			HttpServletConnectorAsyncInMessage httpIn, HttpServletConnectorAsyncOutMessage httpOut,
+			Date dataAccettazioneRichiesta, AsyncContext ac, Logger log) {}
+	
+	/**
+	 * Elabora una richiesta il cui contenuto è già stato letto interamente (es. dal FormUrlEncodedFilter), come avviene
+	 * per una richiesta bufferizzata al termine della lettura asincrona.
+	 */
+	private void processContenutoGiaLetto(HttpServletRequest req, ErroreLetturaRichiestaContext context) {
+		try {
+			InputStream is = req.getInputStream();
+			context.httpIn().updateInputStream(is==null ? new ByteArrayInputStream(new byte[0]) : is);
+			IRicezioneService ricezioneService = newRicezioneService(context.generatoreErrore());
+			ricezioneService.process(context.httpIn(), context.httpOut(), context.dataAccettazioneRichiesta(), ConnectorCostanti.ASYNC);
+		}catch(Throwable e){
+			ConnectorUtils.getErrorLog().error(getIdService().getValue()+".process error: "+e.getMessage(),e);
+			gestioneErroreLetturaRichiesta(context, e);
+		}
+	}
+	
+	private void gestioneErroreLetturaRichiesta(ErroreLetturaRichiestaContext context, Throwable t) {
+		String msg = "Avvenuto errore durante la lettura della richiesta: "+Utilities.readFirstErrorValidMessageFromException(t);
+		context.log().error(msg,t);
+		try {
+			ConnectorDispatcherErrorInfo cInfo = doError(context.requestInfo(), context.generatoreErrore(), // il metodo doError gestisce il generatoreErrore a null
+					ErroriIntegrazione.ERRORE_5XX_GENERICO_PROCESSAMENTO_MESSAGGIO.
+					get5XX_ErroreProcessamento(msg,CodiceErroreIntegrazione.CODICE_509_READ_REQUEST_MSG),
+					IntegrationFunctionError.INTERNAL_REQUEST_ERROR, t, null, context.httpOut(), context.log(), ConnectorDispatcherUtils.GENERAL_ERROR);
+			emitTransaction(context.log(), context.httpIn(), null, context.dataAccettazioneRichiesta(), cInfo);
+		}catch(Exception e) {
+			context.log().error("Gestione errore fallita: "+e.getMessage(),e);
+		}finally {
+			context.ac().complete();
+		}
+	}
 	
 	private void doError(String msg, Exception e) throws ServletException {
 		String msgError = msg+": "+e.getMessage();
