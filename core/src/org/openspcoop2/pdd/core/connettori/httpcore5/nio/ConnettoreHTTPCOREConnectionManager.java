@@ -32,10 +32,13 @@ import javax.net.ssl.SSLContext;
 import javax.net.ssl.SSLParameters;
 
 import org.apache.hc.client5.http.ConnectionKeepAliveStrategy;
+import org.apache.hc.client5.http.auth.AuthScope;
+import org.apache.hc.client5.http.auth.UsernamePasswordCredentials;
 import org.apache.hc.client5.http.config.ConnectionConfig;
 import org.apache.hc.client5.http.config.RequestConfig;
 import org.apache.hc.client5.http.config.TlsConfig;
 import org.apache.hc.client5.http.impl.DefaultRedirectStrategy;
+import org.apache.hc.client5.http.impl.auth.BasicCredentialsProvider;
 import org.apache.hc.client5.http.impl.async.CloseableHttpAsyncClient;
 import org.apache.hc.client5.http.impl.async.HttpAsyncClientBuilder;
 import org.apache.hc.client5.http.impl.async.HttpAsyncClients;
@@ -647,6 +650,14 @@ public class ConnettoreHTTPCOREConnectionManager {
 		if(connectionConfig.getProxyHost()!=null && connectionConfig.getProxyPort()!=null) {
 			HttpHost proxy = new HttpHost(connectionConfig.getProxyHost(), connectionConfig.getProxyPort());
 			httpClientBuilder.setProxy(proxy);
+			if(connectionConfig.getProxyUsername()!=null) {
+				// Le credenziali vengono fornite al proxy in risposta alla sua richiesta di autenticazione (407):
+				// per un backend https nel CONNECT che apre il tunnel, l'unica richiesta che il proxy riceve in chiaro
+				BasicCredentialsProvider credentialsProvider = new BasicCredentialsProvider();
+				credentialsProvider.setCredentials(new AuthScope(proxy), new UsernamePasswordCredentials(connectionConfig.getProxyUsername(),
+						connectionConfig.getProxyPassword()==null ? new char[0] : connectionConfig.getProxyPassword().toCharArray()));
+				httpClientBuilder.setDefaultCredentialsProvider(credentialsProvider);
+			}
 		}
 		else {
 			// Quando non c'è un proxy configurato esplicitamente, usa useSystemProperties() per leggere le proprietà JAVA_OPTS

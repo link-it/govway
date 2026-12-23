@@ -35,6 +35,7 @@ import org.openspcoop2.core.protocolli.trasparente.testsuite.rate_limiting.TipoS
 import org.openspcoop2.protocol.engine.constants.Costanti;
 import org.openspcoop2.protocol.sdk.constants.EsitoTransazioneName;
 import org.openspcoop2.protocol.utils.EsitiProperties;
+import org.openspcoop2.utils.UtilsException;
 import org.openspcoop2.utils.transport.http.HttpBodyParameters;
 import org.openspcoop2.utils.transport.http.HttpConstants;
 import org.openspcoop2.utils.transport.http.HttpRequest;
@@ -65,6 +66,8 @@ public class HttpProxyUtils {
 	public static final String PROPERTY_MITMDUMP_OPENSSL_COMMAND = "mitmdump.command";
 	public static final String PROPERTY_MITMDUMP_WAIT_STARTUP_SERVER = "mitmdump.waitStartupServer";
 	public static final String PROPERTY_MITMDUMP_WAIT_STOP_SERVER = "mitmdump.waitStopServer";
+	/** true se l'application server consente l'autenticazione 'Basic' verso un proxy nei tunnel https (-Djdk.http.auth.tunneling.disabledSchemes="") */
+	public static final String PROPERTY_URLCONNECTION_HTTPS_PROXY_BASIC_AUTH_ENABLED = "mitmdump.urlConnection.httpsProxyBasicAuthEnabled";
 	
 	public static final String PROXY_USERNAME = "govway-user";
 	public static final String PROXY_PASSWORD = "govway-password-123456";
@@ -114,6 +117,30 @@ public class HttpProxyUtils {
 	public static String getConnectionErrorMessage(int port, HttpRequestMethod method, boolean soap) {
 		String s = soap ? CONNECTION_ERROR_SOAP : CONNECTION_ERROR_REST;
 		return s.replace("PORT", port+"").replace("METHOD", method.name());
+	}
+	
+	// HttpURLConnection con autenticazione 'Basic' verso il proxy disabilitata dalla JVM nei tunnel https: errore segnalato prima di contattare il proxy
+	private static final String HTTPS_PROXY_BASIC_AUTH_DISABLED_REST = "\\[proxy: localhost:PORT\\] http-method:METHOD\\): Errore avvenuto durante la consegna HTTP: Proxy authentication 'Basic' for HTTPS connections \\(CONNECT tunnel\\) is disabled in the JVM by the system property 'jdk.http.auth.tunneling.disabledSchemes'";
+	private static final String HTTPS_PROXY_BASIC_AUTH_DISABLED_SOAP = "\\[proxy: localhost:PORT\\]\\): Errore avvenuto durante la consegna HTTP: Proxy authentication 'Basic' for HTTPS connections \\(CONNECT tunnel\\) is disabled in the JVM by the system property 'jdk.http.auth.tunneling.disabledSchemes'";
+	public static String getHttpsProxyBasicAuthDisabledMessage(HttpRequestMethod method, boolean soap) {
+		String s = soap ? HTTPS_PROXY_BASIC_AUTH_DISABLED_SOAP : HTTPS_PROXY_BASIC_AUTH_DISABLED_REST;
+		return s.replace("PORT", HttpProxyThread.PORT_AUTH+"").replace("METHOD", method.name());
+	}
+	private static final String HTTPS_PROXY_TUNNEL_AUTH_ERROR_REST = "\\[proxy: localhost:PORT\\] http-method:METHOD\\): Errore avvenuto durante la consegna HTTP: Unable to tunnel through proxy. Proxy returns \"HTTP/1.1 407";
+	private static final String HTTPS_PROXY_TUNNEL_AUTH_ERROR_SOAP = "\\[proxy: localhost:PORT\\]\\): Errore avvenuto durante la consegna HTTP: Unable to tunnel through proxy. Proxy returns \"HTTP/1.1 407";
+	private static String getHttpsProxyTunnelAuthErrorMessage(HttpRequestMethod method, boolean soap) {
+		String s = soap ? HTTPS_PROXY_TUNNEL_AUTH_ERROR_SOAP : HTTPS_PROXY_TUNNEL_AUTH_ERROR_REST;
+		return s.replace("PORT", HttpProxyThread.PORT_AUTH+"").replace("METHOD", method.name());
+	}
+	private static boolean isHttpsProxyTunnelErrorWithBody(String action, HttpLibraryMode mode, HttpRequestMethod method, String contentType) throws UtilsException {
+		boolean httpsAuth = ACTION_HTTPS_AUTH.equals(action) || ACTION_HTTPS_CUSTOM_AUTH.equals(action);
+		return httpsAuth && mode!=null && HttpLibrary.URLCONNECTION.equals(mode.getLibrary()) &&
+				new HttpBodyParameters(method, contentType).isDoOutput();
+	}
+	private static boolean isHttpsProxyBasicAuthDisabled(String action, HttpLibraryMode mode) {
+		boolean httpsAuth = ACTION_HTTPS_AUTH.equals(action) || ACTION_HTTPS_CUSTOM_AUTH.equals(action);
+		return httpsAuth && mode!=null && HttpLibrary.URLCONNECTION.equals(mode.getLibrary()) &&
+				!Boolean.parseBoolean(System.getProperty(PROPERTY_URLCONNECTION_HTTPS_PROXY_BASIC_AUTH_ENABLED, "false"));
 	}
 	
 	private static final String CONNECTION_PROXY_AUTH_ERROR_REST = "\\[proxy: localhost:PORT\\] http-method:METHOD\\): errore HTTP 407";
@@ -295,6 +322,21 @@ public class HttpProxyUtils {
 			content = Bodies.getJson(Bodies.SMALL_SIZE).getBytes();
 		}
 		
+		if(isHttpsProxyBasicAuthDisabled(action, mode)) {
+			// HttpURLConnection: l'autenticazione 'Basic' verso il proxy nel tunnel https e' disabilitata dalla JVM, il connettore
+			// lo segnala senza contattare il proxy (e senza inviare le credenziali all'interno del tunnel)
+			HttpProxyThread httpProxyThread = HttpProxyThread.newHttpProxyThreadAuth(mitmdumpCommand, waitStartupServer, PROXY_USERNAME, PROXY_PASSWORD);
+			try {
+				HttpProxyUtils.test(tipoServizio, soap, method, contentType, content,
+						logCore, api, action, 
+						getHttpsProxyBasicAuthDisabledMessage(method, soap), true, mode);
+			}
+			finally {
+				HttpProxyThread.stopHttpProxyThread(httpProxyThread, waitStopServer);
+			}
+			return;
+		}
+		
 		String connectionRefusedMsg = 
 				proxyAuth ?
 						HttpProxyUtils.getConnectionRefusedMessageProxyAuth(method, soap)
@@ -354,6 +396,11 @@ public class HttpProxyUtils {
 			httpProxyThread = HttpProxyThread.newHttpProxyThreadAuth(mitmdumpCommand, waitStartupServer, PROXY_USERNAME+"ERRATO", PROXY_PASSWORD+"ERRATO");
 			
 			String msgErroreAuth = HttpProxyUtils.getConnectionProxyAuthErrorMessageProxyAuth(method, soap);
+			if(isHttpsProxyTunnelErrorWithBody(action, mode, method, contentType)) {
+				// HttpURLConnection: con un body il tunnel viene aperto durante la scrittura del contenuto e il 407 del proxy
+				// viene segnalato dalla JVM come errore di connessione
+				msgErroreAuth = getHttpsProxyTunnelAuthErrorMessage(method, soap);
+			}
 			try {
 				HttpProxyUtils.test(tipoServizio, soap,method, contentType, content,
 							logCore, api, action, 

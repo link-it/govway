@@ -150,22 +150,22 @@ public class ConnettoreHTTP extends ConnettoreExtBaseHTTP {
 			else{
 				if(this.debug)
 					this.logger.info("Creazione connessione alla URL ["+this.location+"] (via proxy "+
-								this.proxyHostname+":"+this.proxyPort+") (username["+this.proxyUsername+"] psw["+this.proxyPassword+"])...",false);
-					
-				if(this.proxyUsername!=null){
-					//The problem with the 2nd code is that it sets a new default Authenticator and 
-					// I don't want to do that, because this proxy is only used by a part of the application 
-					// and a different part of the application could be using a different proxy.
-					// Vedi articolo: http://stackoverflow.com/questions/34877470/basic-proxy-authentification-for-https-urls-returns-http-1-0-407-proxy-authentic
-					/** Authenticator.setDefault(new HttpAuthenticator(this.proxyUsername, this.proxyPassword));*/
-					
-					// Soluzione attuale:
-					// Dopo aver instaurato la connesione, più sotto nel codice, viene creato l'header Proxy-Authorization
-					// NOTA: Works for HTTP only! Doesn't work for HTTPS!
+								this.proxyHostname+":"+this.proxyPort+") ("+getProxyCredentialsLogDescription()+")...",false);
+				
+				// Proxy Authentication BASIC per un backend https: le credenziali vanno fornite nel CONNECT che apre il tunnel,
+				// tramite un Authenticator associato alla sola connessione (vedi anche la creazione dell'header Proxy-Authorization, solo per http)
+				boolean proxyAuthenticationTunnel = this.proxyUsername!=null && this.proxyPassword!=null && isLocationHttps();
+				if(proxyAuthenticationTunnel && ProxyTunnelingAuthentication.isBasicDisabled()) {
+					throw new ConnettoreException("Proxy authentication 'Basic' for HTTPS connections (CONNECT tunnel) is disabled in the JVM by the system property '"+
+							ProxyTunnelingAuthentication.PROPERTY_DISABLED_SCHEMES+"': set -D"+ProxyTunnelingAuthentication.PROPERTY_DISABLED_SCHEMES+
+							"=\"\" in the application server JVM or use the HttpCore library for the connector");
 				}
 				
 				Proxy proxy = new Proxy(this.proxyType, new InetSocketAddress(this.proxyHostname, this.proxyPort));
 				connection = url.openConnection(proxy);
+				if(proxyAuthenticationTunnel) {
+					((HttpURLConnection) connection).setAuthenticator(new HttpAuthenticator(this.proxyHostname, this.proxyPort, this.proxyUsername, this.proxyPassword));
+				}
 			}
 			this.httpConn = (HttpURLConnection) connection;	
 			
@@ -233,17 +233,13 @@ public class ConnettoreHTTP extends ConnettoreExtBaseHTTP {
 			
 			
 			
-			// Proxy Authentication BASIC
-			if(this.proxyType!=null && this.proxyUsername!=null){
+			// Proxy Authentication BASIC (solo per un backend http: per https le credenziali vengono fornite nel CONNECT, vedi creazione della connessione)
+			if(this.proxyType!=null && this.proxyUsername!=null && this.proxyPassword!=null && !isLocationHttps()){
 				if(this.debug)
-					this.logger.debug("Impostazione autenticazione per proxy (username["+this.proxyUsername+"] password["+this.proxyPassword+"]) ...");
-				if(this.proxyUsername!=null && this.proxyPassword!=null){
-					String authentication = this.proxyUsername + ":" + this.proxyPassword;
-					authentication = HttpConstants.AUTHORIZATION_PREFIX_BASIC + Base64Utilities.encodeAsString(authentication.getBytes());
-					setRequestHeader(HttpConstants.PROXY_AUTHORIZATION,authentication, propertiesTrasportoDebug);
-					if(this.debug)
-						this.logger.info("Impostazione autenticazione per proxy (username["+this.proxyUsername+"] password["+this.proxyPassword+"]) ["+authentication+"]",false);
-				}
+					this.logger.debug("Impostazione autenticazione per proxy ("+getProxyCredentialsLogDescription()+") ...");
+				String authentication = this.proxyUsername + ":" + this.proxyPassword;
+				authentication = HttpConstants.AUTHORIZATION_PREFIX_BASIC + Base64Utilities.encodeAsString(authentication.getBytes());
+				setRequestHeader(HttpConstants.PROXY_AUTHORIZATION,authentication, propertiesTrasportoDebug);
 			}
 			
 			
@@ -971,23 +967,72 @@ public class ConnettoreHTTP extends ConnettoreExtBaseHTTP {
 }
 
 
+/**
+ * Fornisce le credenziali al solo proxy indicato, quando richieste (407) nel CONNECT che apre il tunnel verso un backend https.
+ */
 class HttpAuthenticator extends Authenticator{
 	
-	private String username;
-	private String password;
+	private final String proxyHostname;
+	private final int proxyPort;
+	private final String username;
+	private final String password;
 	
-	HttpAuthenticator(String u,String p){
+	HttpAuthenticator(String proxyHostname, int proxyPort, String u,String p){
 		super();
+		this.proxyHostname = proxyHostname;
+		this.proxyPort = proxyPort;
 		this.username = u;
 		this.password = p;
 	}
 	
 	@Override
 	protected PasswordAuthentication getPasswordAuthentication(){
-		return new PasswordAuthentication(this.username, this.password.toCharArray());
+		if(RequestorType.PROXY.equals(getRequestorType()) && this.proxyPort==getRequestingPort() &&
+				this.proxyHostname!=null && this.proxyHostname.equalsIgnoreCase(getRequestingHost())) {
+			return new PasswordAuthentication(this.username, this.password.toCharArray());
+		}
+		return null;
 	}
 }
 
-
-
-
+/**
+ * Verifica se la JVM consente l'autenticazione 'Basic' verso un proxy nei tunnel https (CONNECT): per default è disabilitata
+ * dalla proprietà 'jdk.http.auth.tunneling.disabledSchemes' (conf/net.properties), letta dalla JVM una sola volta.
+ */
+final class ProxyTunnelingAuthentication {
+	
+	static final String PROPERTY_DISABLED_SCHEMES = "jdk.http.auth.tunneling.disabledSchemes";
+	private static final String BASIC = "basic";
+	
+	private ProxyTunnelingAuthentication() {}
+	
+	private static Boolean basicDisabled = null;
+	static synchronized boolean isBasicDisabled() {
+		if(basicDisabled==null) {
+			String value = System.getProperty(PROPERTY_DISABLED_SCHEMES);
+			if(value==null) {
+				value = readNetProperties();
+			}
+			boolean disabled = false;
+			for (String scheme : value.split(",")) {
+				if(BASIC.equalsIgnoreCase(scheme.trim())) {
+					disabled = true;
+				}
+			}
+			basicDisabled = disabled;
+		}
+		return basicDisabled;
+	}
+	private static String readNetProperties() {
+		java.nio.file.Path f = java.nio.file.Path.of(System.getProperty("java.home"), "conf", "net.properties");
+		try(java.io.InputStream is = java.nio.file.Files.newInputStream(f)){
+			java.util.Properties p = new java.util.Properties();
+			p.load(is);
+			String value = p.getProperty(PROPERTY_DISABLED_SCHEMES);
+			return value==null ? "" : value;
+		}catch(Exception e) {
+			// non leggibile: si assume il default del JDK
+			return BASIC;
+		}
+	}
+}

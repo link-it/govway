@@ -1,6 +1,15 @@
 2026-12-23  Andrea Poli <apoli@link.it>
 
 	* [GovWayCore]
+	Risolto Bug
+	Con un proxy autenticato e un backend https le credenziali venivano inviate come header Proxy-Authorization all'interno del tunnel,
+	arrivando al backend, e non nel CONNECT verso il proxy: vengono adesso fornite solo al proxy nel CONNECT (connettore UrlConnection:
+	se la JVM disabilita l'autenticazione 'Basic' nei tunnel viene segnalato come abilitarla con -Djdk.http.auth.tunneling.disabledSchemes="").
+	Inoltre con il debug attivo i connettori registravano nel log la password del proxy.
+
+2026-12-23  Andrea Poli <apoli@link.it>
+
+	* [GovWayCore]
 	Risolto Bug #1882
 	Un header 'Content-Encoding' con un valore non valido (es. 'UTF-8', un set di caratteri da indicare nel Content-Type), con una codifica
 	non gestita (es. 'br') o con più codifiche veniva segnalato come contenuto compresso, suggerendo di abilitare la decompressione:

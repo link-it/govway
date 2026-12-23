@@ -20,6 +20,10 @@
 
 package org.openspcoop2.pdd.core.connettori;
 
+import java.nio.charset.StandardCharsets;
+
+import org.openspcoop2.utils.digest.DigestEncoding;
+import org.openspcoop2.utils.digest.DigestUtils;
 import org.openspcoop2.utils.transport.http.SSLConfig;
 
 /**
@@ -33,6 +37,8 @@ public abstract class AbstractConnettoreConnectionConfig {
 
 	private String proxyHost;
 	private Integer proxyPort;
+	private String proxyUsername;
+	private String proxyPassword;
 
 	private Integer connectionTimeout;
 	private Integer readTimeout;
@@ -107,6 +113,10 @@ public abstract class AbstractConnettoreConnectionConfig {
 		if(this.proxyPort!=null) {
 			bf.append(" ").append("proxyPort:").append(this.proxyPort);
 		}
+		if(this.proxyUsername!=null) {
+			// le credenziali del proxy sono associate al client: client differenti per credenziali differenti (senza riportarle in chiaro)
+			bf.append(" ").append("proxyCredentials:").append(getProxyCredentialsFingerprint());
+		}
 		if(this.connectionTimeout!=null) {
 			bf.append(" ").append("connectionTimeout:").append(this.connectionTimeout);
 		}
@@ -127,6 +137,29 @@ public abstract class AbstractConnettoreConnectionConfig {
 	public void setProxyHost(String proxyHost) {
 		this.proxyHost = proxyHost;
 	}
+	public String getProxyUsername() {
+		return this.proxyUsername;
+	}
+	public void setProxyUsername(String proxyUsername) {
+		this.proxyUsername = proxyUsername;
+	}
+	public String getProxyPassword() {
+		return this.proxyPassword;
+	}
+	public void setProxyPassword(String proxyPassword) {
+		this.proxyPassword = proxyPassword;
+	}
+	private String getProxyCredentialsFingerprint() {
+		String credentials = this.proxyUsername+":"+(this.proxyPassword==null ? "" : this.proxyPassword);
+		try {
+			return DigestUtils.getDigestValue(credentials.getBytes(StandardCharsets.UTF_8), SHA_256, DigestEncoding.HEX);
+		}catch(Exception e) {
+			// la chiave deve comunque distinguere le credenziali: senza impronta disponibile si utilizza l'hash della stringa
+			return "h"+credentials.hashCode();
+		}
+	}
+	private static final String SHA_256 = "SHA-256";
+	
 	public Integer getProxyPort() {
 		return this.proxyPort;
 	}

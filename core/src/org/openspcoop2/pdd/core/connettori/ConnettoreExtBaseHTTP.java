@@ -384,6 +384,19 @@ public abstract class ConnettoreExtBaseHTTP extends ConnettoreBaseHTTP {
 	@Override
 	protected abstract void setRequestHeader(String key,List<String> values) throws ConnettoreException;
 
+
+	/**
+	 * @return true se la location invocata è https: tramite un proxy viene acceduta con un tunnel (CONNECT), per cui le credenziali
+	 *         del proxy vanno fornite nel CONNECT e non come header della richiesta, che arriverebbe al backend
+	 */
+	protected boolean isLocationHttps() {
+		return this.location!=null && this.location.trim().toLowerCase(java.util.Locale.ROOT).startsWith("https:");
+	}
+	
+	/** Descrizione, per i log, delle credenziali del proxy senza riportare la password. */
+	protected String getProxyCredentialsLogDescription() {
+		return "username["+this.proxyUsername+"]";
+	}
 }
 
 

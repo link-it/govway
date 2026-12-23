@@ -213,15 +213,19 @@ public class ConnettoreHTTPCORE extends ConnettoreExtBaseHTTP {
 			
 			
 			// Proxy Authentication BASIC
-			if(this.proxyType!=null && this.proxyUsername!=null){
-				if(this.debug)
-					this.logger.debug("Impostazione autenticazione per proxy (username["+this.proxyUsername+"] password["+this.proxyPassword+"]) ...");
-				if(this.proxyUsername!=null && this.proxyPassword!=null){
+			if(this.proxyType!=null && this.proxyUsername!=null && this.proxyPassword!=null){
+				if(isLocationHttps()) {
+					// backend https: le credenziali vengono fornite dal client al proxy nel CONNECT che apre il tunnel (vedi creazione della connessione);
+					// un header Proxy-Authorization verrebbe invece inoltrato all'interno del tunnel fino al backend
+					if(this.debug)
+						this.logger.debug("Autenticazione per proxy ("+getProxyCredentialsLogDescription()+") fornita nel CONNECT del tunnel https");
+				}
+				else {
+					if(this.debug)
+						this.logger.debug("Impostazione autenticazione per proxy ("+getProxyCredentialsLogDescription()+") ...");
 					String authentication = this.proxyUsername + ":" + this.proxyPassword;
 					authentication = HttpConstants.AUTHORIZATION_PREFIX_BASIC + Base64Utilities.encodeAsString(authentication.getBytes());
 					this.setRequestHeader(HttpConstants.PROXY_AUTHORIZATION,authentication, propertiesTrasportoDebug);
-					if(this.debug)
-						this.logger.info("Impostazione autenticazione per proxy (username["+this.proxyUsername+"] password["+this.proxyPassword+"]) ["+authentication+"]",false);
 				}
 			}
 			
@@ -605,10 +609,16 @@ public class ConnettoreHTTPCORE extends ConnettoreExtBaseHTTP {
 			else {
 				if(this.debug) {
 					this.logger.info("Creazione connessione alla URL ["+this.location+"] (via proxy "+
-								this.proxyHostname+":"+this.proxyPort+") (username["+this.proxyUsername+"] psw["+this.proxyPassword+"])...",false);
+								this.proxyHostname+":"+this.proxyPort+") ("+getProxyCredentialsLogDescription()+")...",false);
 				}
 				config.setProxyHost(this.proxyHostname);
 				config.setProxyPort(this.proxyPort);
+				// credenziali fornite dal client solo nel CONNECT di un tunnel https: per un backend http viene inviato l'header Proxy-Authorization,
+				// che non deve essere combinato con la gestione automatica dell'autenticazione del client
+				if(this.proxyUsername!=null && this.proxyPassword!=null && isLocationHttps()) {
+					config.setProxyUsername(this.proxyUsername);
+					config.setProxyPassword(this.proxyPassword);
+				}
 			}
 			ConnettoreHTTPCOREConnection conn = ConnettoreHTTPCOREConnectionManager.getConnettoreHTTPCOREConnection(config, buildSSLContextFactory(), 
 					this.loader, this.logger, 
