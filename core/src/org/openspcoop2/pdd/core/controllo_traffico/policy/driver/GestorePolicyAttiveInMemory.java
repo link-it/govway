@@ -24,14 +24,13 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.util.HashMap;
 import java.util.Iterator;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Map.Entry;
 import java.util.Set;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 import java.util.zip.ZipOutputStream;
-
-import jakarta.activation.FileDataSource;
 
 import org.openspcoop2.core.controllo_traffico.AttivazionePolicy;
 import org.openspcoop2.core.controllo_traffico.ConfigurazionePolicy;
@@ -453,143 +452,106 @@ public class GestorePolicyAttiveInMemory implements IGestorePolicyAttive {
 				return;
 			}
 			
-			ZipOutputStream zipOut = null;
-			try{
-				zipOut = new ZipOutputStream(out);
-
-				String rootPackageDir = "";
-				// Il codice dopo fissa il problema di inserire una directory nel package.
-				// Commentare la riga sotto per ripristinare il vecchio comportamento.
-				rootPackageDir = Costanti.OPENSPCOOP2_ARCHIVE_ROOT_DIR+File.separatorChar;
+			// Il codice dopo fissa il problema di inserire una directory nel package.
+			String rootPackageDir = Costanti.OPENSPCOOP2_ARCHIVE_ROOT_DIR+File.separatorChar;
+			
+			try(ZipOutputStream zipOut = new ZipOutputStream(out)){
 				
 				// indice 
 				int index = 1;
 				
 				// Chiavi possiedono la policy id
-				for (String idActivePolicy : this.mapActiveThreadsPolicy.keySet()) {
+				for (Map.Entry<String, IPolicyGroupByActiveThreadsInMemory> entry : this.mapActiveThreadsPolicy.entrySet()) {
 					
-					// Id File
-					String idFileActivePolicy = ZIP_POLICY_PREFIX+index;
-					
-					// File contenente l'identificativo della policy attivata
-					String nomeFile = idFileActivePolicy+ZIP_POLICY_ID_ACTIVE_SUFFIX;
-					zipOut.putNextEntry(new ZipEntry(rootPackageDir+nomeFile));
-					zipOut.write(idActivePolicy.getBytes());
-					
-					// GroupByThread
-					IPolicyGroupByActiveThreadsInMemory active = this.mapActiveThreadsPolicy.get(idActivePolicy);
-					if(active!=null){
-						
-						ActivePolicy activePolicy = active.getActivePolicy();
-						JaxbSerializer serializer = new JaxbSerializer();
-						
-						byte[] cPolicy = null;
-						if(activePolicy.getConfigurazionePolicy()!=null){
-							try {
-								cPolicy = serializer.toByteArray(activePolicy.getConfigurazionePolicy());
-							}catch(Throwable t) {
-								this.log.error("["+this.type+"] Serializzazione configurazione policy '"+activePolicy.getConfigurazionePolicy().getIdPolicy()+"' fallita: "+t.getMessage(),t);
-							}
-							if(cPolicy==null) {
-								continue;
-							}
+					// Le voci di una policy vengono preparate prima di essere scritte: una policy viene salvata solo se completa,
+					// altrimenti al riavvio non sarebbe ripristinabile
+					Map<String, byte[]> entries = buildPolicyZipEntries(ZIP_POLICY_PREFIX+index, entry.getKey(), entry.getValue());
+					if(entries!=null) {
+						for (Map.Entry<String, byte[]> zipEntry : entries.entrySet()) {
+							zipOut.putNextEntry(new ZipEntry(rootPackageDir+zipEntry.getKey()));
+							zipOut.write(zipEntry.getValue());
 						}
-						
-						byte[] aPolicy = null;
-						if(activePolicy.getInstanceConfiguration()!=null){
-							try {
-								aPolicy = serializer.toByteArray(activePolicy.getInstanceConfiguration());
-							}catch(Throwable t) {
-								this.log.error("["+this.type+"] Serializzazione attivazione policy '"+activePolicy.getInstanceConfiguration().getAlias()+"' ("+activePolicy.getInstanceConfiguration().getIdActivePolicy()+") fallita: "+t.getMessage(),t);
-							}
-							if(aPolicy==null) {
-								continue;
-							}
-						}
-						
-						
-						// ConfigurazionePolicy
-						if(activePolicy.getConfigurazionePolicy()!=null){
-							nomeFile = idFileActivePolicy+File.separatorChar+ZIP_POLICY_CONFIGURAZIONE_POLICY_SUFFIX;
-							zipOut.putNextEntry(new ZipEntry(rootPackageDir+nomeFile));
-							zipOut.write(cPolicy);
-						}
-						
-						// AttivazionePolicy
-						if(activePolicy.getInstanceConfiguration()!=null){
-							nomeFile = idFileActivePolicy+File.separatorChar+ZIP_POLICY_ATTIVAZIONE_POLICY_SUFFIX;
-							zipOut.putNextEntry(new ZipEntry(rootPackageDir+nomeFile));
-							zipOut.write(aPolicy);
-						}
-						
-						Map<IDUnivocoGroupByPolicy, DatiCollezionati> map = active.getMapActiveThreads();
-						if(map!=null && map.size()>0){
-							
-							// indice 
-							int indexDatoCollezionato = 1;
-							
-							// Chiavi dei raggruppamenti
-							for (IDUnivocoGroupByPolicy idUnivocoGroupByPolicy : map.keySet()) {
-								
-								// Id Raggruppamento
-								String idFileRaggruppamento = idFileActivePolicy+File.separatorChar+"groupBy"+File.separatorChar+"groupBy-"+indexDatoCollezionato;
-								
-								String id = null;
-								try {
-									id = IDUnivocoGroupByPolicy.serialize(idUnivocoGroupByPolicy);
-								}catch(Throwable t) {
-									this.log.error("["+this.type+"] Serializzazione idUnivocoGroupByPolicy ("+idUnivocoGroupByPolicy+") della policy '"+activePolicy.getInstanceConfiguration().getAlias()+"' ("+activePolicy.getInstanceConfiguration().getIdActivePolicy()+") fallita: "+t.getMessage(),t);
-								}
-								if(id==null) {
-									continue;
-								}
-								
-								DatiCollezionati datiCollezionati = map.get(idUnivocoGroupByPolicy);
-								String dati = null;
-								try {
-									dati = DatiCollezionati.serialize(datiCollezionati);
-								}catch(Throwable t) {
-									this.log.error("["+this.type+"] Serializzazione dati per idUnivocoGroupByPolicy ("+idUnivocoGroupByPolicy+") della policy '"+activePolicy.getInstanceConfiguration().getAlias()+"' ("+activePolicy.getInstanceConfiguration().getIdActivePolicy()+") fallita: "+t.getMessage(),t);
-								}
-								if(dati==null) {
-									continue;
-								}
-								
-								// File contenente l'identificativo del raggruppamento
-								nomeFile = idFileRaggruppamento+ZIP_POLICY_ID_DATI_COLLEZIONATI_POLICY_SUFFIX;
-								zipOut.putNextEntry(new ZipEntry(rootPackageDir+nomeFile));
-								zipOut.write(id.getBytes());
-								
-								// DatiCollezionati
-								// NOTA: l'ulteriore directory serve a garantire il corretto ordine di ricostruzione
-								nomeFile = idFileRaggruppamento+File.separatorChar+"dati"+ZIP_POLICY_DATI_COLLEZIONATI_POLICY_SUFFIX;
-								zipOut.putNextEntry(new ZipEntry(rootPackageDir+nomeFile));
-								zipOut.write(dati.getBytes());
-								
-								// increment
-								indexDatoCollezionato++;
-							}
-							
-						}
+						index++;
 					}
-					
-					// increment
-					index++;
 				}
 				
 				zipOut.flush();
 
 			}catch(Exception e){
 				throw new PolicyException(e.getMessage(),e);
-			}finally{
-				try{
-					if(zipOut!=null)
-						zipOut.close();
-				}catch(Exception eClose){}
 			}
 
 		}finally {
 			this.lock.release(slock, "serialize");
+		}
+	}
+	
+	/**
+	 * Voci dell'immagine relative ad una policy attiva, nell'ordine atteso dal ripristino; null se la policy non è serializzabile.
+	 * Vengono intercettati anche gli errori di caricamento delle classi (es. class loader dell'applicazione già rimosso in un redeploy).
+	 */
+	private Map<String, byte[]> buildPolicyZipEntries(String idFileActivePolicy, String idActivePolicy, IPolicyGroupByActiveThreadsInMemory active) {
+		try {
+			ActivePolicy activePolicy = active==null ? null : active.getActivePolicy();
+			if(activePolicy==null || activePolicy.getConfigurazionePolicy()==null || activePolicy.getInstanceConfiguration()==null) {
+				this.log.error("["+this.type+"] Serializzazione della policy attiva '"+idActivePolicy+"' non effettuata: configurazione non disponibile");
+				return null;
+			}
+			JaxbSerializer serializer = new JaxbSerializer();
+			Map<String, byte[]> entries = new LinkedHashMap<>();
+			
+			// File contenente l'identificativo della policy attivata
+			entries.put(idFileActivePolicy+ZIP_POLICY_ID_ACTIVE_SUFFIX, idActivePolicy.getBytes());
+			
+			// ConfigurazionePolicy
+			entries.put(idFileActivePolicy+File.separatorChar+ZIP_POLICY_CONFIGURAZIONE_POLICY_SUFFIX, serializer.toByteArray(activePolicy.getConfigurazionePolicy()));
+			
+			// AttivazionePolicy
+			entries.put(idFileActivePolicy+File.separatorChar+ZIP_POLICY_ATTIVAZIONE_POLICY_SUFFIX, serializer.toByteArray(activePolicy.getInstanceConfiguration()));
+			
+			// Dati collezionati per ogni raggruppamento
+			addDatiCollezionatiZipEntries(entries, idFileActivePolicy, active.getMapActiveThreads(), activePolicy);
+			return entries;
+		}catch(Exception | LinkageError e) {
+			this.log.error("["+this.type+"] Serializzazione della policy attiva '"+idActivePolicy+"' fallita, la policy non verrà ripristinata al riavvio: "+e.getMessage(),e);
+			return null;
+		}
+	}
+	
+	private void addDatiCollezionatiZipEntries(Map<String, byte[]> entries, String idFileActivePolicy, 
+			Map<IDUnivocoGroupByPolicy, DatiCollezionati> map, ActivePolicy activePolicy) {
+		if(map==null || map.isEmpty()){
+			return;
+		}
+		
+		// indice 
+		int indexDatoCollezionato = 1;
+		
+		// Chiavi dei raggruppamenti
+		for (Map.Entry<IDUnivocoGroupByPolicy, DatiCollezionati> entry : map.entrySet()) {
+			
+			String id = null;
+			String dati = null;
+			try {
+				id = IDUnivocoGroupByPolicy.serialize(entry.getKey());
+				dati = DatiCollezionati.serialize(entry.getValue());
+			}catch(Exception e) {
+				this.log.error("["+this.type+"] Serializzazione dati per idUnivocoGroupByPolicy ("+entry.getKey()+") della policy '"+activePolicy.getInstanceConfiguration().getAlias()+"' ("+activePolicy.getInstanceConfiguration().getIdActivePolicy()+") fallita: "+e.getMessage(),e);
+			}
+			if(id!=null && dati!=null) {
+				// Id Raggruppamento
+				String idFileRaggruppamento = idFileActivePolicy+File.separatorChar+"groupBy"+File.separatorChar+"groupBy-"+indexDatoCollezionato;
+				
+				// File contenente l'identificativo del raggruppamento
+				entries.put(idFileRaggruppamento+ZIP_POLICY_ID_DATI_COLLEZIONATI_POLICY_SUFFIX, id.getBytes());
+				
+				// DatiCollezionati
+				// NOTA: l'ulteriore directory serve a garantire il corretto ordine di ricostruzione
+				entries.put(idFileRaggruppamento+File.separatorChar+"dati"+ZIP_POLICY_DATI_COLLEZIONATI_POLICY_SUFFIX, dati.getBytes());
+				
+				// increment
+				indexDatoCollezionato++;
+			}
 		}
 	}
 	
@@ -606,178 +568,145 @@ public class GestorePolicyAttiveInMemory implements IGestorePolicyAttive {
 			}
 			
 			File f = null;
-			ZipFile zipFile = null;
-			String entryName = null;
 			try{
 				
 				// Leggo InputStream
-				byte [] bytesIn = Utilities.getAsByteArray(in);
-				in.close();
-				in = null;
+				byte [] bytesIn = null;
+				try(InputStream is = in){
+					bytesIn = Utilities.getAsByteArray(is);
+				}
 				if(bytesIn==null || bytesIn.length<=0){
 					return;
 				}
 				f = FileSystemUtilities.createTempFile("controlloTraffico", ".tmp");
 				FileSystemUtilities.writeFile(f, bytesIn);
 				
-				// Leggo Struttura ZIP
-				try {
-					zipFile = new ZipFile(f);
-				}catch(Throwable t) {
-					this.log.error("Inizializzazione immagine ControlloTraffico precedente allo shutdown non ripristinabile, immagine corrotta: "+t.getMessage(),t);
-					return;
-				}
-				
-				JaxbDeserializer deserializer = new JaxbDeserializer();
-				
-				String rootPackageDir = Costanti.OPENSPCOOP2_ARCHIVE_ROOT_DIR+File.separatorChar;
-				
-				String rootDir = null;
-				
-				String idActivePolicy = null;
-				ConfigurazionePolicy configurazionePolicy = null;
-				AttivazionePolicy attivazionePolicy = null;
-				Map<IDUnivocoGroupByPolicy, DatiCollezionati> map = null;
-				
-				IDUnivocoGroupByPolicy idDatiCollezionati = null;
-				
-				Iterator<ZipEntry> it = ZipUtilities.entries(zipFile, true);
-				while (it.hasNext()) {
-					ZipEntry zipEntry = (ZipEntry) it.next();
-					entryName = ZipUtilities.operativeSystemConversion(zipEntry.getName());
-					
-					//System.out.println("FILE NAME:  "+entryName);
-					//System.out.println("SIZE:  "+entry.getSize());
-
-					// Il codice dopo fissa il problema di inserire una directory nel package.
-					// Commentare la riga sotto per ripristinare il vecchio comportamento.
-					if(rootDir==null){
-						// Calcolo ROOT DIR
-						rootDir=ZipUtilities.getRootDir(entryName);
-					}
-					
-					if(zipEntry.isDirectory()) {
-						continue; // directory
-					}
-					else {
-						FileDataSource fds = new FileDataSource(entryName);
-						String nome = fds.getName();
-						String tipo = nome.substring(nome.lastIndexOf(".")+1,nome.length()); 
-						tipo = tipo.toUpperCase();
-						//System.out.println("VERIFICARE NAME["+nome+"] TIPO["+tipo+"]");
-						
-						InputStream inputStream = zipFile.getInputStream(zipEntry);
-						byte[]content = Utilities.getAsByteArray(inputStream);
-						
-						try{
-							
-							if(entryName.startsWith((rootPackageDir+ZIP_POLICY_PREFIX)) ){
-								
-								if(entryName.endsWith(ZIP_POLICY_ID_ACTIVE_SUFFIX)){
-									
-									if(idActivePolicy!=null){
-										// salvo precedente immagine
-										this.mapActiveThreadsPolicy.put(idActivePolicy, 
-												this.buildPolicyGroupByActiveThreads(configurazionePolicy, attivazionePolicy, map, configurazioneControlloTraffico));
-										//System.out.println("@@@ RICOSTRUITO ID ACTIVE POLICY ["+idActivePolicy+"]");
-										idActivePolicy = null;
-										configurazionePolicy = null;
-										attivazionePolicy = null;
-										map = null;
-										idDatiCollezionati = null;
-									}
-									
-									idActivePolicy = new String(content);
-									map=new HashMap<IDUnivocoGroupByPolicy, DatiCollezionati>();
-									
-									//System.out.println("ENTRY ["+idActivePolicy+"] NUOVO ID ["+entryName+"]");
-									
-								}
-								else if(entryName.endsWith(ZIP_POLICY_CONFIGURAZIONE_POLICY_SUFFIX)){
-								
-									configurazionePolicy = deserializer.readConfigurazionePolicy(content);
-									
-									//System.out.println("ENTRY ["+idActivePolicy+"] CONFIGURAZIONE POLICY ["+entryName+"]");
-									
-								}
-								else if(entryName.endsWith(ZIP_POLICY_ATTIVAZIONE_POLICY_SUFFIX)){
-									
-									attivazionePolicy = deserializer.readAttivazionePolicy(content);
-									
-									//System.out.println("ENTRY ["+idActivePolicy+"] ATTIVAZIONE POLICY ["+entryName+"]");
-									
-								}
-								else if(entryName.endsWith(ZIP_POLICY_ID_DATI_COLLEZIONATI_POLICY_SUFFIX)){
-									
-									idDatiCollezionati  = IDUnivocoGroupByPolicy.deserialize( new String(content) );
-									
-									//System.out.println("ENTRY ["+idActivePolicy+"] ID DATI COLLEZIONATI POLICY ["+entryName+"]");
-									
-								}
-								else if(entryName.endsWith(ZIP_POLICY_DATI_COLLEZIONATI_POLICY_SUFFIX)){
-									
-									if(idDatiCollezionati==null){
-										throw new Exception("Identificativo di group by not found");
-									}
-									map.put(idDatiCollezionati, DatiCollezionati.deserialize( new String(content) ));
-																		
-									//System.out.println("ENTRY ["+idActivePolicy+"] DATI COLLEZIONATI POLICY ["+entryName+"]");
-									
-								}
-								
-							}
-							else{
-								throw new Exception("Entry unknown");
-							}
-							
-						}finally{
-							try{
-								if(inputStream!=null){
-									inputStream.close();
-								}
-							}catch(Exception eClose){}
-						}
-					}
-					
-				}
-				
-				if(idActivePolicy!=null){
-					// salvo precedente immagine ?
-					this.mapActiveThreadsPolicy.put(idActivePolicy, 
-							this.buildPolicyGroupByActiveThreads(configurazionePolicy, attivazionePolicy, map, configurazioneControlloTraffico));
-					//System.out.println("@@@ RICOSTRUITO FINALE ID ACTIVE POLICY ["+idActivePolicy+"]");
-					idActivePolicy = null;
-					configurazionePolicy = null;
-					attivazionePolicy = null;
-					map = null;
-					idDatiCollezionati = null;
-				}
+				ripristinaImmagine(f, configurazioneControlloTraffico);
 				
 			}catch(Exception e){
-				throw new PolicyException("["+entryName+"] "+e.getMessage(),e);
+				throw new PolicyException(e.getMessage(),e);
 			}
 			finally{
-				try{
-					if(zipFile!=null)
-						zipFile.close();
-				}catch(Exception eClose){}
-				try{
-					if(f!=null) {
-						if(!f.delete()) {
-							// ignore
-						}
+				if(f!=null) {
+					try{
+						java.nio.file.Files.deleteIfExists(f.toPath());
+					}catch(Exception eClose){
+						// ignore
 					}
-				}catch(Exception eClose){}
-				try{
-					if(in!=null)
-						in.close();
-				}catch(Exception eClose){}
+				}
 			}
-			
-			
 
 		}finally {
 			this.lock.release(slock, "initialize");
+		}
+	}
+	
+	/** Policy in corso di ricostruzione durante il ripristino dell'immagine. */
+	private static final class PolicyInRipristino {
+		private final String idActivePolicy;
+		private ConfigurazionePolicy configurazionePolicy;
+		private AttivazionePolicy attivazionePolicy;
+		private final Map<IDUnivocoGroupByPolicy, DatiCollezionati> map = new HashMap<>();
+		private IDUnivocoGroupByPolicy idDatiCollezionati;
+		private boolean valida = true;
+		private PolicyInRipristino(String idActivePolicy) {
+			this.idActivePolicy = idActivePolicy;
+		}
+	}
+	
+	/**
+	 * Ripristina le policy presenti nell'immagine salvata allo shutdown: una policy non ricostruibile (es. immagine incompleta)
+	 * viene segnalata e non ripristinata, senza impedire il ripristino delle altre.
+	 */
+	private void ripristinaImmagine(File f, ConfigurazioneControlloTraffico configurazioneControlloTraffico) throws Exception {
+		
+		// Leggo Struttura ZIP
+		ZipFile zipFile = null;
+		try {
+			zipFile = new ZipFile(f);
+		}catch(Exception e) {
+			this.log.error("Inizializzazione immagine ControlloTraffico precedente allo shutdown non ripristinabile, immagine corrotta: "+e.getMessage(),e);
+			return;
+		}
+		
+		try(ZipFile zip = zipFile){
+			JaxbDeserializer deserializer = new JaxbDeserializer();
+			String rootPackageDir = Costanti.OPENSPCOOP2_ARCHIVE_ROOT_DIR+File.separatorChar;
+			
+			PolicyInRipristino policy = null;
+			Iterator<ZipEntry> it = ZipUtilities.entries(zip, true);
+			while (it.hasNext()) {
+				ZipEntry zipEntry = it.next();
+				String entryName = ZipUtilities.operativeSystemConversion(zipEntry.getName());
+				if(zipEntry.isDirectory()) {
+					// directory
+				}
+				else if(entryName.startsWith(rootPackageDir+ZIP_POLICY_PREFIX) && entryName.endsWith(ZIP_POLICY_ID_ACTIVE_SUFFIX)){
+					// inizio di una nuova policy: salvo la precedente
+					addPolicyRipristinata(policy, configurazioneControlloTraffico);
+					policy = new PolicyInRipristino(new String(readZipEntry(zip, zipEntry)));
+				}
+				else {
+					readPolicyZipEntry(zip, zipEntry, entryName, rootPackageDir, policy, deserializer);
+				}
+			}
+			addPolicyRipristinata(policy, configurazioneControlloTraffico);
+		}
+	}
+	
+	private static byte[] readZipEntry(ZipFile zip, ZipEntry zipEntry) throws Exception {
+		try(InputStream is = zip.getInputStream(zipEntry)){
+			return Utilities.getAsByteArray(is);
+		}
+	}
+	
+	private void readPolicyZipEntry(ZipFile zip, ZipEntry zipEntry, String entryName, String rootPackageDir,
+			PolicyInRipristino policy, JaxbDeserializer deserializer) {
+		if(policy==null) {
+			this.log.error("["+this.type+"] Entry ["+entryName+"] dell'immagine ControlloTraffico non associata ad alcuna policy: ignorata");
+			return;
+		}
+		if(!policy.valida) {
+			return;
+		}
+		try {
+			if(!entryName.startsWith(rootPackageDir+ZIP_POLICY_PREFIX)) {
+				throw new PolicyException("Entry unknown");
+			}
+			byte[] content = readZipEntry(zip, zipEntry);
+			if(entryName.endsWith(ZIP_POLICY_CONFIGURAZIONE_POLICY_SUFFIX)){
+				policy.configurazionePolicy = deserializer.readConfigurazionePolicy(content);
+			}
+			else if(entryName.endsWith(ZIP_POLICY_ATTIVAZIONE_POLICY_SUFFIX)){
+				policy.attivazionePolicy = deserializer.readAttivazionePolicy(content);
+			}
+			else if(entryName.endsWith(ZIP_POLICY_ID_DATI_COLLEZIONATI_POLICY_SUFFIX)){
+				policy.idDatiCollezionati = IDUnivocoGroupByPolicy.deserialize( new String(content) );
+			}
+			else if(entryName.endsWith(ZIP_POLICY_DATI_COLLEZIONATI_POLICY_SUFFIX)){
+				if(policy.idDatiCollezionati==null){
+					throw new PolicyException("Identificativo di group by not found");
+				}
+				policy.map.put(policy.idDatiCollezionati, DatiCollezionati.deserialize( new String(content) ));
+			}
+			else {
+				throw new PolicyException("Entry unknown");
+			}
+		}catch(Exception e) {
+			this.log.error("["+this.type+"] Entry ["+entryName+"] dell'immagine ControlloTraffico non leggibile, la policy '"+policy.idActivePolicy+"' non viene ripristinata: "+e.getMessage(),e);
+			policy.valida = false;
+		}
+	}
+	
+	private void addPolicyRipristinata(PolicyInRipristino policy, ConfigurazioneControlloTraffico configurazioneControlloTraffico) {
+		if(policy==null || !policy.valida) {
+			return;
+		}
+		try {
+			this.mapActiveThreadsPolicy.put(policy.idActivePolicy, 
+					this.buildPolicyGroupByActiveThreads(policy.configurazionePolicy, policy.attivazionePolicy, policy.map, configurazioneControlloTraffico));
+		}catch(Exception e) {
+			this.log.error("["+this.type+"] Policy '"+policy.idActivePolicy+"' presente nell'immagine ControlloTraffico non ripristinabile: "+e.getMessage(),e);
 		}
 	}
 	

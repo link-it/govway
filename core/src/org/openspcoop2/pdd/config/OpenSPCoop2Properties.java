@@ -2817,6 +2817,7 @@ public class OpenSPCoop2Properties {
 					
 				}
 				this.getControlloTrafficoGestorePolicyFileSystemRecoveryRepository();
+				this.isControlloTrafficoGestorePolicyFileSystemRecoveryStartupFailOnError();
 				
 				// header limit
 				this.getControlloTrafficoNumeroRichiesteSimultaneeHeaderLimit();
@@ -35029,6 +35030,32 @@ public class OpenSPCoop2Properties {
 		}
 
 		return this.getControlloTrafficoNotifyImpl;
+	}
+	
+	private Boolean isControlloTrafficoGestorePolicyFileSystemRecoveryStartupFailOnError = null;
+	/**
+	 * @return true se l'avvio di GovWay deve essere interrotto quando lo stato serializzato dei contatori non è ripristinabile;
+	 *         false (default) se l'avvio prosegue con i contatori a zero, conservando l'immagine per l'analisi
+	 */
+	public boolean isControlloTrafficoGestorePolicyFileSystemRecoveryStartupFailOnError() {
+		if(this.isControlloTrafficoGestorePolicyFileSystemRecoveryStartupFailOnError==null){
+			String pName = "org.openspcoop2.pdd.controlloTraffico.gestorePolicy.fileSystemRecovery.startupFailOnError";
+			boolean defaultValue = false;
+			try{
+				String value = this.reader.getValueConvertEnvProperties(pName);
+				if(value!=null && !value.isBlank()){
+					this.isControlloTrafficoGestorePolicyFileSystemRecoveryStartupFailOnError = Boolean.parseBoolean(value.trim());
+				}
+				else {
+					this.logWarn(getMessaggioProprietaNonImpostata(pName, defaultValue));
+					this.isControlloTrafficoGestorePolicyFileSystemRecoveryStartupFailOnError = defaultValue;
+				}
+			}catch(java.lang.Exception e){
+				this.logError(getMessaggioProprietaNonImpostata(pName, e, defaultValue),e);
+				this.isControlloTrafficoGestorePolicyFileSystemRecoveryStartupFailOnError = defaultValue;
+			}
+		}
+		return this.isControlloTrafficoGestorePolicyFileSystemRecoveryStartupFailOnError;
 	}
 	
 	private File getControlloTrafficoGestorePolicyFileSystemRecoveryRepository = null;

@@ -3199,10 +3199,18 @@ public class OpenSPCoop2Startup implements ServletContextListener {
 							if(fDati!=null){
 								img = fDati.getAbsolutePath();
 							}
-							logControlloTraffico.error("Inizializzazione dell'immagine ["+img+"] per il Gestore delle Policy di RateLimiting (tipo:"+type+") non riuscita: "+e.getMessage(),e);
-							logCore.error("Inizializzazione dell'immagine ["+img+"] per il Gestore delle Policy di RateLimiting (tipo:"+type+" non riuscita: "+e.getMessage(),e);
-							msgDiag.logStartupError(e,"Inizializzazione Immagine delle Policy di RateLimiting (tipo:"+type+")");
-							return;
+							if(propertiesReader.isControlloTrafficoGestorePolicyFileSystemRecoveryStartupFailOnError()) {
+								// configurazione che richiede di interrompere l'avvio
+								logControlloTraffico.error("Inizializzazione dell'immagine ["+img+"] per il Gestore delle Policy di RateLimiting (tipo:"+type+") non riuscita: "+e.getMessage(),e);
+								msgDiag.logStartupError(e,"Inizializzazione Immagine delle Policy di RateLimiting (tipo:"+type+")");
+								return;
+							}
+							// L'immagine non ripristinabile non impedisce l'avvio: viene conservata per analisi e i contatori ripartono da zero
+							String imgRinominata = rinominaImmagineControlloTrafficoNonRipristinabile(fDati);
+							String msg = "Inizializzazione dell'immagine ["+img+"] per il Gestore delle Policy di RateLimiting (tipo:"+type+") non riuscita, i contatori ripartono da zero"+
+									(imgRinominata==null ? "" : " (immagine conservata in ["+imgRinominata+"])")+": "+e.getMessage();
+							logControlloTraffico.error(msg,e);
+							logCore.error(msg,e);
 						}
 					}
 					
@@ -5120,4 +5128,26 @@ public class OpenSPCoop2Startup implements ServletContextListener {
 
 
 
+
+	/**
+	 * Rinomina l'immagine dei contatori di rate limiting che non è stato possibile ripristinare, conservandola per l'analisi.
+	 * @return il path dell'immagine rinominata, null se non presente o non rinominabile
+	 */
+	private static String rinominaImmagineControlloTrafficoNonRipristinabile(File fDati) {
+		if(fDati==null || !fDati.exists()) {
+			return null;
+		}
+		File fRinominato = new File(fDati.getParentFile(), fDati.getName()+".error-"+DateManager.getTimeMillis());
+		try {
+			java.nio.file.Files.move(fDati.toPath(), fRinominato.toPath());
+			return fRinominato.getAbsolutePath();
+		}catch(Exception e) {
+			try {
+				java.nio.file.Files.deleteIfExists(fDati.toPath());
+			}catch(Exception eDelete) {
+				// ignore
+			}
+			return null;
+		}
+	}
 }
