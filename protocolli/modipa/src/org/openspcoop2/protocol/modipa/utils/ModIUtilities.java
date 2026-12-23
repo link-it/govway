@@ -671,6 +671,11 @@ public class ModIUtilities {
 		}
 	}
 	
+	/** Risolutore delle parti dinamiche dei keystore e truststore ModI ridefiniti nell'applicativo, nella fruizione o nell'erogazione */
+	public static org.openspcoop2.protocol.utils.ModIKeystoreUtils.DynamicValueResolver getDynamicValueResolver(Map<String, Object> dynamicMap, Context context) {
+		return (nome, valore) -> DynamicUtils.convertDynamicPropertyValue(nome+".gwt", valore, dynamicMap, context);
+	}
+	
 	public static String getDynamicValue(String tipoRisorsa, String template, Map<String, Object> dynamicMap, Context context) throws ProtocolException {
 		String valoreRisorsa = null;
 		try {

@@ -28,6 +28,7 @@ import org.openspcoop2.core.commons.DBUtils;
 import org.openspcoop2.core.config.ConfigurazioneMultitenant;
 import org.openspcoop2.core.config.constants.PortaApplicativaSoggettiFruitori;
 import org.openspcoop2.core.config.constants.StatoFunzionalita;
+import org.openspcoop2.pdd.core.dynamic.DynamicHelperCostanti;
 import org.openspcoop2.protocol.modipa.constants.ModIConsoleCostanti;
 import org.openspcoop2.protocol.sdk.ProtocolException;
 import org.openspcoop2.protocol.sdk.constants.ConsoleItemType;
@@ -39,6 +40,7 @@ import org.openspcoop2.protocol.sdk.properties.BinaryProperty;
 import org.openspcoop2.protocol.sdk.properties.BooleanConsoleItem;
 import org.openspcoop2.protocol.sdk.properties.BooleanProperty;
 import org.openspcoop2.protocol.sdk.properties.ConsoleConfiguration;
+import org.openspcoop2.protocol.sdk.properties.ConsoleItemInfo;
 import org.openspcoop2.protocol.sdk.properties.ProtocolProperties;
 import org.openspcoop2.protocol.sdk.properties.ProtocolPropertiesFactory;
 import org.openspcoop2.protocol.sdk.properties.ProtocolPropertiesUtils;
@@ -65,6 +67,39 @@ public class ModIDynamicConfigurationKeystoreUtilities {
 	
 	private ModIDynamicConfigurationKeystoreUtilities() {}
 
+	/**
+	 * (i) sui campi Path dei keystore e truststore ModI definiti nell'applicativo o ridefiniti nella fruizione/erogazione:
+	 * il valore può contenere parti dinamiche, risolte per ogni richiesta.
+	 */
+	static void setInfoPathDinamici(ConsoleConfiguration configuration, boolean fruizione, String ... idItems) throws ProtocolException {
+		for (String idItem : idItems) {
+			AbstractConsoleItem<?> item = ProtocolPropertiesUtils.getAbstractConsoleItem(configuration.getConsoleItem(), idItem);
+			if(item!=null) {
+				ConsoleItemInfo info = new ConsoleItemInfo(item.getLabel());
+				info.setHeaderBody(DynamicHelperCostanti.LABEL_CONFIGURAZIONE_INFO_TRASPORTO);
+				// le informazioni del token di sicurezza in ingresso non sono disponibili quando vengono risolti keystore e truststore
+				info.setListBody(DynamicHelperCostanti.getLABEL_CONFIGURAZIONE_INFO_CONNETTORE_VALORI(true, fruizione, true));
+				item.setInfo(info);
+			}
+		}
+	}
+	/** Allinea il titolo della (i) all'etichetta del campo (es. 'Chiave Privata' per i keystore di tipo Key Pair) */
+	private static void aggiornaTitoloInfo(AbstractConsoleItem<?> item) {
+		ConsoleItemInfo info = item.getInfo();
+		if(info!=null && !item.getLabel().equals(info.getHeaderFinestraModale())) {
+			ConsoleItemInfo infoAggiornata = new ConsoleItemInfo(item.getLabel());
+			infoAggiornata.setHeaderBody(info.getHeaderBody());
+			infoAggiornata.setListBody(info.getListBody());
+			item.setInfo(infoAggiornata);
+		}
+	}
+	static void setInfoKeystorePathDinamici(ConsoleConfiguration configuration, boolean fruizione) throws ProtocolException {
+		setInfoPathDinamici(configuration, fruizione, ModIConsoleCostanti.MODIPA_KEYSTORE_PATH_ID, ModIConsoleCostanti.MODIPA_KEYSTORE_PATH_PUBLIC_KEY_ID);
+	}
+	static void setInfoDPoPKeystorePathDinamici(ConsoleConfiguration configuration, boolean fruizione) throws ProtocolException {
+		setInfoPathDinamici(configuration, fruizione, ModIConsoleCostanti.MODIPA_DPOP_KEYSTORE_PATH_ID, ModIConsoleCostanti.MODIPA_DPOP_KEYSTORE_PATH_PUBLIC_KEY_ID);
+	}
+	
 	static void addKeystoreConfig(ConsoleConfiguration configuration, boolean checkRidefinisci, boolean addHiddenSubjectIssuer, boolean requiredValue) throws ProtocolException {
 		
 		if(checkRidefinisci) {
@@ -560,6 +595,7 @@ public class ModIDynamicConfigurationKeystoreUtilities {
 			// Ridefinisco anche label Path
 			if(pathItem!=null) {
 				pathItem.setLabel(ModIConsoleCostanti.MODIPA_KEYSTORE_PATH_PRIVATE_KEY_LABEL);
+				aggiornaTitoloInfo(pathItem);
 			}
 		}
 		if(pathPublicKeyRestoreDefaultValue) {
@@ -575,6 +611,7 @@ public class ModIDynamicConfigurationKeystoreUtilities {
 			// Ripristino anche label Path
 			if(pathItem!=null) {
 				pathItem.setLabel(ModIConsoleCostanti.MODIPA_KEYSTORE_PATH_LABEL);
+				aggiornaTitoloInfo(pathItem);
 			}
 		}
 		
@@ -1118,6 +1155,7 @@ public class ModIDynamicConfigurationKeystoreUtilities {
 			// Ridefinisco anche label Path
 			if(pathItem!=null) {
 				pathItem.setLabel(ModIConsoleCostanti.MODIPA_KEYSTORE_PATH_PRIVATE_KEY_LABEL);
+				aggiornaTitoloInfo(pathItem);
 			}
 		}
 		if(pathPublicKeyRestoreDefaultValue) {
@@ -1133,6 +1171,7 @@ public class ModIDynamicConfigurationKeystoreUtilities {
 			// Ripristino anche label Path
 			if(pathItem!=null) {
 				pathItem.setLabel(ModIConsoleCostanti.MODIPA_DPOP_KEYSTORE_PATH_LABEL);
+				aggiornaTitoloInfo(pathItem);
 			}
 		}
 

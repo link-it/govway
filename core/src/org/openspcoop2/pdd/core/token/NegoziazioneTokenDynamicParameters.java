@@ -494,6 +494,8 @@ public class NegoziazioneTokenDynamicParameters extends AbstractDynamicParameter
 
 					listProtocolPropertiesFruizione = ProtocolPropertiesUtils.getProtocolProperties(true, this.idFruizione.getIdFruitore(), asps);
 				}
+				
+				resolveKeystoreModIDinamici(dynamicMap, pddContext);
 			}
 			
 			if(policyNegoziazioneToken.isJwtSignIncludeKeyIdApplicativoModI()) {
@@ -1067,6 +1069,33 @@ public class NegoziazioneTokenDynamicParameters extends AbstractDynamicParameter
 		String fileDPoP = policyNegoziazioneToken.isDpop() ? policyNegoziazioneToken.getDpopSignKeystoreFile() : null;
 		if(GestoreTokenNegoziazioneUtilities.isDynamicValue(fileDPoP)) {
 			this.dpopKeystore = DynamicUtils.convertDynamicPropertyValue("dpopKeystore.gwt", fileDPoP, dynamicMap, pddContext);
+		}
+	}
+	/**
+	 * Keystore dell'applicativo o della fruizione ModI definiti con parti dinamiche: vengono risolti per la richiesta corrente
+	 * e il path risolto concorre alla chiave della cache come per i keystore della policy.
+	 */
+	private void resolveKeystoreModIDinamici(Map<String, Object> dynamicMap, PdDContext pddContext) throws TokenException {
+		ModIKeystoreUtils.DynamicValueResolver resolver = (nome, valore) -> DynamicUtils.convertDynamicPropertyValue(nome+".gwt", valore, dynamicMap, pddContext);
+		try {
+			for (ModIKeystoreUtils keystore : new ModIKeystoreUtils[] {this.keystoreApplicativoModI, this.keystoreFruizioneModI}) {
+				if(keystore!=null) {
+					keystore.resolveDynamicValues(resolver);
+					if(keystore.isSecurityMessageKeystoreDynamic() && this.signatureKeystore==null) {
+						this.signatureKeystore = keystore.getSecurityMessageKeystorePath();
+					}
+				}
+			}
+			for (ModIKeystoreUtils keystore : new ModIKeystoreUtils[] {this.keystoreDPoPApplicativoModI, this.keystoreDPoPFruizioneModI}) {
+				if(keystore!=null) {
+					keystore.resolveDynamicValues(resolver);
+					if(keystore.isSecurityMessageKeystoreDynamic() && this.dpopKeystore==null) {
+						this.dpopKeystore = keystore.getSecurityMessageKeystorePath();
+					}
+				}
+			}
+		}catch(Exception e) {
+			throw new TokenException(e.getMessage(),e);
 		}
 	}
 	private void appendKeystoreDinamici(StringBuilder sb, String separator, boolean cacheKey) {

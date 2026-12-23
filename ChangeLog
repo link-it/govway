@@ -1,3 +1,11 @@
+2026-12-23  Andrea Poli <apoli@link.it>
+
+	* [GovWayCore, GovWayConsole, ProtocolloModIPA]
+	Risolto Bug #1879
+	I path dei keystore e dei truststore ModI definiti nell'applicativo o ridefiniti nella fruizione e nell'erogazione (firma e verifica di richiesta e risposta,
+	keystore DPoP e keystore ModI utilizzati dalla negoziazione del token) non ammettevano parti dinamiche: vengono adesso risolte per ogni richiesta.
+	Nella console i campi Path ne riportano l'elenco e la verifica dei certificati li segnala come non verificabili.
+
 2026-12-22  Andrea Poli <apoli@link.it>
 
 	* [GovWayCore]

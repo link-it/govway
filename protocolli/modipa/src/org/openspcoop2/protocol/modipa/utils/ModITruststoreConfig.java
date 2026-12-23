@@ -34,6 +34,7 @@ import org.openspcoop2.protocol.sdk.ProtocolException;
 import org.openspcoop2.protocol.sdk.properties.ProtocolPropertiesUtils;
 import org.openspcoop2.utils.certificate.KeystoreType;
 import org.openspcoop2.utils.certificate.hsm.HSMUtils;
+import org.openspcoop2.protocol.utils.ModIKeystoreUtils;
 import org.openspcoop2.utils.transport.http.HttpUtilities;
 
 /**
@@ -63,6 +64,7 @@ public class ModITruststoreConfig {
 			if(ssl) {
 				prefix = ModIConsoleCostanti.MODIPA_API_IMPL_PROFILO_SICUREZZA_MESSAGGIO_SSL_TRUSTSTORE_MODE_LABEL;
 			}
+			this.prefixLabel = prefix;
 			
 			String mode = ProtocolPropertiesUtils.getRequiredStringValuePropertyRegistry(listProtocolProperties, 
 					ssl ? ModICostanti.MODIPA_PROFILO_SICUREZZA_MESSAGGIO_SSL_TRUSTSTORE_MODE : ModICostanti.MODIPA_PROFILO_SICUREZZA_MESSAGGIO_CERTIFICATI_TRUSTSTORE_MODE);
@@ -95,10 +97,9 @@ public class ModITruststoreConfig {
 					if(!this.securityMessageTruststoreRemote) {
 						this.securityMessageTruststorePath = ProtocolPropertiesUtils.getRequiredStringValuePropertyRegistry(listProtocolProperties, 
 								ssl ? ModICostanti.MODIPA_PROFILO_SICUREZZA_MESSAGGIO_SSL_TRUSTSTORE_PATH : ModICostanti.MODIPA_PROFILO_SICUREZZA_MESSAGGIO_CERTIFICATI_TRUSTSTORE_PATH);
-						try {
-							HttpUtilities.validateUri(this.securityMessageTruststorePath, true);
-						}catch(Exception e) {
-							throw new ProtocolException(prefix+" ["+this.securityMessageTruststorePath+"] "+e.getMessage(),e);
+						// con parti dinamiche il path viene validato dopo la risoluzione (resolveDynamicValues)
+						if(!ModIKeystoreUtils.isDynamicValue(this.securityMessageTruststorePath)) {
+							validatePath(prefix, this.securityMessageTruststorePath);
 						}
 					}
 					
@@ -184,6 +185,55 @@ public class ModITruststoreConfig {
 		
 	}
 	
+	
+	private String prefixLabel = null;
+	private boolean securityMessageTruststoreDynamic = false;
+	/** Indica se almeno un valore del truststore (path, password, CRL) era definito con parti dinamiche */
+	public boolean isSecurityMessageTruststoreDynamic() {
+		return this.securityMessageTruststoreDynamic;
+	}
+	
+	/** Indica se path, password o CRL del truststore ridefinito contengono parti dinamiche da risolvere */
+	public boolean hasDynamicValues() {
+		return !this.securityMessageTruststoreHSM && !this.securityMessageTruststoreRemote &&
+				(ModIKeystoreUtils.isDynamicValue(this.securityMessageTruststorePath) ||
+						ModIKeystoreUtils.isDynamicValue(this.securityMessageTruststorePassword) ||
+						ModIKeystoreUtils.isDynamicValue(this.securityMessageTruststoreCRLs));
+	}
+	
+	private static void validatePath(String prefix, String path) throws ProtocolException {
+		try {
+			HttpUtilities.validateUri(path, true);
+		}catch(Exception e) {
+			throw new ProtocolException(prefix+" ["+path+"] "+e.getMessage(),e);
+		}
+	}
+	
+	/**
+	 * Risolve i valori del truststore ridefinito definiti con parti dinamiche (path, password, CRL) per la richiesta corrente;
+	 * il path risolto viene quindi validato. I valori senza parti dinamiche rimangono invariati.
+	 */
+	public void resolveDynamicValues(ModIKeystoreUtils.DynamicValueResolver resolver) throws ProtocolException {
+		boolean ammesso = !this.securityMessageTruststoreHSM && !this.securityMessageTruststoreRemote;
+		boolean pathDinamico = ammesso && ModIKeystoreUtils.isDynamicValue(this.securityMessageTruststorePath);
+		this.securityMessageTruststorePath = resolveDynamicValue(resolver, "truststorePath", this.securityMessageTruststorePath, ammesso);
+		this.securityMessageTruststorePassword = resolveDynamicValue(resolver, "truststorePassword", this.securityMessageTruststorePassword, ammesso);
+		this.securityMessageTruststoreCRLs = resolveDynamicValue(resolver, "truststoreCRLs", this.securityMessageTruststoreCRLs, ammesso);
+		if(pathDinamico) {
+			validatePath(this.prefixLabel, this.securityMessageTruststorePath);
+		}
+	}
+	private String resolveDynamicValue(ModIKeystoreUtils.DynamicValueResolver resolver, String nome, String valore, boolean ammesso) throws ProtocolException {
+		if(!ammesso || !ModIKeystoreUtils.isDynamicValue(valore)) {
+			return valore;
+		}
+		this.securityMessageTruststoreDynamic = true;
+		try {
+			return resolver.resolve(nome, valore);
+		}catch(Exception e) {
+			throw new ProtocolException("["+valore+"] "+e.getMessage(),e);
+		}
+	}
 	
 	public String getSecurityMessageTruststorePath() {
 		return this.securityMessageTruststorePath;

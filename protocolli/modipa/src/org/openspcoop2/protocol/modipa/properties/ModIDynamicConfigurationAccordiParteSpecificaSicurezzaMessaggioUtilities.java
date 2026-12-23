@@ -678,6 +678,10 @@ public class ModIDynamicConfigurationAccordiParteSpecificaSicurezzaMessaggioUtil
 			
 			}
 			
+			ModIDynamicConfigurationKeystoreUtilities.setInfoPathDinamici(configuration, fruizione, 
+					ModIConsoleCostanti.MODIPA_API_IMPL_PROFILO_SICUREZZA_MESSAGGIO_CERTIFICATI_TRUSTSTORE_PATH_ID,
+					ModIConsoleCostanti.MODIPA_API_IMPL_PROFILO_SICUREZZA_MESSAGGIO_SSL_TRUSTSTORE_PATH_ID);
+			
 		}
 		
 		
@@ -685,6 +689,7 @@ public class ModIDynamicConfigurationAccordiParteSpecificaSicurezzaMessaggioUtil
 		
 		if(!fruizione && !request) {
 			ModIDynamicConfigurationKeystoreUtilities.addKeystoreConfig(configuration, true, false, requiredValue);
+			ModIDynamicConfigurationKeystoreUtilities.setInfoKeystorePathDinamici(configuration, fruizione);
 			
 			boolean sicurezzaMessaggioPresente = true;
 			if(rest && kidMode) {
@@ -700,6 +705,7 @@ public class ModIDynamicConfigurationAccordiParteSpecificaSicurezzaMessaggioUtil
 		
 		if(fruizione && request) {
 			ModIDynamicConfigurationKeystoreUtilities.addKeystoreConfig(configuration, true, false, requiredValue);
+			ModIDynamicConfigurationKeystoreUtilities.setInfoKeystorePathDinamici(configuration, fruizione);
 		}
 		
 	}
@@ -1071,6 +1077,7 @@ public class ModIDynamicConfigurationAccordiParteSpecificaSicurezzaMessaggioUtil
 		configuration.addConsoleItem(modeItem);
 
 		ModIDynamicConfigurationKeystoreUtilities.addDPoPKeystoreConfigFruizione(configuration, true);
+		ModIDynamicConfigurationKeystoreUtilities.setInfoDPoPKeystorePathDinamici(configuration, true);
 	}
 
 	private static void addSicurezzaOAuth(boolean rest,

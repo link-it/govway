@@ -152,6 +152,8 @@ public class ModIDynamicConfigurationApplicativiUtilities {
 				configuration.addConsoleItem(booleanConsoleItem);
 				
 				ModIDynamicConfigurationKeystoreUtilities.addKeystoreConfig(configuration, false, true, true);
+				// il keystore dell'applicativo viene utilizzato nelle fruizioni
+				ModIDynamicConfigurationKeystoreUtilities.setInfoKeystorePathDinamici(configuration, true);
 
 				BaseConsoleItem subTitoloModiAUTH = ProtocolPropertiesFactory.newSubTitleItem(
 						ModIConsoleCostanti.MODIPA_SICUREZZA_MESSAGGIO_MODI_AUTH_SUBTITLE_ID, 
@@ -290,6 +292,7 @@ public class ModIDynamicConfigurationApplicativiUtilities {
 			}
 
 			ModIDynamicConfigurationKeystoreUtilities.addDPoPKeystoreConfig(configuration, true);
+			ModIDynamicConfigurationKeystoreUtilities.setInfoDPoPKeystorePathDinamici(configuration, true);
 
 			return configuration;
 		}

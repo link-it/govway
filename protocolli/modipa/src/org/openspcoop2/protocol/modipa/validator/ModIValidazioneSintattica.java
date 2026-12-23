@@ -61,6 +61,7 @@ import org.openspcoop2.protocol.modipa.utils.ModIPropertiesUtils;
 import org.openspcoop2.protocol.modipa.utils.ModISecurityConfig;
 import org.openspcoop2.protocol.modipa.utils.ModITruststoreConfig;
 import org.openspcoop2.protocol.modipa.utils.ModIUtilities;
+import org.openspcoop2.pdd.core.dynamic.DynamicMapBuilderUtils;
 import org.openspcoop2.protocol.sdk.Busta;
 import org.openspcoop2.protocol.sdk.Eccezione;
 import org.openspcoop2.protocol.sdk.IProtocolFactory;
@@ -107,6 +108,23 @@ public class ModIValidazioneSintattica extends ValidazioneSintattica<AbstractMod
 	private static final String DIAGNOSTIC_SICUREZZA_MESSAGGIO = "sicurezzaMessaggio";
 	private static final String DIAGNOSTIC_FAULT = "fault";
 
+	/**
+	 * Truststore ridefiniti nella fruizione o nell'erogazione con parti dinamiche: vengono risolti con le informazioni della richiesta
+	 * (header, url, busta...), poichè la mappa dinamica completa viene costruita solamente dopo la validazione del token (identificazione del mittente).
+	 */
+	private void resolveDynamicValues(ModITruststoreConfig trustStoreCertificati, ModITruststoreConfig trustStoreSsl, Busta busta, RequestInfo requestInfo) throws ProtocolException {
+		Map<String, Object> dynamicMapTruststore = null;
+		for (ModITruststoreConfig truststore : new ModITruststoreConfig[] {trustStoreCertificati, trustStoreSsl}) {
+			if(truststore==null || !truststore.hasDynamicValues()) {
+				continue;
+			}
+			if(dynamicMapTruststore==null) {
+				dynamicMapTruststore = DynamicMapBuilderUtils.buildDynamicMap(busta, requestInfo, this.context, this.log);
+			}
+			truststore.resolveDynamicValues(ModIUtilities.getDynamicValueResolver(dynamicMapTruststore, this.context));
+		}
+	}
+	
 	private IDSoggetto getIdSoggettoDiagnostico(boolean request, IDSoggetto idSoggettoMittente, IDServizio idServizio, 
 			RequestInfo requestInfo, IRegistryReader registryReader) throws Exception {
 		IDSoggetto idSoggetto = request ? idServizio.getSoggettoErogatore() : idSoggettoMittente;
@@ -529,6 +547,7 @@ public class ModIValidazioneSintattica extends ValidazioneSintattica<AbstractMod
 						if(securityConfig.isX5u()) {
 							trustStoreSsl = new ModITruststoreConfig(fruizione, idSoggettoMittente, asps, true);
 						}
+						resolveDynamicValues(trustStoreCertificati, trustStoreSsl, request ? bustaRitornata : datiRichiesta, requestInfo);
 						
 						// securityToken
 						if(!request) {

@@ -643,6 +643,9 @@ public class ModIImbustamento {
 						keystoreConfig = new ModIKeystoreConfig(fruizione, idSoggettoMittente, asps, securityMessageProfile);
 						
 					}
+					
+					// keystore dell'applicativo o ridefinito nella fruizione/erogazione con parti dinamiche, risolte per la richiesta corrente
+					keystoreConfig.resolveDynamicValues(ModIUtilities.getDynamicValueResolver(dynamicMap, context));
 				}
 								
 				String purposeId = null;

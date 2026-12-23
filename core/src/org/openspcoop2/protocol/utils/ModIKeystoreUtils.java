@@ -88,11 +88,7 @@ public class ModIKeystoreUtils {
 		else {
 			this.securityMessageKeystorePath = ProtocolPropertiesUtils.getRequiredStringValuePropertyConfig(sa.getProtocolPropertyList(), CostantiDB.MODIPA_KEYSTORE_PATH);
 			
-			try {
-				HttpUtilities.validateUri(this.securityMessageKeystorePath, true);
-			}catch(Exception e) {
-				throw new ProtocolException("["+this.securityMessageKeystorePath+"] "+e.getMessage(),e);
-			}
+			validatePath(this.securityMessageKeystorePath);
 		}
 		
 		this.securityMessageKeystoreType = ProtocolPropertiesUtils.getRequiredStringValuePropertyConfig(sa.getProtocolPropertyList(), CostantiDB.MODIPA_KEYSTORE_TYPE);
@@ -222,11 +218,7 @@ public class ModIKeystoreUtils {
 				else {
 					this.securityMessageKeystorePath = ProtocolPropertiesUtils.getRequiredStringValuePropertyRegistry(listProtocolProperties, CostantiDB.MODIPA_KEYSTORE_PATH);
 					
-					try {
-						HttpUtilities.validateUri(this.securityMessageKeystorePath, true);
-					}catch(Exception e) {
-						throw new ProtocolException("["+this.securityMessageKeystorePath+"] "+e.getMessage(),e);
-					}
+					validatePath(this.securityMessageKeystorePath);
 				}
 				
 				this.securityMessageKeystoreType = ProtocolPropertiesUtils.getRequiredStringValuePropertyRegistry(listProtocolProperties, CostantiDB.MODIPA_KEYSTORE_TYPE);
@@ -379,11 +371,7 @@ public class ModIKeystoreUtils {
 		if(!this.securityMessageKeystoreHSM) {
 			this.securityMessageKeystorePath = kp.getPath();
 			
-			try {
-				HttpUtilities.validateUri(this.securityMessageKeystorePath, true);
-			}catch(Exception e) {
-				throw new ProtocolException("["+this.securityMessageKeystorePath+"] "+e.getMessage(),e);
-			}
+			validatePath(this.securityMessageKeystorePath);
 		}
 		
 		this.securityMessageKeystoreType = kp.getType();
@@ -430,6 +418,61 @@ public class ModIKeystoreUtils {
 		}
 		else {
 			this.securityMessageKeyPassword = HSMUtils.KEYSTORE_HSM_PRIVATE_KEY_PASSWORD_UNDEFINED;
+		}
+	}
+	
+	/** Risolutore dei valori definiti con parti dinamiche (es. ${header:NOME}) per la richiesta corrente */
+	@FunctionalInterface
+	public interface DynamicValueResolver {
+		String resolve(String nome, String valore) throws Exception;
+	}
+	
+	public static boolean isDynamicValue(String valore) {
+		return valore!=null && valore.contains("{") && valore.contains("}");
+	}
+	
+	/** Validazione del path del keystore: se contiene parti dinamiche viene effettuata dopo la risoluzione (resolveDynamicValues) */
+	protected static void validatePath(String path) throws ProtocolException {
+		if(isDynamicValue(path)) {
+			return;
+		}
+		try {
+			HttpUtilities.validateUri(path, true);
+		}catch(Exception e) {
+			throw new ProtocolException("["+path+"] "+e.getMessage(),e);
+		}
+	}
+	
+	private boolean securityMessageKeystoreDynamic = false;
+	/** Indica se almeno un valore del keystore (path, password, alias...) era definito con parti dinamiche */
+	public boolean isSecurityMessageKeystoreDynamic() {
+		return this.securityMessageKeystoreDynamic;
+	}
+	
+	/**
+	 * Risolve i valori del keystore definiti con parti dinamiche (path e path della chiave pubblica, password, alias e password della chiave)
+	 * per la richiesta corrente; il path risolto viene quindi validato. I valori senza parti dinamiche rimangono invariati.
+	 */
+	public void resolveDynamicValues(DynamicValueResolver resolver) throws ProtocolException {
+		boolean pathDinamico = !this.securityMessageKeystoreHSM && isDynamicValue(this.securityMessageKeystorePath);
+		this.securityMessageKeystorePath = resolveDynamicValue(resolver, "keystorePath", this.securityMessageKeystorePath, !this.securityMessageKeystoreHSM);
+		this.securityMessageKeystorePathPublicKey = resolveDynamicValue(resolver, "keystorePathPublicKey", this.securityMessageKeystorePathPublicKey, true);
+		this.securityMessageKeystorePassword = resolveDynamicValue(resolver, "keystorePassword", this.securityMessageKeystorePassword, !this.securityMessageKeystoreHSM);
+		this.securityMessageKeyAlias = resolveDynamicValue(resolver, "keyAlias", this.securityMessageKeyAlias, true);
+		this.securityMessageKeyPassword = resolveDynamicValue(resolver, "keyPassword", this.securityMessageKeyPassword, true);
+		if(pathDinamico) {
+			validatePath(this.securityMessageKeystorePath);
+		}
+	}
+	private String resolveDynamicValue(DynamicValueResolver resolver, String nome, String valore, boolean ammesso) throws ProtocolException {
+		if(!ammesso || !isDynamicValue(valore)) {
+			return valore;
+		}
+		this.securityMessageKeystoreDynamic = true;
+		try {
+			return resolver.resolve(nome, valore);
+		}catch(Exception e) {
+			throw new ProtocolException("["+valore+"] "+e.getMessage(),e);
 		}
 	}
 	
@@ -559,11 +602,7 @@ public class ModIKeystoreUtils {
 		else {
 			this.securityMessageKeystorePath = ProtocolPropertiesUtils.getRequiredStringValuePropertyConfig(sa.getProtocolPropertyList(), keystorePathPropertyName);
 
-			try {
-				HttpUtilities.validateUri(this.securityMessageKeystorePath, true);
-			}catch(Exception e) {
-				throw new ProtocolException("["+this.securityMessageKeystorePath+"] "+e.getMessage(),e);
-			}
+			validatePath(this.securityMessageKeystorePath);
 		}
 
 		this.securityMessageKeystoreType = ProtocolPropertiesUtils.getRequiredStringValuePropertyConfig(sa.getProtocolPropertyList(), keystoreTypePropertyName);
@@ -706,11 +745,7 @@ public class ModIKeystoreUtils {
 		else {
 			this.securityMessageKeystorePath = ProtocolPropertiesUtils.getRequiredStringValuePropertyRegistry(listProtocolProperties, keystorePathPropertyName);
 
-			try {
-				HttpUtilities.validateUri(this.securityMessageKeystorePath, true);
-			}catch(Exception e) {
-				throw new ProtocolException("["+this.securityMessageKeystorePath+"] "+e.getMessage(),e);
-			}
+			validatePath(this.securityMessageKeystorePath);
 		}
 
 		this.securityMessageKeystoreType = ProtocolPropertiesUtils.getRequiredStringValuePropertyRegistry(listProtocolProperties, keystoreTypePropertyName);
