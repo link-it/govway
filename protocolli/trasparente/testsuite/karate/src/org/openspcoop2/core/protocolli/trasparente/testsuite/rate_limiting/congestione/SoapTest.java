@@ -62,6 +62,9 @@ public class SoapTest extends ConfigLoader {
 
 	private static final String basePath = System.getProperty("govway_base_path");
 	private static final int durataCongestione = Integer.valueOf(System.getProperty("rate_limiting.congestione.durata_congestione"));
+	// durata della congestione nei test di rate limiting in presenza di congestione: deve coprire l'intera esecuzione del test interno
+	// (pulizia cache, attivazione del motore, attesa della policy e richieste), altrimenti la congestione termina prima delle richieste da bloccare
+	private static final int durataCongestioneTestPolicy = Integer.valueOf(System.getProperty("rate_limiting.congestione.durata_congestione_test_policy", "10000"));
 	private static final int sogliaCongestione = Integer.valueOf(System.getProperty("soglia_congestione"));
 	
 	/**
@@ -435,7 +438,7 @@ public class SoapTest extends ConfigLoader {
 		assertEquals( maxRequests+1, responses.stream().filter(r -> r.getResultHTTPOperation() == 200).count());
 		
 		// Faccio attivare la congestione
-		String url = basePath + "/SoggettoInternoTest/NumeroRichiesteSoap/v1?sleep="+durataCongestione;
+		String url = basePath + "/SoggettoInternoTest/NumeroRichiesteSoap/v1?sleep="+durataCongestioneTestPolicy;
 		HttpRequest congestionRequest = new HttpRequest();
 		congestionRequest.setContentType("application/soap+xml");
 		congestionRequest.setMethod(HttpRequestMethod.POST);

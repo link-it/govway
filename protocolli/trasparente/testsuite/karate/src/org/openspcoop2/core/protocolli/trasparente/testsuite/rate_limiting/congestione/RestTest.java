@@ -64,6 +64,9 @@ public class RestTest extends ConfigLoader {
 
 	private static final String basePath = System.getProperty("govway_base_path");
 	private static final int durataCongestione = Integer.valueOf(System.getProperty("rate_limiting.congestione.durata_congestione"));
+	// durata della congestione nei test di rate limiting in presenza di congestione: deve coprire l'intera esecuzione del test interno
+	// (pulizia cache, attivazione del motore, attesa della policy e richieste), altrimenti la congestione termina prima delle richieste da bloccare
+	private static final int durataCongestioneTestPolicy = Integer.valueOf(System.getProperty("rate_limiting.congestione.durata_congestione_test_policy", "10000"));
 	private static final int sogliaCongestione = Integer.valueOf(System.getProperty("soglia_congestione"));
 	
 	@Test
@@ -177,7 +180,7 @@ public class RestTest extends ConfigLoader {
 		
 		// Faccio attivare la congestione
 		
-		String url = basePath + "/SoggettoInternoTest/NumeroRichiesteRest/v1/no-policy?sleep="+durataCongestione;
+		String url = basePath + "/SoggettoInternoTest/NumeroRichiesteRest/v1/no-policy?sleep="+durataCongestioneTestPolicy;
 		HttpRequest congestionRequest = new HttpRequest();
 		congestionRequest.setContentType("application/json");
 		congestionRequest.setMethod(HttpRequestMethod.GET);
