@@ -389,6 +389,11 @@ Prerequisiti:
 	ant run_test -Dload=false -Ddelete=false -Dtest=BloccanteRestSicurezzaMessaggioAWSKmsTest
 	ant run_test -Dload=false -Ddelete=false -Dtest=BloccanteSoapSicurezzaMessaggioAWSKmsTest
 
++ Keystore della token policy con parti dinamiche (runner BloccanteRestSicurezzaMessaggioKeystoreDinamicoTest): la fruizione
+  'DemoNegoziazioneTokenKeystoreDinamico' e le policy 'MODI-NegoziazioneTokenPDND-KeystoreDinamico*' sono in extraTestBundle.zip;
+  il test copia /etc/govway/keys/xca/ExampleClient1.p12 in /tmp e verifica anche le operazioni JMX di verifica dei certificati.
+	ant run_test -Dload=false -Ddelete=false -Dtest=BloccanteRestSicurezzaMessaggioKeystoreDinamicoTest
+
 + Nella console andare su Tracciamento 'Erogazioni' e 'Fruizioni' ed impostare su <abilitato>:
     - Violazione Policy Rate Limiting
   Questo perchè di base govway non traccia le transazioni quando è stata superata la soglia globale o quando è stata violata una policy di rate limiting.
