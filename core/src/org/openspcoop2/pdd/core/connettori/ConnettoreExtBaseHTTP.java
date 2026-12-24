@@ -393,6 +393,13 @@ public abstract class ConnettoreExtBaseHTTP extends ConnettoreBaseHTTP {
 		return this.location!=null && this.location.trim().toLowerCase(java.util.Locale.ROOT).startsWith("https:");
 	}
 	
+	/**
+	 * @return l'host del proxy se la location https viene acceduta tramite un tunnel (CONNECT) aperto dal proxy, null altrimenti
+	 */
+	protected String getProxyTunnelHostname() {
+		return this.proxyType!=null && isLocationHttps() ? this.proxyHostname : null;
+	}
+	
 	/** Descrizione, per i log, delle credenziali del proxy senza riportare la password. */
 	protected String getProxyCredentialsLogDescription() {
 		return "username["+this.proxyUsername+"]";

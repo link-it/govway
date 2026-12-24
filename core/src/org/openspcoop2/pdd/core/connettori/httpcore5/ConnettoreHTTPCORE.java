@@ -644,7 +644,7 @@ public class ConnettoreHTTPCORE extends ConnettoreExtBaseHTTP {
 			HttpHost httpHost = ConnettoreHTTPCOREUtils.buildHttpHost(this.httpRequest);
 			/** DEPRECATO: ClassicHttpResponse httpResponse = (ClassicHttpResponse) httpClient.execute(this.httpRequest); */
 			ClassicHttpResponse httpResponse = httpClient.executeOpen(httpHost, this.httpRequest, 
-					null); //new BasicHttpContext()); the context to use for the execution, or {@code null} to use the default context
+					ConnettoreHTTPCOREUtils.buildHttpClientContext(getProxyTunnelHostname(), this.proxyPort, this.proxyUsername, this.proxyPassword));
 			if(this.cloasebleDumpBout!=null) { 
 				try {
 					this.cloasebleDumpBout.clearResources();

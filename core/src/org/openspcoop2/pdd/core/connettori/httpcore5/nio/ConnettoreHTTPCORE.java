@@ -38,7 +38,6 @@ import org.apache.commons.lang3.StringUtils;
 import org.apache.hc.client5.http.ConnectionKeepAliveStrategy;
 import org.apache.hc.client5.http.classic.methods.HttpUriRequestBase;
 import org.apache.hc.client5.http.impl.async.CloseableHttpAsyncClient;
-import org.apache.hc.client5.http.protocol.HttpClientContext;
 import org.apache.hc.core5.http.nio.AsyncEntityProducer;
 import org.apache.hc.core5.http.nio.AsyncRequestProducer;
 import org.apache.hc.core5.http.nio.AsyncResponseConsumer;
@@ -653,7 +652,9 @@ public class ConnettoreHTTPCORE extends ConnettoreExtBaseHTTP {
 				responseConsumer = new ConnettoreHTTPCOREExtendAbstractBinResponseConsumer();
 			}
 			this.removeThreadLocalContext("ConnettoreHTTPRequest", BooleanNullable.TRUE());
-			this.futureResponse = httpClient.execute(requestProducer, responseConsumer, HttpClientContext.create(), responseCallback);
+			this.futureResponse = httpClient.execute(requestProducer, responseConsumer, 
+					ConnettoreHTTPCOREUtils.buildHttpClientContext(getProxyTunnelHostname(), this.proxyPort, this.proxyUsername, this.proxyPassword), 
+					responseCallback);
 						
 			if(this.debug) {
 				this.logger.debug("NIO - Terminata gestione richiesta");

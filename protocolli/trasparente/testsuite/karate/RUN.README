@@ -651,6 +651,8 @@ Di seguito vengono descritti i test del package 'connettori':
          l'errore che segnala l'autenticazione 'Basic' verso il proxy disabilitata dalla JVM nei tunnel https (jdk.http.auth.tunneling.disabledSchemes=Basic).
          Se l'application server viene avviato con -Djdk.http.auth.tunneling.disabledSchemes="" impostare nel testsuite.properties
          'mitmdump.urlConnection.httpsProxyBasicAuthEnabled=true': i test verificano allora l'invocazione tramite proxy.
+   NOTA: le classi HttpCore*HttpProxyTunnelAuthTest non utilizzano 'mitmdump' ma un proxy interno alla testsuite in ascolto sulla stessa porta
+         del proxy autenticato (19901), che chiude la connessione dopo un 407 come alcuni proxy reali.
    ant run_test -Ddelete=false -Dload=false -Dpackage=connettori.opzioni_avanzate [-Dwildfly=true]
 
 - 'tls_deprecato', verifica che la tipologia SSL configurata nei connettori https (SSL, SSLv3, TLS, TLSv1, TLSv1.1, TLSv1.2,

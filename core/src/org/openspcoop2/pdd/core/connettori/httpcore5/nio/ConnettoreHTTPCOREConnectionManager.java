@@ -651,8 +651,8 @@ public class ConnettoreHTTPCOREConnectionManager {
 			HttpHost proxy = new HttpHost(connectionConfig.getProxyHost(), connectionConfig.getProxyPort());
 			httpClientBuilder.setProxy(proxy);
 			if(connectionConfig.getProxyUsername()!=null) {
-				// Le credenziali vengono fornite al proxy in risposta alla sua richiesta di autenticazione (407):
-				// per un backend https nel CONNECT che apre il tunnel, l'unica richiesta che il proxy riceve in chiaro
+				// Credenziali del proxy per un backend https, fornite nel CONNECT che apre il tunnel (l'unica richiesta che il proxy riceve in chiaro):
+				// vengono inviate già nel primo CONNECT (vedi ConnettoreHTTPCOREUtils.buildHttpClientContext) e utilizzate qui in risposta a un 407
 				BasicCredentialsProvider credentialsProvider = new BasicCredentialsProvider();
 				credentialsProvider.setCredentials(new AuthScope(proxy), new UsernamePasswordCredentials(connectionConfig.getProxyUsername(),
 						connectionConfig.getProxyPassword()==null ? new char[0] : connectionConfig.getProxyPassword().toCharArray()));

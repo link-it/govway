@@ -24,6 +24,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.net.InetSocketAddress;
 import java.net.Socket;
+import java.util.concurrent.TimeUnit;
 
 import org.apache.commons.lang3.StringUtils;
 import org.openspcoop2.core.protocolli.trasparente.testsuite.ConfigLoader;
@@ -50,6 +51,7 @@ public class HttpProxyThread extends AbstractBaseThread {
 	private File fScript;	
 	private InputStream isDebug;
 	private InputStream isError;
+	private final int port;
 	
 	public HttpProxyThread(String command, int port, String username, String password) throws IOException, UtilsException {
 		this(command, port, username, password, null);
@@ -60,6 +62,7 @@ public class HttpProxyThread extends AbstractBaseThread {
 	 */
 	public HttpProxyThread(String command, int port, String username, String password, String addRequestHeader) throws IOException, UtilsException {
 
+		this.port = port;
 		String com = "mitmdump";
 		if(command!=null) {
 			com = command;
@@ -179,14 +182,8 @@ public class HttpProxyThread extends AbstractBaseThread {
 
 			this.process.destroyForcibly();
 			
-			boolean terminated = false;
-			while(terminated == false){
-				try{
-					Utilities.sleep(500);
-					this.process.exitValue();
-					terminated = true;
-				}catch(java.lang.IllegalThreadStateException exit){}
-			}
+			// attende la terminazione del processo senza intervalli fissi
+			waitForProcessExit();
 			
 			debugMsg(true);
 			
@@ -224,6 +221,20 @@ public class HttpProxyThread extends AbstractBaseThread {
 		}
 	}
 
+	private void waitForProcessExit() {
+		try {
+			this.process.waitFor();
+		}catch(InterruptedException e) {
+			Thread.currentThread().interrupt();
+		}
+	}
+	
+	/** @return true se il processo mitmdump è stato avviato ed è già terminato (es. porta già in uso) */
+	private boolean isProcessTerminated() {
+		Process p = this.process;
+		return p!=null && !p.isAlive();
+	}
+	
 	public boolean debugMsg(boolean waitStop) {
 		if(this.process==null) {
 			System.out.println("Process unitialized");
@@ -232,13 +243,9 @@ public class HttpProxyThread extends AbstractBaseThread {
 		boolean terminated = false;
 		int exitValue = -1;
 		if(waitStop) {
-			while(terminated == false){
-				try{
-					Utilities.sleep(500);
-					exitValue = this.process.exitValue();
-					terminated = true;
-				}catch(java.lang.IllegalThreadStateException exit){}
-			}
+			waitForProcessExit();
+			exitValue = this.process.exitValue();
+			terminated = true;
 		}
 		else {
 			try{
@@ -295,25 +302,60 @@ public class HttpProxyThread extends AbstractBaseThread {
 	public static final int PORT_NO_AUTH = 19900;
 	public static final int PORT_AUTH = 19901;
 
-	private static final int PORT_CHECK_INTERVAL_MS = 500;
+	private static final int PORT_CHECK_INTERVAL_MS = 100;
 	private static final int PORT_CHECK_TIMEOUT_MS = 30000;
+	private static final int PORT_RELEASE_TIMEOUT_MS = 10000;
+	/**
+	 * Durata minima dell'arresto: superiore alla verifica delle connessioni inattive dei pool HttpCore BIO
+	 * ('org.openspcoop2.pdd.connettori.syncClient.validateAfterInactivity', 2000ms per default). Una richiesta successiva più ravvicinata
+	 * riutilizzerebbe senza verificarla la connessione verso il proxy appena fermato ("The target server failed to respond"),
+	 * invece di tentare una nuova connessione ("Connection refused").
+	 */
+	private static final int STOP_MIN_DURATION_MS = 2500;
 
-	private static boolean waitForPortReady(int port, int maxWaitMs) {
+	private static boolean isPortListening(int port) {
+		try(Socket socket = new Socket()) {
+			socket.connect(new InetSocketAddress("127.0.0.1", port), 1000);
+			return true;
+		} catch(IOException e) {
+			return false;
+		}
+	}
+
+	/**
+	 * Attende che la porta non sia più in ascolto (processo mitmdump precedente terminato), in modo che una porta in ascolto
+	 * dopo l'avvio sia quella del nuovo processo.
+	 */
+	private static boolean waitForPortFree(int port, int maxWaitMs) {
 		long start = System.currentTimeMillis();
-		int attempt = 0;
-		while((System.currentTimeMillis() - start) < maxWaitMs) {
-			attempt++;
-			try(Socket socket = new Socket()) {
-				socket.connect(new InetSocketAddress("127.0.0.1", port), 1000);
-				System.out.println("Port " + port + " ready (attempt " + attempt + ", elapsed " + (System.currentTimeMillis() - start) + "ms)");
-				return true;
-			} catch(IOException e) {
-				// porta non ancora pronta
+		while(isPortListening(port)) {
+			if((System.currentTimeMillis() - start) >= maxWaitMs) {
+				System.out.println("Port " + port + " still in use after " + maxWaitMs + "ms");
+				return false;
 			}
 			Utilities.sleep(PORT_CHECK_INTERVAL_MS);
 		}
-		System.out.println("Port " + port + " NOT ready after " + maxWaitMs + "ms (" + attempt + " attempts)");
-		return false;
+		return true;
+	}
+
+	/**
+	 * Attende che il processo mitmdump sia in ascolto sulla porta, senza attese fisse.
+	 * @return true se il processo è in ascolto, false se è terminato (es. porta già in uso) e l'avvio va ritentato
+	 */
+	private static boolean waitForStartup(HttpProxyThread httpProxyThread, int port, int maxWaitMs) throws Exception {
+		long start = System.currentTimeMillis();
+		while((System.currentTimeMillis() - start) < maxWaitMs) {
+			if(httpProxyThread.isProcessTerminated()) {
+				httpProxyThread.debugMsg(false);
+				return false;
+			}
+			if(isPortListening(port)) {
+				System.out.println("Port " + port + " ready (elapsed " + (System.currentTimeMillis() - start) + "ms)");
+				return true;
+			}
+			Utilities.sleep(PORT_CHECK_INTERVAL_MS);
+		}
+		throw new Exception("mitmdump process alive but port " + port + " not accepting connections after " + maxWaitMs + "ms");
 	}
 
 	public static HttpProxyThread newHttpProxyThreadNoAuth(String command, int waitStartupServer) throws Exception {
@@ -333,18 +375,15 @@ public class HttpProxyThread extends AbstractBaseThread {
 		 int tentativi = 30; // quando succede l'errore di indirizzo già utilizzato è perchè impiega molto tempo a rilasciare la porta in ambiente jenkins
 		 while(!started && index<tentativi) {
 
+			 // un processo ancora in ascolto sulla porta verrebbe scambiato per quello appena avviato
+			 waitForPortFree(port, PORT_RELEASE_TIMEOUT_MS);
 			 httpProxyThread = new HttpProxyThread(command, port, username, password, addRequestHeader);
 			 try {
-				 try {
-					 httpProxyThread.start();
-					 System.out.println("START, sleep ...");
-
-					 Utilities.sleep(waitStartupServer);
-				 }catch(Throwable t) {
-					 // ignore
-				 }
-
-				 started = httpProxyThread.debugMsg(false);
+				 httpProxyThread.start();
+				 System.out.println("START ...");
+				 // attesa massima pari a quella precedente (attesa fissa 'waitStartupServer' seguita dalla verifica della porta),
+				 // ma terminata non appena il processo è in ascolto
+				 started = waitForStartup(httpProxyThread, port, waitStartupServer + PORT_CHECK_TIMEOUT_MS);
 			 }finally {
 				 if(!started) {
 					 index++;
@@ -358,28 +397,27 @@ public class HttpProxyThread extends AbstractBaseThread {
 
 		 }
 
-		 // Processo avviato, attendo che la porta sia effettivamente in ascolto
-		 if(started && !waitForPortReady(port, PORT_CHECK_TIMEOUT_MS)) {
-			 throw new Exception("mitmdump process alive but port " + port + " not accepting connections after " + PORT_CHECK_TIMEOUT_MS + "ms");
+		 if(!started) {
+			 throw new Exception("mitmdump not started on port " + port + " after " + tentativi + " attempts");
 		 }
-
 		 System.out.println("STARTED");
 
 		 return httpProxyThread;
 	}
 	
 	public static void stopHttpProxyThread(HttpProxyThread httpProxyThread, int waitStopServer) throws Exception {
+		// il thread, una volta fermato, non avvia più il processo: viene terminato subito senza attendere il ciclo del thread
+		// (la close invocata poi dal thread non ha più nulla da rilasciare)
+		long start = System.currentTimeMillis();
 		httpProxyThread.setStop(true);
-		httpProxyThread.waitShutdown(200, 10000);
 		httpProxyThread.close();
 		
-		// anche se il processo esce, il rilascio della porta serve impiega più tempo
-		try {
-			System.out.println("STOP, sleep ...");
-			
-			Utilities.sleep(waitStopServer);
-		}catch(Throwable t) {
-			// ignore
+		// anche se il processo esce, il rilascio della porta può richiedere più tempo: si attende che non sia più in ascolto
+		System.out.println("STOP ...");
+		waitForPortFree(httpProxyThread.port, waitStopServer + PORT_RELEASE_TIMEOUT_MS);
+		long remaining = STOP_MIN_DURATION_MS - (System.currentTimeMillis() - start);
+		if(remaining>0) {
+			Utilities.sleep(remaining);
 		}
 		System.out.println("STOP");
 	}

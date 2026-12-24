@@ -25,6 +25,9 @@ import java.net.URL;
 import java.util.concurrent.TimeUnit;
 
 import org.apache.hc.core5.http.HttpHost;
+import org.apache.hc.client5.http.auth.UsernamePasswordCredentials;
+import org.apache.hc.client5.http.impl.auth.BasicScheme;
+import org.apache.hc.client5.http.protocol.HttpClientContext;
 import org.apache.hc.core5.net.URIAuthority;
 import org.apache.hc.client5.http.classic.methods.HttpDelete;
 import org.apache.hc.client5.http.classic.methods.HttpGet;
@@ -214,6 +217,30 @@ public class ConnettoreHTTPCOREUtils {
 			return new HttpHost(httpRequest.getScheme(), authorityRichiesta.getHostName(), authorityRichiesta.getPort());
 		}
 		return HttpHost.create(uriRichiesta);
+	}
+
+	/**
+	 * Crea il contesto di esecuzione della richiesta.
+	 * Con un proxy autenticato e un backend https le credenziali vengono fornite già nel CONNECT che apre il tunnel (autenticazione 'Basic' preventiva),
+	 * senza attendere la richiesta di autenticazione (407) del proxy: alcuni proxy chiudono la connessione dopo il 407 e il CONNECT
+	 * ripetuto dal client con le credenziali fallirebbe con "The target server failed to respond".
+	 *
+	 * @param proxyHostname host del proxy, null se non è configurato
+	 * @param proxyPort porta del proxy
+	 * @param proxyUsername username del proxy, fornita nel CONNECT solo se presente insieme alla password
+	 * @param proxyPassword password del proxy
+	 * @return il contesto di esecuzione
+	 */
+	public static HttpClientContext buildHttpClientContext(String proxyHostname, int proxyPort, String proxyUsername, String proxyPassword) {
+		HttpClientContext context = HttpClientContext.create();
+		if(proxyHostname!=null && proxyUsername!=null && proxyPassword!=null) {
+			// stesso host utilizzato per configurare il proxy del client (vedi ConnettoreHTTPCOREConnectionManager.setProxy)
+			HttpHost proxy = new HttpHost(proxyHostname, proxyPort);
+			BasicScheme basicScheme = new BasicScheme();
+			basicScheme.initPreemptive(new UsernamePasswordCredentials(proxyUsername, proxyPassword.toCharArray()));
+			context.getAuthExchange(proxy).select(basicScheme);
+		}
+		return context;
 	}
 
 }

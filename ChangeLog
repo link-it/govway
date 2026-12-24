@@ -3,7 +3,8 @@
 	* [GovWayCore]
 	Risolto Bug
 	Con un proxy autenticato e un backend https le credenziali venivano inviate come header Proxy-Authorization all'interno del tunnel,
-	arrivando al backend, e non nel CONNECT verso il proxy: vengono adesso fornite solo al proxy nel CONNECT (connettore UrlConnection:
+	arrivando al backend, e non nel CONNECT verso il proxy: vengono adesso fornite solo al proxy nel CONNECT, già nella prima richiesta per i connettori
+	HttpCore anche con i proxy che chiudono la connessione dopo il 407 (connettore UrlConnection:
 	se la JVM disabilita l'autenticazione 'Basic' nei tunnel viene segnalato come abilitarla con -Djdk.http.auth.tunneling.disabledSchemes="").
 	Inoltre con il debug attivo i connettori registravano nel log la password del proxy.
 
