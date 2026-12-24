@@ -119,6 +119,8 @@ public class ContentEncodingDecoder {
 
 	private static final AtomicReference<List<String>> KNOWN_ENCODINGS = new AtomicReference<>(DEFAULT_KNOWN_ENCODINGS);
 	private static final AtomicReference<List<String>> SUPPORTED_ENCODINGS = new AtomicReference<>(DECOMPRESS_IMPLEMENTED_ENCODINGS);
+	/** Lock privato: la sincronizzazione sulla classe esporrebbe il lock a codice esterno */
+	private static final Object INIT_LOCK = new Object();
 
 	/**
 	 * Imposta le codifiche note e quelle gestite dalla decompressione automatica (es. all'avvio di GovWay).
@@ -128,7 +130,7 @@ public class ContentEncodingDecoder {
 	 * @param supported codifiche gestite dalla decompressione automatica: devono essere tra quelle note e tra quelle implementate
 	 * @throws UtilsException se gli elenchi non sono coerenti
 	 */
-	public static synchronized void initEncodings(List<String> known, List<String> supported) throws UtilsException {
+	public static void initEncodings(List<String> known, List<String> supported) throws UtilsException {
 		List<String> k = normalize(known);
 		List<String> s = normalize(supported);
 		if(k.isEmpty()) {
@@ -142,8 +144,10 @@ public class ContentEncodingDecoder {
 				throw new UtilsException(CONTENT_ENCODING_PREFIX+encoding+"' supported by decompression is not among the known ones ("+String.join(", ", k)+")");
 			}
 		}
-		KNOWN_ENCODINGS.set(Collections.unmodifiableList(k));
-		SUPPORTED_ENCODINGS.set(Collections.unmodifiableList(s));
+		synchronized (INIT_LOCK) {
+			KNOWN_ENCODINGS.set(Collections.unmodifiableList(k));
+			SUPPORTED_ENCODINGS.set(Collections.unmodifiableList(s));
+		}
 	}
 	private static List<String> normalize(List<String> list) {
 		List<String> l = new ArrayList<>();
