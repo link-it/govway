@@ -6,7 +6,7 @@ var gwLocale = d3.formatLocale({
 });
 
 
-function createChart(chartId, dataString, type, w, h, barwidth) {
+function createChart(chartId, dataString, type, w, h, barwidth, ridisegno) {
 
     if(dataString.length == 0 || !type) {
         return;
@@ -17,9 +17,32 @@ function createChart(chartId, dataString, type, w, h, barwidth) {
         chart.removeChild(chart.firstChild);
     }
 
+    /* Le dimensioni del grafico (es. l'altezza dell'asse X con le etichette ruotate) si calcolano
+       misurando il testo. Se il grafico viene creato mentre il carattere è ancora in caricamento
+       (es. all'apertura della pagina del report), le misure sono fatte con il carattere di riserva
+       e le etichette, una volta disegnate con quello definitivo, escono dal grafico coprendo i comandi
+       sottostanti. In quel caso il grafico viene ricreato, una sola volta, appena i caratteri sono
+       disponibili. Lo stato va letto prima di generare il grafico: la generazione incorpora nel grafico
+       il carattere ('embedFonts') e il browser torna a segnalarlo in caricamento, il che porterebbe
+       a ricreare il grafico all'infinito. */
+    var caratteriInCaricamento = !ridisegno && document.fonts && document.fonts.status === 'loading';
+
     var dataJson = JSON.parse(dataString);
     var size = { 'w': w, 'h': h };
     generateChart(chartId, dataJson, type, size, barwidth);
+
+    var richiesta = {};
+    chart.gwUltimaRichiesta = richiesta;
+    if(caratteriInCaricamento) {
+        document.fonts.ready.then(function() {
+            /* si ricrea solo se il contenitore è ancora quello in pagina (un aggiornamento AJAX
+               può averlo sostituito) e se nel frattempo non è stato disegnato un altro grafico
+               (es. con 'Mese prec.'), che verrebbe altrimenti sovrascritto con i dati precedenti */
+            if(document.getElementById(chartId) === chart && chart.gwUltimaRichiesta === richiesta) {
+                createChart(chartId, dataString, type, w, h, barwidth, true);
+            }
+        });
+    }
 }
 
 /**
@@ -569,6 +592,19 @@ function generateChart(id, _dataJson, _type, _size, _barwidth) {
 	
 	        chart = c3.generate(options);
 	        svg = d.querySelector('svg');
+
+	        /* L'altezza appena calcolata si basa sull'etichetta con più caratteri, che non è
+	           necessariamente la più larga a video (es. 'MMMM...' è più larga di 'iiiiiiii...'):
+	           le etichette più larghe uscivano dal grafico, venivano tagliate e i loro riquadri
+	           coprivano i comandi sotto il grafico. Si misura quindi l'ingombro reale delle
+	           etichette disegnate e, se sporgono, si aumenta l'altezza dell'asse. */
+	        var _sporgenza = sporgenzaEtichetteAsseX(chart, svg);
+	        if(_sporgenza > 0) {
+	            options.axis.x.height += _sporgenza;
+	            options.size.height += _sporgenza;
+	            chart = c3.generate(options);
+	            svg = d.querySelector('svg');
+	        }
 	    } else {
 			// label orizzontali
 			// visualizzazione orizzontale, devo controllare che le label restino all'interno della lunghezza prevista per il blocco
@@ -723,6 +759,31 @@ function generateChart(id, _dataJson, _type, _size, _barwidth) {
         });
 
     this.embedFonts(svg);
+}
+
+/**
+ * Di quanti pixel le etichette dell'asse X del grafico principale sporgono sotto il fondo del
+ * grafico (0 se restano all'interno). Si misurano solo le etichette dell'asse principale: c3 crea
+ * con la stessa classe anche l'asse del sottografico, che non è visualizzato.
+ * Al valore misurato si aggiunge un piccolo margine, per non lasciare il testo a filo del bordo.
+ * @param chart grafico c3
+ * @param svg elemento svg del grafico
+ */
+function sporgenzaEtichetteAsseX(chart, svg) {
+    var MARGINE = 4;
+    var asse = chart.internal.axes.x.node();
+    if(!asse) {
+        return 0;
+    }
+    var fondo = svg.getBoundingClientRect().bottom;
+    var sporgenza = 0;
+    asse.querySelectorAll('.tick text').forEach(function(etichetta) {
+        var oltre = etichetta.getBoundingClientRect().bottom - fondo;
+        if(oltre > sporgenza) {
+            sporgenza = oltre;
+        }
+    });
+    return sporgenza > 0 ? Math.ceil(sporgenza) + MARGINE : 0;
 }
 
 function hoverLegend (id, index) {
