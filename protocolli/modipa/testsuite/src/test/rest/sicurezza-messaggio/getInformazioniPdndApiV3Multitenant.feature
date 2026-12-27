@@ -22,6 +22,9 @@ Background:
     * def result = callonce read('classpath:utils/jmx-enable-error-disclosure.feature')
     * configure afterFeature = function(){ karate.call('classpath:utils/jmx-disable-error-disclosure.feature'); }
 
+    # informazioni PDND (client e organizzazioni) lasciate da feature o esecuzioni precedenti: vedi utils/pulizia-informazioni-pdnd.feature
+    * def pulizia_informazioni_pdnd = callonce read('classpath:utils/pulizia-informazioni-pdnd.feature')
+
     * def clean_remote_store_key_store = read('classpath:utils/clean_remote_store_key_store.js')
     * def get_remote_store_key_store = read('classpath:utils/get_remote_store_key_store.js')
     * def count_transazioni_pdnd_producer_keys = read('classpath:utils/count_transazioni_pdnd_producer_keys.js')

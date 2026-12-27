@@ -7,7 +7,12 @@ Background:
     * def result = callonce read('classpath:utils/jmx-enable-error-disclosure.feature')
     * configure afterFeature = function(){ karate.call('classpath:utils/jmx-disable-error-disclosure.feature'); }
 
+    # informazioni PDND (client e organizzazioni) lasciate da feature o esecuzioni precedenti: vedi utils/pulizia-informazioni-pdnd.feature
+    * def pulizia_informazioni_pdnd = callonce read('classpath:utils/pulizia-informazioni-pdnd.feature')
+
     * def clean_remote_store_key = read('classpath:utils/remote_store_key.js')
+    # le chiavi e le informazioni PDND vengono mantenute anche nella cache dei keystore: va svuotata dopo la pulizia sul database
+    * def reset_cache = read('classpath:utils/reset-cache.feature')
 
     * def encode_base64 = read('classpath:utils/encode-base64.js')
     * def encode_base64_from_bytes = read('classpath:utils/encode-base64-from-bytes.js')
@@ -36,6 +41,7 @@ Scenario: Test che arricchisce le informazioni sul client prelevandole dalla PDN
 
 * def result = clean_remote_store_key('KID-ApplicativoBlockingIDA01ExampleClient3')
 * def result = clean_remote_store_key_client_id_prefix('DemoSoggettoFruitore/ApplicativoBlockingIDA01ExampleClient3')
+* call reset_cache { cache_name: 'Keystore' }
 
 # Ricalcolo in ogni test per essere meno suscettibile al cambio minuto
 * def today = java.time.LocalDateTime.now()
@@ -240,6 +246,7 @@ Scenario: Test che arricchisce le informazioni sul client prelevandole dalla PDN
 * def result = clean_remote_store_key('KID-ApplicativoBlockingIDA01')
 * def result = clean_remote_store_key_client_id_prefix('DemoSoggettoFruitore/ApplicativoBlockingIDA01')
 * def result = clean_remote_store_key('KID-ExampleServer')
+* call reset_cache { cache_name: 'Keystore' }
 
 # Ricalcolo in ogni test per essere meno suscettibile al cambio minuto
 * def today = java.time.LocalDateTime.now()
@@ -538,6 +545,7 @@ Scenario: Test che arricchisce le informazioni sul client prelevandole dalla PDN
 
 * def result = clean_remote_store_key('KID-ApplicativoBlockingJWK')
 * def result = clean_remote_store_key_client_id_prefix('DemoSoggettoFruitore/KidOnly/ApplicativoBlockingJWK')
+* call reset_cache { cache_name: 'Keystore' }
 # va in concorrenza con il test precedente, questa verifica comunque è stata fatta nel test precedente di integrity
 #* def result = clean_remote_store_key('KID-ExampleServer')
 
@@ -956,6 +964,7 @@ Scenario: Test che arricchisce le informazioni sul client prelevandole dalla PDN
 
 * def result = clean_remote_store_key('KID-ApplicativoBlockingIDA01ExampleClient3')
 * def result = clean_remote_store_key_client_id_prefix('DemoSoggettoFruitore/ApplicativoBlockingIDA01ExampleClient3')
+* call reset_cache { cache_name: 'Keystore' }
 
 Given url govway_base_path + "/rest/out/DemoSoggettoFruitore/DemoSoggettoErogatore/TestRecuperoInformazioniPDNDAuth/v2"
 And path 'rateLimitingGroupByExternalId'
@@ -1087,6 +1096,7 @@ Scenario: Test che arricchisce le informazioni sul client prelevandole dalla PDN
 
 * def result = clean_remote_store_key('KID-ApplicativoBlockingIDA01ExampleClient3')
 * def result = clean_remote_store_key_client_id_prefix('DemoSoggettoFruitore/ApplicativoBlockingIDA01ExampleClient3')
+* call reset_cache { cache_name: 'Keystore' }
 
 Given url govway_base_path + "/rest/out/DemoSoggettoFruitore/DemoSoggettoErogatore/TestRecuperoInformazioniPDNDAuth/v2"
 And path 'rateLimitingGroupByConsumerId'
