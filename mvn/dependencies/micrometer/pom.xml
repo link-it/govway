@@ -17,10 +17,10 @@
 
 		<jar.group.name>micrometer</jar.group.name>
 
-		<micrometer.version>1.17.1</micrometer.version>
-		<prometheus.version>1.9.0</prometheus.version>
-		<opentelemetry-proto.version>1.11.1-alpha</opentelemetry-proto.version>
-		<protobuf.version>4.36.2</protobuf.version>
+		<micrometer.version>1.18.1</micrometer.version>
+		<prometheus.version>1.10.0</prometheus.version>
+		<opentelemetry-proto.version>1.12.0-alpha</opentelemetry-proto.version>
+		<protobuf.version>4.37.1</protobuf.version>
 		<hdrhistogram.version>2.2.2</hdrhistogram.version>
 
 	</properties>

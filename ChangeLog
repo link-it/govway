@@ -1,3 +1,15 @@
+2026-12-27  Andrea Poli <apoli@link.it>
+
+	* [GovWayCore]
+	Risolte le seguenti vulnerabilità relative ai jar di terza parte:
+	- CVE-2026-59273: aggiornata libreria 'org.springframework.security:*' alla versione 7.2.1
+	Aggiornate inoltre le seguenti librerie di terze parti:
+	- aggiornata libreria 'org.springframework:*' alla versione 7.1.1
+	- aggiornata libreria 'io.micrometer:*' alla versione 1.18.1
+	- aggiornata libreria 'io.prometheus:prometheus-metrics-*' alla versione 1.10.0
+	- aggiornata libreria 'io.opentelemetry.proto:opentelemetry-proto' alla versione 1.12.0-alpha
+	- aggiornata libreria 'com.google.protobuf:protobuf-java' alla versione 4.37.1
+
 2026-12-23  Andrea Poli <apoli@link.it>
 
 	* [GovWayCore]

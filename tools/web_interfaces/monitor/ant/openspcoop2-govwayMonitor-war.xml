@@ -281,8 +281,8 @@
 				<include name="velocity-*.jar"/>
 			</lib>
 			<lib dir="${required_lib_govwayMonitor}/micrometer">
-				<include name="micrometer-observation-1.17.1.jar"/>
-				<include name="micrometer-commons-1.17.1.jar"/>
+				<include name="micrometer-observation-1.18.1.jar"/>
+				<include name="micrometer-commons-1.18.1.jar"/>
 			</lib>
 			<lib dir="${required_lib_govwayMonitor}/cxf">
 				<include name="cxf-core-*.jar" />

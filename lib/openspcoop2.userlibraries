@@ -216,33 +216,33 @@
 	<archive path="/op2_3.4.dev/lib/shared/hibernate-core-7.3.2.Final.jar"/>
 	<archive path="/op2_3.4.dev/lib/shared/caffeine-3.2.3.jar"/>
 	<!-- micrometer -->	
-	<archive path="/op2_3.4.dev/lib/micrometer/micrometer-core-1.17.1.jar"/>
-	<archive path="/op2_3.4.dev/lib/micrometer/micrometer-registry-prometheus-1.17.1.jar"/>
-	<archive path="/op2_3.4.dev/lib/micrometer/micrometer-registry-otlp-1.17.1.jar"/>
-	<archive path="/op2_3.4.dev/lib/micrometer/prometheus-metrics-exposition-textformats-1.9.0.jar"/>
-	<archive path="/op2_3.4.dev/lib/micrometer/opentelemetry-proto-1.11.1-alpha.jar"/>
-	<archive path="/op2_3.4.dev/lib/micrometer/protobuf-java-4.36.2.jar"/>
+	<archive path="/op2_3.4.dev/lib/micrometer/micrometer-core-1.18.1.jar"/>
+	<archive path="/op2_3.4.dev/lib/micrometer/micrometer-registry-prometheus-1.18.1.jar"/>
+	<archive path="/op2_3.4.dev/lib/micrometer/micrometer-registry-otlp-1.18.1.jar"/>
+	<archive path="/op2_3.4.dev/lib/micrometer/prometheus-metrics-exposition-textformats-1.10.0.jar"/>
+	<archive path="/op2_3.4.dev/lib/micrometer/opentelemetry-proto-1.12.0-alpha.jar"/>
+	<archive path="/op2_3.4.dev/lib/micrometer/protobuf-java-4.37.1.jar"/>
 	<!-- spring -->
-        <archive path="/op2_3.4.dev/lib/spring/spring-web-7.0.9.jar"/>
-        <archive path="/op2_3.4.dev/lib/spring/spring-tx-7.0.9.jar"/>
-        <archive path="/op2_3.4.dev/lib/spring/spring-expression-7.0.9.jar"/>
-        <archive path="/op2_3.4.dev/lib/spring/spring-core-7.0.9.jar"/>
-        <archive path="/op2_3.4.dev/lib/spring/spring-context-7.0.9.jar"/>
-	<archive path="/op2_3.4.dev/lib/spring/spring-context-support-7.0.9.jar"/>
-        <archive path="/op2_3.4.dev/lib/spring/spring-beans-7.0.9.jar"/>
-        <archive path="/op2_3.4.dev/lib/spring/spring-aop-7.0.9.jar"/>
-	<archive path="/op2_3.4.dev/lib/spring/spring-aspects-7.0.9.jar"/>
-        <archive path="/op2_3.4.dev/lib/spring/spring-orm-7.0.9.jar"/>
-        <archive path="/op2_3.4.dev/lib/spring/spring-jdbc-7.0.9.jar"/>
+        <archive path="/op2_3.4.dev/lib/spring/spring-web-7.1.1.jar"/>
+        <archive path="/op2_3.4.dev/lib/spring/spring-tx-7.1.1.jar"/>
+        <archive path="/op2_3.4.dev/lib/spring/spring-expression-7.1.1.jar"/>
+        <archive path="/op2_3.4.dev/lib/spring/spring-core-7.1.1.jar"/>
+        <archive path="/op2_3.4.dev/lib/spring/spring-context-7.1.1.jar"/>
+	<archive path="/op2_3.4.dev/lib/spring/spring-context-support-7.1.1.jar"/>
+        <archive path="/op2_3.4.dev/lib/spring/spring-beans-7.1.1.jar"/>
+        <archive path="/op2_3.4.dev/lib/spring/spring-aop-7.1.1.jar"/>
+	<archive path="/op2_3.4.dev/lib/spring/spring-aspects-7.1.1.jar"/>
+        <archive path="/op2_3.4.dev/lib/spring/spring-orm-7.1.1.jar"/>
+        <archive path="/op2_3.4.dev/lib/spring/spring-jdbc-7.1.1.jar"/>
        	<!-- spring-ldap -->
         <archive path="/op2_3.4.dev/lib/spring-ldap/spring-ldap-core-4.1.0.jar"/>
         <archive path="/op2_3.4.dev/lib/spring-ldap/spring-ldap-ldif-core-4.1.0.jar"/>
         <archive path="/op2_3.4.dev/lib/spring-ldap/spring-ldap-test-4.1.0.jar"/>
 	<!-- spring-security -->
-	<archive path="/op2_3.4.dev/lib/spring-security/spring-security-core-7.1.1.jar"/>
-	<archive path="/op2_3.4.dev/lib/spring-security/spring-security-web-7.1.1.jar"/>
-	<archive path="/op2_3.4.dev/lib/spring-security/spring-security-crypto-7.1.1.jar"/>
-	<archive path="/op2_3.4.dev/lib/spring-security/spring-security-config-7.1.1.jar"/>
+	<archive path="/op2_3.4.dev/lib/spring-security/spring-security-core-7.2.1.jar"/>
+	<archive path="/op2_3.4.dev/lib/spring-security/spring-security-web-7.2.1.jar"/>
+	<archive path="/op2_3.4.dev/lib/spring-security/spring-security-crypto-7.2.1.jar"/>
+	<archive path="/op2_3.4.dev/lib/spring-security/spring-security-config-7.2.1.jar"/>
 	<!-- swagger -->
 	<archive path="/op2_3.4.dev/lib/swagger/swagger-annotations-jakarta-2.2.48.jar"/>
 	<archive path="/op2_3.4.dev/lib/swagger/swagger-core-jakarta-2.2.48.jar"/>
