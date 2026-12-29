@@ -41,6 +41,9 @@ function createChart(chartId, dataString, type, w, h, barwidth, ridisegno) {
             if(document.getElementById(chartId) === chart && chart.gwUltimaRichiesta === richiesta) {
                 createChart(chartId, dataString, type, w, h, barwidth, true);
             }
+        }, function() {
+            // caricamento dei caratteri non riuscito: resta il grafico già disegnato
+            console.log('Grafico ' + chartId + ' non ricreato: caricamento dei caratteri non riuscito');
         });
     }
 }
