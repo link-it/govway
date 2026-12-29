@@ -1,3 +1,22 @@
+2026-12-29  Tommaso Burlon <tommaso.burlon@link.it>
+
+	* [GovWayCore]
+	Risolto Bug #1861
+	Con le metriche attive, nelle fasi senza tracciamento (con la configurazione standard IN_REQUEST, OUT_REQUEST e OUT_RESPONSE) il componente
+	'fillTransaction' veniva registrato con un tempo non valido (il timestamp corrente), producendo campioni tutti nel bucket +Inf e somme enormi o negative
+	nelle metriche 'govway_tracing_persistence_components*'; lo stesso valore compariva nello slow log. Nelle fasi in cui non viene eseguito non viene più registrato.
+
+2026-12-29  Tommaso Burlon <tommaso.burlon@link.it>
+
+	* [GovWayCore]
+	Aggiunta funzionalità #1869
+	Le metriche di dettaglio per servizio non sono più attivate in blocco: per ogni famiglia (requests, duration, size, processing, persistence, jvm, gateway, events),
+	distinguendo la metrica aggregata da quella per servizio, è possibile abilitarle, scegliere il tipo di esposizione (histogram, summary, quantile), bucket e percentili,
+	azzerare etichette ed escludere le serie di specifiche fasi o direzioni; abilitazione e filtri sono ridefinibili sulla singola erogazione o fruizione
+	tramite le Proprietà della porta e il dettaglio può essere attivato per tutti i servizi con la proprietà globale 'observability.metrics.details'.
+	Per contenere il numero di serie, i nuovi default espongono le metriche per servizio come summary, senza l'etichetta 'action', senza i tempi delle singole
+	fasi di elaborazione e con la persistenza limitata alla fase POST_OUT_RESPONSE; il comportamento precedente si ottiene ridefinendo le relative proprietà.
+
 2026-12-27  Andrea Poli <apoli@link.it>
 
 	* [GovWayCore]

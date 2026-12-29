@@ -52,6 +52,8 @@ import org.openspcoop2.utils.Utilities;
  * riporta i tag dell'API in ordine alfabetico separati da virgola.
  * La label 'interface_id' deve riportare sempre la porta di default (forma normalizzata dell'url
  * di invocazione) anche quando la richiesta è gestita da un gruppo, indicato dalla label 'group'.
+ * Sono verificati anche i default delle metriche per-servizio del file base: label 'action' esposta ma
+ * vuota, latenza solo per le fasi 'total' e 'service', dimensione solo per 'in_req' e 'out_resp'.
  *
  * @author Poli Andrea (poli@link.it)
  * @author $Author$
@@ -61,13 +63,20 @@ public class ServiceLabelsMetricsTest extends ConfigLoader {
 
 	// Metriche aggregate
 	private static final String METRIC_REQUESTS_TOTAL = "govway_requests_total";
-	private static final String METRIC_REQUEST_DURATION_COUNT = "govway_request_duration_seconds_count";
-	private static final String METRIC_REQUEST_SIZE_COUNT = "govway_request_size_bytes_count";
+	// Testsuite: aggregate 'duration'/'size' esposte con tre tipi, verificata la variante '_histogram'
+	private static final String METRIC_REQUEST_DURATION_COUNT = "govway_request_duration_seconds_histogram_count";
+	private static final String METRIC_REQUEST_SIZE_COUNT = "govway_request_size_bytes_histogram_count";
 	// Metriche di dettaglio
 	private static final String METRIC_SERVICE_REQUESTS_TOTAL = "govway_service_requests_total";
 	private static final String METRIC_SERVICE_REQUEST_DURATION_COUNT = "govway_service_request_duration_seconds_count";
 	private static final String METRIC_SERVICE_REQUEST_SIZE_COUNT = "govway_service_request_size_bytes_count";
-	private static final String METRIC_PROCESSING_PHASE_COUNT = "govway_processing_phase_seconds_count";
+	// Testsuite: 'processing' esposta con tre tipi sullo scope 'service', verificata la variante '_histogram'
+	private static final String METRIC_PROCESSING_PHASE_COUNT = "govway_processing_phase_seconds_histogram_count";
+
+	// Default per-servizio (file base govway.observability.properties)
+	private static final String ACTION_AZZERATA = "";
+	private static final Set<String> FASI_LATENZA_SERVIZIO = new TreeSet<>(Arrays.asList("total", "service"));
+	private static final Set<String> DIREZIONI_SERVIZIO = new TreeSet<>(Arrays.asList("in_req", "out_resp"));
 
 	// Label
 	private static final List<String> LABEL_AGGREGATE = Arrays.asList("role", "protocol", "result_class");
@@ -138,20 +147,20 @@ public class ServiceLabelsMetricsTest extends ConfigLoader {
 
 	@Test
 	public void erogazioneGruppoAzioneSingola() throws Exception {
-		verificaGruppo(TipoServizio.EROGAZIONE, "details", new String[] {"metricsDetails"}, new String[] {"details"});
+		verificaGruppo(TipoServizio.EROGAZIONE, "details", new String[] {"metricsDetails"});
 	}
 	@Test
 	public void fruizioneGruppoAzioneSingola() throws Exception {
-		verificaGruppo(TipoServizio.FRUIZIONE, "details", new String[] {"metricsDetails"}, new String[] {"details"});
+		verificaGruppo(TipoServizio.FRUIZIONE, "details", new String[] {"metricsDetails"});
 	}
 
 	@Test
 	public void erogazioneGruppoPiuAzioni() throws Exception {
-		verificaGruppo(TipoServizio.EROGAZIONE, "multi", new String[] {"multi1", "multi2"}, new String[] {"multi1", "multi2"});
+		verificaGruppo(TipoServizio.EROGAZIONE, "multi", new String[] {"multi1", "multi2"});
 	}
 	@Test
 	public void fruizioneGruppoPiuAzioni() throws Exception {
-		verificaGruppo(TipoServizio.FRUIZIONE, "multi", new String[] {"multi1", "multi2"}, new String[] {"multi1", "multi2"});
+		verificaGruppo(TipoServizio.FRUIZIONE, "multi", new String[] {"multi1", "multi2"});
 	}
 
 	@Test
@@ -167,16 +176,17 @@ public class ServiceLabelsMetricsTest extends ConfigLoader {
 	// ---- casi ----
 
 	private void verificaSenzaGruppi(TipoServizio tipo) throws Exception {
-		Map<String,String> attese = labelsAttese(tipo, interfaceIdSimple(tipo), GROUP_DEFAULT, providerSimple(tipo), SERVICE_SIMPLE, SERVICE_SIMPLE_VERSION, "info1");
+		Map<String,String> attese = labelsAttese(tipo, interfaceIdSimple(tipo), GROUP_DEFAULT, providerSimple(tipo), SERVICE_SIMPLE, SERVICE_SIMPLE_VERSION);
 		for (Esito esito : Esito.values()) {
 			verificaMetriche(tipo, urlSimple(tipo, "info1"), esito, attese);
 		}
 	}
 
-	private void verificaGruppo(TipoServizio tipo, String gruppo, String[] risorse, String[] azioni) throws Exception {
+	/** Le azioni del gruppo condividono la stessa serie per-servizio: la label 'action' e' azzerata per default. */
+	private void verificaGruppo(TipoServizio tipo, String gruppo, String[] risorse) throws Exception {
 		for (int i = 0; i < risorse.length; i++) {
 			Map<String,String> attese = labelsAttese(tipo, interfaceIdGruppi(tipo), gruppo, providerGruppi(tipo),
-					ErogazioneTestMetricsUtils.api(tipo), ErogazioneTestMetricsUtils.serviceVersion(tipo), azioni[i]);
+					ErogazioneTestMetricsUtils.api(tipo), ErogazioneTestMetricsUtils.serviceVersion(tipo));
 			for (Esito esito : Esito.values()) {
 				verificaMetriche(tipo, ErogazioneTestMetricsUtils.resourceUrl(tipo, risorse[i]), esito, attese);
 			}
@@ -186,7 +196,8 @@ public class ServiceLabelsMetricsTest extends ConfigLoader {
 	private void verificaGruppoNonAbilitato(TipoServizio tipo) throws Exception {
 		String metricsUrl = ErogazioneTestMetricsUtils.metricsUrl();
 		Map<String,String> filtroAggregato = Map.of("role", ErogazioneTestMetricsUtils.pddRole(tipo), "protocol", "trasparente", "result_class", Esito.OK.name());
-		Map<String,String> filtroDettaglio = Map.of("interface_id", interfaceIdGruppi(tipo), "action", "nodetails");
+		// la sola invocazione tra i due scrape e' verso 'noDetails': nessuna serie per-servizio dell'API deve variare
+		Map<String,String> filtroDettaglio = Map.of("interface_id", interfaceIdGruppi(tipo));
 
 		PrometheusMetricsUtils before = PrometheusMetricsUtils.scrape(metricsUrl);
 		ErogazioneTestMetricsUtils.invokeUrl(ErogazioneTestMetricsUtils.resourceUrl(tipo, "noDetails"), CALLS, 200, getLoggerCore());
@@ -219,7 +230,7 @@ public class ServiceLabelsMetricsTest extends ConfigLoader {
 	private void verificaFasiSenzaTempiElaborazione(TipoServizio tipo) throws Exception {
 		String metricsUrl = ErogazioneTestMetricsUtils.metricsUrl();
 		String tag = "["+tipo+" tempi elaborazione disabilitati] ";
-		Map<String,String> attese = labelsAttese(tipo, interfaceIdSimple(tipo), GROUP_DEFAULT, providerSimple(tipo), SERVICE_SIMPLE, SERVICE_SIMPLE_VERSION, "info1");
+		Map<String,String> attese = labelsAttese(tipo, interfaceIdSimple(tipo), GROUP_DEFAULT, providerSimple(tipo), SERVICE_SIMPLE, SERVICE_SIMPLE_VERSION);
 
 		PrometheusMetricsUtils before = PrometheusMetricsUtils.scrape(metricsUrl);
 		List<String> idDisabilitati = ErogazioneTestMetricsUtils.invokeUrlGetIdTransazioni(urlSimple(tipo, "info1"), CALLS, 200, getLoggerCore());
@@ -260,7 +271,7 @@ public class ServiceLabelsMetricsTest extends ConfigLoader {
 
 	private void verificaMetriche(TipoServizio tipo, String url, Esito esito, Map<String,String> attese) throws Exception {
 		String metricsUrl = ErogazioneTestMetricsUtils.metricsUrl();
-		String tag = "["+tipo+" "+esito+" "+attese.get("action")+"] ";
+		String tag = "["+tipo+" "+esito+" "+url+"] ";
 		String role = ErogazioneTestMetricsUtils.pddRole(tipo);
 		String httpStatus = String.valueOf(esito.httpStatus);
 
@@ -308,12 +319,20 @@ public class ServiceLabelsMetricsTest extends ConfigLoader {
 		Map<String,String> dimensione = with(dettaglio, "direction", "in_req");
 		assertEquals(tag+"L'istogramma di dimensione di dettaglio con label "+dimensione+" non è aumentato del numero di chiamate",
 				CALLS, (int) PrometheusMetricsUtils.delta(before, after, METRIC_SERVICE_REQUEST_SIZE_COUNT, dimensione));
-		assertEquals(tag+"Valori della label 'direction' inattesi",
+		// default per-servizio: direzioni e fasi ridotte (le aggregate le espongono tutte)
+		assertEquals(tag+"Valori della label 'direction' inattesi (default per-servizio: in_req, out_resp)",
+				DIREZIONI_SERVIZIO, after.labelValues(METRIC_SERVICE_REQUEST_SIZE_COUNT, "direction", dettaglio));
+		assertEquals(tag+"Valori della label 'phase' (latenza) inattesi (default per-servizio: total, service)",
+				FASI_LATENZA_SERVIZIO, after.labelValues(METRIC_SERVICE_REQUEST_DURATION_COUNT, "phase", dettaglio));
+		assertEquals(tag+"L'aggregata deve esporre tutte le direzioni",
 				new TreeSet<>(Arrays.asList("in_req", "out_req", "in_resp", "out_resp")),
-				after.labelValues(METRIC_SERVICE_REQUEST_SIZE_COUNT, "direction", dettaglio));
-		assertEquals(tag+"Valori della label 'phase' (latenza) inattesi",
+				after.labelValues(METRIC_REQUEST_SIZE_COUNT, "direction", aggregato));
+		assertEquals(tag+"L'aggregata deve esporre tutte le fasi di latenza",
 				new TreeSet<>(Arrays.asList("total", "service", "gateway")),
-				after.labelValues(METRIC_SERVICE_REQUEST_DURATION_COUNT, "phase", dettaglio));
+				after.labelValues(METRIC_REQUEST_DURATION_COUNT, "phase", aggregato));
+		// default per-servizio: summary (nessun bucket per servizio)
+		assertTrue(tag+"La latenza per-servizio deve essere esposta come summary (senza bucket)",
+				after.samples("govway_service_request_duration_seconds_bucket", dettaglio).isEmpty());
 		verificaChiavi(tag, after, METRIC_REQUEST_DURATION_COUNT, aggregato, LABEL_AGGREGATE, Arrays.asList("phase"));
 		verificaChiavi(tag, after, METRIC_REQUEST_SIZE_COUNT, aggregato, LABEL_AGGREGATE, Arrays.asList("direction"));
 		verificaChiavi(tag, after, METRIC_SERVICE_REQUEST_DURATION_COUNT, dettaglio, LABEL_AGGREGATE, LABEL_DETTAGLIO, Arrays.asList("phase"));
@@ -368,7 +387,7 @@ public class ServiceLabelsMetricsTest extends ConfigLoader {
 	// ---- valori attesi ----
 
 	private static Map<String,String> labelsAttese(TipoServizio tipo, String interfaceId, String gruppo, String provider,
-			String service, String serviceVersion, String action) {
+			String service, String serviceVersion) {
 		Map<String,String> m = new LinkedHashMap<>();
 		m.put("role", ErogazioneTestMetricsUtils.pddRole(tipo));
 		m.put("interface_id", interfaceId);
@@ -382,7 +401,7 @@ public class ServiceLabelsMetricsTest extends ConfigLoader {
 		m.put("service_type", TIPO_GW);
 		m.put("service", service);
 		m.put("service_version", serviceVersion);
-		m.put("action", action);
+		m.put("action", ACTION_AZZERATA); // default per-servizio: 'action' esposta ma vuota
 		m.put("api", API);
 		m.put("api_version", API_VERSION);
 		m.put("tags", API_TAGS);

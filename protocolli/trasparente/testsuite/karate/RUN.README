@@ -267,6 +267,10 @@ Su tomcat 11, essendo i controlli più rigidi, è necessario aggiungere anche qu
   e 'http://localhost:8080/TestService/otlp/custom/v1/metrics':
   è necessario che sia deployata la versione aggiornata della webapp TestService (example/pdd/server/testService).
 
+  Oltre ai collettori, il file ridefinisce alcuni default del file base verificati dai test (famiglia 'processing' abilitata,
+  famiglie a distribuzione esposte con i tipi histogram, summary e quantile, persistenza del tracciamento per tutte le fasi):
+  va copiato così com'è. Dopo la copia è necessario riavviare GovWay.
+
 - Configurare l'application server in modo tale da supportare connessioni ssl sulla porta 8444, 8445, 8450 e 8451 utilizzando le configurazioni presenti nella directory https:
   a) un connettore HTTPS che esegue autenticazione client (La configurazione di default della testsuite, assume questo connettore attivo sulla porta 8444)
         Esempio in https/base/ConnettoreHTTPS_withClientAuth.xml
@@ -762,7 +766,7 @@ Di seguito vengono descritti i test del package 'observability':
 
 Per questi test è necessario aver copiato in /etc/govway il file 'govway_local.observability.properties' come descritto nella sezione di preparazione dell'ambiente.
 
-- 'metrics', verifica le metriche esposte sull'endpoint '/govway/metrics' in formato Prometheus: metriche di sistema di GovWay e JVM/process, metriche di transazione (richieste, latenze e dimensioni dei messaggi), tempi delle fasi di elaborazione e persistenza del tracciamento; label delle metriche di dettaglio per erogazioni e fruizioni con e senza gruppi;
+- 'metrics', verifica le metriche esposte sull'endpoint '/govway/metrics' in formato Prometheus: metriche di sistema di GovWay e JVM/process, metriche di transazione (richieste, latenze e dimensioni dei messaggi), tempi delle fasi di elaborazione e persistenza del tracciamento; label delle metriche di dettaglio per erogazioni e fruizioni con e senza gruppi e loro ridefinizione tramite le Proprietà della porta;
   invio in push verso un collector OTLP (protocollo, autenticazione, attributi di risorsa di default e configurati tramite variabili,
   contatori cumulativi, istogrammi in secondi)
    ant run_test -Ddelete=false -Dload=false -Dpackage=observability.metrics

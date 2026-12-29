@@ -44,7 +44,7 @@ import org.openspcoop2.utils.Utilities;
  *  - returnCode=<codice>: il backend risponde con quel codice HTTP -> label 'result_class';
  *  - sleep=<ms>: il backend attende quei ms -> la latenza cade nei bucket corrispondenti.
  *
- * @author Burlon Tommaso
+ * @author Burlon Tommaso (tommaso.burlon@link.it)
  * @author $Author$
  * @version $Rev$, $Date$
  */
@@ -60,8 +60,9 @@ public class LatencyMetricsTest extends ConfigLoader {
 	private static final int SLEEP_MS = 600;
 
 	private static final String METRIC_REQUESTS_TOTAL = "govway_requests_total";
-	private static final String METRIC_REQUEST_DURATION_COUNT = "govway_request_duration_seconds_count";
-	private static final String METRIC_REQUEST_DURATION_BUCKET = "govway_request_duration_seconds_bucket";
+	// Testsuite: 'duration' esposta con tre tipi (govway_local.observability.properties): i bucket sono nella variante '_histogram'
+	private static final String METRIC_REQUEST_DURATION_COUNT = "govway_request_duration_seconds_histogram_count";
+	private static final String METRIC_REQUEST_DURATION_BUCKET = "govway_request_duration_seconds_histogram_bucket";
 
 	// Bucket 'le' attesi: default 'observability.metrics.latency-slotMs' (ms -> secondi) + +Inf
 	private static final Set<String> EXPECTED_LE = new TreeSet<>(Arrays.asList(

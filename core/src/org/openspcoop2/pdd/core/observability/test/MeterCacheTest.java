@@ -25,6 +25,7 @@ import java.lang.reflect.Method;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Date;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -34,7 +35,9 @@ import java.util.concurrent.Future;
 
 import org.openspcoop2.core.constants.TipoPdD;
 import org.openspcoop2.core.controllo_traffico.beans.MisurazioniTransazione;
+import org.openspcoop2.core.observability.MetricsConfig;
 import org.openspcoop2.pdd.core.observability.GovwayMeterRegistry;
+import org.openspcoop2.utils.UtilsException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -172,11 +175,20 @@ public class MeterCacheTest {
 		c.setAccessible(true);
 		GovwayMeterRegistry gmr = c.newInstance(LOG);
 		setField(gmr, "registry", composite);
-		setField(gmr, "latencySlo", LATENCY_SLO);
-		setField(gmr, "persistenceSlo", PERSISTENCE_SLO);
-		setField(gmr, "sizeSlo", SIZE_SLO);
+		setField(gmr, "metricsConfig", testMetricsConfig());
 		setField(gmr, "active", true);
 		return gmr;
+	}
+	/**
+	 * Configurazione di default (tutte le famiglie abilitate, istogrammi, nessun filtro) con i bucket
+	 * usati dall'algoritmo originale di confronto ({@link #LATENCY_SLO}/{@link #SIZE_SLO}/{@link #PERSISTENCE_SLO}).
+	 */
+	private static MetricsConfig testMetricsConfig() throws UtilsException {
+		Map<String,String> props = new HashMap<>();
+		props.put("observability.metrics.duration-slotMs",    "5,10,25,50,100,250,500,1000,2500,5000,10000");
+		props.put("observability.metrics.size-slotByte",      "256,1024,4096,16384,65536,262144,1048576,4194304,16777216");
+		props.put("observability.metrics.persistence-slotMs", "5,10,25,50,100,250,500,1000,2500,5000,10000");
+		return MetricsConfig.fromGlobal(LOG, props::get);
 	}
 	private static void setField(Object o, String name, Object value) throws Exception {
 		Field f = GovwayMeterRegistry.class.getDeclaredField(name);

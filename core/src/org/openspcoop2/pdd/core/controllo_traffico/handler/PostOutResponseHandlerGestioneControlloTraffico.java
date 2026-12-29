@@ -37,6 +37,7 @@ import org.openspcoop2.pdd.core.controllo_traffico.CostantiControlloTraffico;
 import org.openspcoop2.pdd.core.controllo_traffico.GestoreControlloTraffico;
 import org.openspcoop2.pdd.core.controllo_traffico.policy.config.PolicyConfiguration;
 import org.openspcoop2.pdd.core.controllo_traffico.policy.driver.GestorePolicyAttive;
+import org.openspcoop2.core.observability.MetricsConfig;
 import org.openspcoop2.pdd.core.observability.GovwayMeterRegistry;
 import org.openspcoop2.pdd.core.observability.ServiceMetricsLabels;
 import org.openspcoop2.pdd.logger.OpenSPCoop2Logger;
@@ -88,16 +89,18 @@ public class PostOutResponseHandlerGestioneControlloTraffico {
 					// Label di dettaglio (opt-in tramite la proprietà sulla configurazione dell'erogazione/fruizione):
 					// azione e API dal ProtocolContext (valorizzati in PostOutResponse), identificativi da RequestInfo
 					Map<String,String> serviceLabels = null;
+					MetricsConfig serviceConfig = null;
 					ProtocolContext protocolContext = info.getProtocollo();
 					RequestInfo requestInfoMetrica = context!=null ? (RequestInfo) context.getObject(Costanti.REQUEST_INFO) : null;
 					if(protocolContext!=null && ServiceMetricsLabels.isEnabled(requestInfoMetrica)) {
 						try {
 							serviceLabels = ServiceMetricsLabels.build(requestInfoMetrica, protocolContext.getAzione(), protocolContext.getIdAccordo());
+							serviceConfig = ServiceMetricsLabels.effectiveConfig(requestInfoMetrica);
 						}catch(Exception e) {
 							logger.debug("["+idTransazione+"] Errore durante la costruzione delle label delle metriche di dettaglio: "+e.getMessage(),e);
 						}
 					}
-					GovwayMeterRegistry.getInstance().recordTransazione(misurazioniTransazione, info.getReturnCode(), serviceLabels);
+					GovwayMeterRegistry.getInstance().recordTransazione(misurazioniTransazione, info.getReturnCode(), serviceLabels, serviceConfig);
 				}
 
 				if(times!=null) {
